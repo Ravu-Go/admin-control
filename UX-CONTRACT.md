@@ -15,3 +15,8 @@ StaffSessionProvider clears query state on expiry/sign-out. Account confirmation
 Feedback uses inline role=status or role=alert. Forms keep labels, field errors and first-error focus. Native field controls use the existing tokens. Account reason textareas grow with content; fixed minimum height preserves the native confirmation proportions. Account decisions are attributed/audited on the server. The UI cannot grant scope.
 
 Static premium audit findings in older auth/administration/settings forms are recorded in the phase report; this contract does not declare those findings resolved. Runtime tests remain separate from the static audit.
+
+
+Verification reuses the native select, ConfirmDialog, CriticalActionDialog, staffRequest and TanStack Query owners. Queue filter, reason and page are URL state and survive review/back navigation. Dates are explicitly labelled YYYY-MM-DD text fields; no new date-picker owner is introduced. Private extraction values and evidence object URLs stay only in the mounted review workspace, never in query caches or browser storage. They clear on expiry, hiding, record revision, access loss or leaving the workspace. Failed writes retain the mounted draft and stable idempotency key; leaving a rejection preview discards that draft. Final rejection requires a current server preview hash and explicit confirmation. No notification delivery is inferred from a queued record.
+
+PDF evidence uses one lazy static-canvas owner (PdfEvidence). It has no interactive PDF layers or scripting; page/image/raster/time bounds and cleanup are mandatory. A failed or expired render cannot enable a document decision.

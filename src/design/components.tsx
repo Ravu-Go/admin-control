@@ -51,8 +51,8 @@ export function KeyboardHints({ hints }: { hints: { keys: string; action: string
 }
 
 export interface ConfirmedCommand { version: number; reason: string; confirmed: true; idempotencyKey: string }
-export function ConfirmDialog({ title, version, currentVersion, canConfirm = false, onCancel, onConfirm }: {
-  title: string; version: number; currentVersion: number; canConfirm?: boolean; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
+export function ConfirmDialog({ title, version, currentVersion, canConfirm = false, reasonLimit = 2000, onCancel, onConfirm }: {
+  title: string; version: number; currentVersion: number; canConfirm?: boolean; reasonLimit?: number; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -61,7 +61,7 @@ export function ConfirmDialog({ title, version, currentVersion, canConfirm = fal
   const submission = useRef<{ fingerprint: string; id: string } | null>(null);
   const inFlight = useRef(false);
   const id = useId();
-  const schema = z.object({ reason: z.string().trim().min(10, t('reasonError')).max(2000), confirmed: z.boolean().refine(value => value, t('confirmedError')) });
+  const schema = z.object({ reason: z.string().trim().min(10, t('reasonError')).max(reasonLimit), confirmed: z.boolean().refine(value => value, t('confirmedError')) });
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { reason: '', confirmed: false } });
   const stale = currentVersion !== openedVersion;
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
@@ -73,16 +73,16 @@ export function ConfirmDialog({ title, version, currentVersion, canConfirm = fal
     if (submission.current?.fingerprint !== fingerprint) submission.current = { fingerprint, id: crypto.randomUUID() };
     try { await onConfirm({ version: openedVersion, reason: values.reason, confirmed: true, idempotencyKey: submission.current.id }); } catch { setFailure(true); } finally { inFlight.current = false; }
   };
-  return <dialog ref={dialog} aria-labelledby={`${id}-title`} onCancel={onCancel} className="confirm-dialog">
-    <form onSubmit={event => void form.handleSubmit(confirmValues)(event)} onKeyDown={event => { if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); event.currentTarget.requestSubmit(); } }}>
+  return <dialog ref={dialog} aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); if (!inFlight.current) onCancel(); }} className="confirm-dialog">
+    <form noValidate onSubmit={event => void form.handleSubmit(confirmValues)(event)} onKeyDown={event => { if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); event.currentTarget.requestSubmit(); } }}>
       <h2 id={`${id}-title`}>{title}</h2>
       {!canConfirm && <p role="alert">{t('permissionDenied')}</p>}{stale && <p role="alert">{t('stale')}</p>}
-      <label htmlFor={`${id}-reason`}>{t('reason')}</label><textarea id={`${id}-reason`} maxLength={2000} {...form.register('reason')} aria-invalid={!!form.formState.errors.reason} aria-describedby={form.formState.errors.reason ? `${id}-reason-error` : undefined}/>
+      <label htmlFor={`${id}-reason`}>{t('reason')}</label><textarea className="resize-none" disabled={form.formState.isSubmitting} id={`${id}-reason`} maxLength={reasonLimit} {...form.register('reason')} aria-invalid={!!form.formState.errors.reason} aria-describedby={form.formState.errors.reason ? `${id}-reason-error` : undefined}/>
       {form.formState.errors.reason && <p id={`${id}-reason-error`} role="alert">{form.formState.errors.reason.message}</p>}
-      <label className="checkbox"><input type="checkbox" {...form.register('confirmed')}/>{t('confirmCheck')}</label>
+      <label className="checkbox"><input type="checkbox" disabled={form.formState.isSubmitting} {...form.register('confirmed')}/>{t('confirmCheck')}</label>
       {form.formState.errors.confirmed && <p role="alert">{form.formState.errors.confirmed.message}</p>}
       {failure && <p role="alert">{t('confirmFailed')}</p>}
-      <div className="dialog-actions"><Button kind="secondary" onClick={onCancel}>{t('cancel')}</Button><Button type="submit" disabled={!canConfirm || stale || form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'submitted' : 'confirm')}</Button></div>
+      <div className="dialog-actions"><Button kind="secondary" disabled={form.formState.isSubmitting} onClick={()=>{if(!inFlight.current)onCancel();}}>{t('cancel')}</Button><Button type="submit" disabled={!canConfirm || stale || form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'submitted' : 'confirm')}</Button></div>
     </form>
   </dialog>;
 }

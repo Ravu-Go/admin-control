@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmDialog, MaskedField, type ConfirmedCommand } from './components';
 import { LoadingState } from './States';
@@ -28,6 +28,18 @@ describe('controlled actions', () => {
     await waitFor(() => expect(handler).toHaveBeenCalledTimes(2));
     expect(handler.mock.calls[0]?.[0]).toMatchObject({ version: 3, reason: 'Verified fictional evidence', confirmed: true });
     expect(handler.mock.calls[0]?.[0].idempotencyKey).toBe(handler.mock.calls[1]?.[0].idempotencyKey);
+  });
+  it('keeps a pending confirmed command open and its inputs immutable', async () => {
+    const user = userEvent.setup(); const cancel = vi.fn(); let resolve!: () => void;
+    const handler = vi.fn(() => new Promise<void>(done => { resolve = done; }));
+    render(<ConfirmDialog title="Review" version={1} currentVersion={1} canConfirm reasonLimit={500} onCancel={cancel} onConfirm={handler}/>);
+    await user.type(screen.getByRole('textbox'), 'Review the captured document');
+    await user.click(screen.getByRole('checkbox')); await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(handler).toHaveBeenCalledOnce());
+    expect(screen.getByRole('textbox')).toBeDisabled(); expect(screen.getByRole('checkbox')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true })); expect(cancel).not.toHaveBeenCalled();
+    resolve(); await waitFor(() => expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled());
   });
   it('keeps sensitive fields masked with no permission', () => {
     render(<MaskedField label="Contact" maskedValue="+255 *** *** 014" version={1} currentVersion={1}/>);

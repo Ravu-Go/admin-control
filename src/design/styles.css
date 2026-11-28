@@ -215,3 +215,6 @@ input,textarea { border: 2px solid var(--color-line); border-radius: var(--radiu
 .info-tip:hover .info-tip-bubble, .info-tip-trigger:focus-visible + .info-tip-bubble, .info-tip.is-open .info-tip-bubble { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; pointer-events: auto; }
 @media (max-width: 640px) { .info-tip-bubble { left: auto; right: -8px; transform: translateY(-4px); } .info-tip:hover .info-tip-bubble, .info-tip-trigger:focus-visible + .info-tip-bubble, .info-tip.is-open .info-tip-bubble { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .info-tip-bubble { transition: opacity 120ms ease, visibility 0s linear 120ms; } .info-tip-trigger { transition: color 120ms ease, background-color 120ms ease; } .info-tip-trigger:active { transform: none; } }
+
+.confirm-dialog { max-height: calc(100dvh - 40px); overflow: auto; }
+.confirm-dialog textarea.resize-none { resize: none; field-sizing: content; min-height: 100px; }
