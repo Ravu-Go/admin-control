@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,12 +15,31 @@ export function InfoTip({ children, label }: { children: ReactNode; label?: stri
   const { t } = useTranslation();
   const id = useId();
   const [open, setOpen] = useState(false);
-  return <span className={`info-tip${open ? ' is-open' : ''}`} onMouseLeave={() => setOpen(false)}>
-    <button type="button" className="info-tip-trigger" aria-label={label ?? t('moreInfo')} aria-describedby={id}
-      onClick={() => setOpen(value => !value)} onBlur={() => setOpen(false)} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); event.currentTarget.blur(); } }}>
+  const trigger = useRef<HTMLButtonElement>(null);
+  const bubble = useRef<HTMLSpanElement>(null);
+  const [position, setPosition] = useState({ left: 16, top: 0 });
+  const place = useCallback(() => {
+    if (!trigger.current || !bubble.current) return;
+    const anchor = trigger.current.getBoundingClientRect();
+    const size = bubble.current.getBoundingClientRect();
+    const left = Math.max(16, Math.min(anchor.left + anchor.width / 2 - size.width / 2, window.innerWidth - size.width - 16));
+    const below = anchor.bottom + 8;
+    const top = below + size.height <= window.innerHeight - 16 ? below : Math.max(16, anchor.top - size.height - 8);
+    setPosition({ left, top });
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, [open, place]);
+  return <span className={`info-tip${open ? ' is-open' : ''}`} onMouseEnter={() => { place(); setOpen(true); }} onMouseLeave={() => { if (!trigger.current?.matches(':focus-visible')) setOpen(false); }}>
+    <button ref={trigger} type="button" className="info-tip-trigger" aria-label={label ?? t('moreInfo')} aria-describedby={id} aria-expanded={open}
+      onFocus={() => { if (trigger.current?.matches(':focus-visible')) { place(); setOpen(true); } }}
+      onClick={() => { place(); setOpen(true); }} onBlur={() => setOpen(false)} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); } }}>
       <Icon name="info" size={16}/>
     </button>
-    <span role="tooltip" id={id} className="info-tip-bubble">{children}</span>
+    <span ref={bubble} role="tooltip" id={id} className="info-tip-bubble" style={position}>{children}</span>
   </span>;
 }
 export function Panel({ title, description, info, children, className = '' }: { title: string; description?: string; info?: ReactNode; children: ReactNode; className?: string }) {
@@ -51,8 +70,8 @@ export function KeyboardHints({ hints }: { hints: { keys: string; action: string
 }
 
 export interface ConfirmedCommand { version: number; reason: string; confirmed: true; idempotencyKey: string }
-export function ConfirmDialog({ title, version, currentVersion, canConfirm = false, reasonLimit = 2000, onCancel, onConfirm }: {
-  title: string; version: number; currentVersion: number; canConfirm?: boolean; reasonLimit?: number; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
+export function ConfirmDialog({ title, version, currentVersion, canConfirm = false, reasonLimit = 2000, confirmKind = 'primary', onCancel, onConfirm }: {
+  title: string; version: number; currentVersion: number; canConfirm?: boolean; reasonLimit?: number; confirmKind?: ButtonKind; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -82,7 +101,7 @@ export function ConfirmDialog({ title, version, currentVersion, canConfirm = fal
       <label className="checkbox"><input type="checkbox" disabled={form.formState.isSubmitting} {...form.register('confirmed')}/>{t('confirmCheck')}</label>
       {form.formState.errors.confirmed && <p role="alert">{form.formState.errors.confirmed.message}</p>}
       {failure && <p role="alert">{t('confirmFailed')}</p>}
-      <div className="dialog-actions"><Button kind="secondary" disabled={form.formState.isSubmitting} onClick={()=>{if(!inFlight.current)onCancel();}}>{t('cancel')}</Button><Button type="submit" disabled={!canConfirm || stale || form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'submitted' : 'confirm')}</Button></div>
+      <div className="dialog-actions"><Button kind="secondary" disabled={form.formState.isSubmitting} onClick={()=>{if(!inFlight.current)onCancel();}}>{t('cancel')}</Button><Button type="submit" kind={confirmKind} disabled={!canConfirm || stale || form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'submitted' : 'confirm')}</Button></div>
     </form>
   </dialog>;
 }
