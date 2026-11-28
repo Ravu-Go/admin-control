@@ -148,3 +148,8 @@ The approved header-system decision in API docs/admin/DECISIONS.md governs butto
 ## Accounts A02/A03
 
 Reuse PageHeader, SegmentedFilter for directory filters, Tabs/TabPanel for review sections, DataTable and Pager, StatusBadge, Timeline, Panel and Button. The canonical ownership map is UX-CONTRACT.md. Preserve the two-column account-summary/confirmation layout on desktop; stack panels below 900px. Both EN/SW reasons are required by the API, so the native A03 confirmation panel grows vertically. Driver eligibility remains server-derived and separate from account/document/membership status. No Figma AI or canvas changes.
+
+
+## Verification A04/A05/A25
+
+Use the approved native shell and header conventions. Verification owns a body-spacing variant alongside Accounts, with token-based queue rows, a two-column evidence/field review and a two-column reason/message preview. Narrow layouts stack these columns and scroll tables within their cards. Privacy gates, manual-review fallback, mandatory LATRA notice and explicit bilingual-copy review are deliberate functional additions. No new palette, fonts or generated Figma layout are introduced.

@@ -283,6 +283,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/verification/documents/{document}/disclosures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * disclose verification document
+         * @description Requires verification.read and pii.disclose on the same subject. Private responses are never stored in idempotency replay data; a repeated key returns 409. Evidence grants last three minutes and bind actor, cookie session, document revision/version and source hash.
+         */
+        post: operations["disclose_verification_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/verification/documents/{document}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * read verification evidence
+         * @description Requires verification.read and pii.disclose on the same subject. Private responses are never stored in idempotency replay data; a repeated key returns 409. Evidence grants last three minutes and bind actor, cookie session, document revision/version and source hash.
+         */
+        post: operations["read_verification_evidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/accounts": {
         parameters: {
             query?: never;
@@ -2681,6 +2721,119 @@ export interface components {
             /** Format: date-time */
             evaluated_at: string;
         };
+        VerificationCaseDetail: {
+            id: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            created_by: string | null;
+            updated_by: string | null;
+            account_id: string;
+            /** @enum {string} */
+            status: "not_started" | "pending" | "under_review" | "verified" | "rejected" | "suspended" | "expired";
+            exception_reasons: ("low_confidence" | "name_mismatch" | "face_inconclusive" | "duplicate" | "tampering" | "appeal" | "automation_unavailable")[];
+            /** Format: date-time */
+            queued_at: string;
+            /** Format: int64 */
+            sla_hours: number;
+            sla_proposed: boolean;
+            automation_available: boolean;
+            documents: components["schemas"]["Document"][];
+            display_name: string;
+            assigned_to: string | null;
+            history: {
+                id: string;
+                document_id: string;
+                actor_id: string;
+                /** @enum {string} */
+                decision: "approved" | "rejected";
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            closed_at: string | null;
+        };
+        VerificationFieldUpdate: {
+            extraction: components["schemas"]["Extraction"];
+            /** Format: int64 */
+            document_version: number;
+            /** Format: int64 */
+            case_version: number;
+        };
+        VerificationDelivery: {
+            /** @enum {string} */
+            app: "recorded";
+            /** @enum {string} */
+            whatsapp: "queued" | "not_opted_in" | "not_verified" | "not_configured";
+        };
+        VerificationDecisionResult: {
+            document: components["schemas"]["Document"];
+            delivery: components["schemas"]["VerificationDelivery"];
+        };
+        VerificationDisclosureRequest: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            purpose: string;
+        };
+        VerificationEvidenceRequest: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** Format: uuid */
+            disclosure_id: string;
+        };
+        VerificationDisclosure: {
+            /** Format: uuid */
+            id: string;
+            document_id: string;
+            /** Format: int64 */
+            document_version: number;
+            /** Format: date-time */
+            expires_at: string;
+            extractions: components["schemas"]["Extraction"][];
+        };
+        VerificationDisclosureResponse: {
+            data: components["schemas"]["VerificationDisclosure"];
+            meta: components["schemas"]["Meta"];
+        };
+        VerificationCaseSummary: {
+            id: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            created_by: string | null;
+            updated_by: string | null;
+            account_id: string;
+            /** @enum {string} */
+            status: "not_started" | "pending" | "under_review" | "verified" | "rejected" | "suspended" | "expired";
+            exception_reasons: ("low_confidence" | "name_mismatch" | "face_inconclusive" | "duplicate" | "tampering" | "appeal" | "automation_unavailable")[];
+            /** Format: date-time */
+            queued_at: string;
+            /** Format: int64 */
+            sla_hours: number;
+            sla_proposed: boolean;
+            automation_available: boolean;
+            documents: {
+                id: string;
+                /** @enum {string} */
+                kind: "nida" | "licence" | "police_report" | "photo" | "insurance" | "latra";
+                /** @enum {string} */
+                status: "pending" | "under_review" | "verified" | "rejected" | "expired" | "superseded";
+            }[];
+            display_name: string;
+            assigned_to: string | null;
+            closed_at: string | null;
+        };
         Account: {
             id: string;
             /** Format: int64 */
@@ -2835,6 +2988,7 @@ export interface components {
             flagged: boolean;
             confirmed_by: string | null;
         };
+        /** @description Metadata only. Extracted/profile values and expiry stay masked until an audited session-bound disclosure. */
         Document: {
             id: string;
             /** Format: int64 */
@@ -2853,6 +3007,9 @@ export interface components {
             expires_on: string | null;
             evidence_id: string;
             extractions: components["schemas"]["Extraction"][];
+            driver_details_confirmed: boolean;
+            mime: string;
+            evidence_available: boolean;
         };
         VerificationCase: {
             id: string;
@@ -2867,7 +3024,7 @@ export interface components {
             account_id: string;
             /** @enum {string} */
             status: "not_started" | "pending" | "under_review" | "verified" | "rejected" | "suspended" | "expired";
-            exception_reasons: ("low_confidence" | "name_mismatch" | "face_inconclusive" | "duplicate" | "tampering" | "appeal")[];
+            exception_reasons: ("low_confidence" | "name_mismatch" | "face_inconclusive" | "duplicate" | "tampering" | "appeal" | "automation_unavailable")[];
             /** Format: date-time */
             queued_at: string;
             /** Format: int64 */
@@ -2875,6 +3032,9 @@ export interface components {
             sla_proposed: boolean;
             automation_available: boolean;
             documents: components["schemas"]["Document"][];
+            display_name: string;
+            assigned_to: string | null;
+            closed_at: string | null;
         };
         ExtractionEdit: {
             /** Format: int64 */
@@ -2885,6 +3045,10 @@ export interface components {
             value: string;
             /** @enum {boolean} */
             field_confirmed: true;
+            /** Format: uuid */
+            disclosure_id: string;
+            /** Format: int64 */
+            document_version: number;
         };
         RejectionPreviewRequest: {
             /** Format: int64 */
@@ -2894,6 +3058,8 @@ export interface components {
             reason: string;
             reason_code: string;
             member_message: components["schemas"]["BilingualCopy"];
+            /** Format: uuid */
+            disclosure_id: string;
         };
         RejectionPreview: {
             preview_id: string;
@@ -2917,6 +3083,8 @@ export interface components {
             preview_id?: string;
             copy_hash?: string;
             confirmed_extraction_ids: string[];
+            /** Format: uuid */
+            disclosure_id: string;
         } & ({
             /** @enum {unknown} */
             decision?: "approve";
@@ -4237,15 +4405,15 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         list_verification_casesResponse: {
-            data: components["schemas"]["VerificationCase"][];
+            data: components["schemas"]["VerificationCaseSummary"][];
             meta: components["schemas"]["Meta"];
         };
         get_verification_caseResponse: {
-            data: components["schemas"]["VerificationCase"];
+            data: components["schemas"]["VerificationCaseDetail"];
             meta: components["schemas"]["Meta"];
         };
         edit_extractionResponse: {
-            data: components["schemas"]["Extraction"];
+            data: components["schemas"]["VerificationFieldUpdate"];
             meta: components["schemas"]["Meta"];
         };
         preview_rejectionResponse: {
@@ -4253,11 +4421,11 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         decide_documentResponse: {
-            data: components["schemas"]["Document"];
+            data: components["schemas"]["VerificationDecisionResult"];
             meta: components["schemas"]["Meta"];
         };
         claim_verification_caseResponse: {
-            data: components["schemas"]["VerificationCase"];
+            data: components["schemas"]["VerificationCaseDetail"];
             meta: components["schemas"]["Meta"];
         };
         list_incidentsResponse: {
@@ -5500,6 +5668,82 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    disclose_verification_document: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationDisclosureRequest"];
+            };
+        };
+        responses: {
+            /** @description Private response; no-store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationDisclosureResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    read_verification_evidence: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Private response; no-store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     list_accounts: {
         parameters: {
             query?: {
@@ -5820,12 +6064,8 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                filter?: "all" | "overdue" | "mine";
+                reason?: "low_confidence" | "name_mismatch" | "face_inconclusive" | "duplicate" | "tampering" | "appeal" | "automation_unavailable";
             };
             header?: never;
             path?: never;

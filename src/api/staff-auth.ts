@@ -33,13 +33,13 @@ function csrfToken() {
   try { return decodeURIComponent(document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))?.slice(11) || ''); }
   catch { return ''; }
 }
-export async function staffRequest(path: string, body?: object | FormData, signal?: AbortSignal, csrfRefreshed = false, idempotencyKey?: string, method: 'POST' | 'PATCH' = 'POST'): Promise<unknown> {
+export async function staffRequest(path: string, body?: object | FormData, signal?: AbortSignal, csrfRefreshed = false, idempotencyKey?: string, method: 'POST' | 'PATCH' = 'POST', format: 'json' | 'blob' = 'json'): Promise<unknown> {
   if (body && signal?.aborted) throw new StaffAuthError(0, 'unavailable');
   const token = body ? csrfToken() : '';
   if (body && !token) {
     if (csrfRefreshed) throw new StaffAuthError(419, 'csrf_expired');
     await staffRequest('/sanctum/csrf-cookie', undefined, signal);
-    return staffRequest(path, body, signal, true, idempotencyKey, method);
+    return staffRequest(path, body, signal, true, idempotencyKey, method, format);
   }
   let response: Response;
   try {
@@ -47,14 +47,14 @@ export async function staffRequest(path: string, body?: object | FormData, signa
       method: body ? method : 'GET', credentials: 'include', redirect: 'error', cache: 'no-store',
       // A FormData body sets its own multipart boundary, so it must not carry a JSON content type.
       headers: { Accept: 'application/json', ...(body ? { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'X-XSRF-TOKEN': token } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
-      ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
+      ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(format === 'blob' ? 60_000 : 15_000)]) : AbortSignal.timeout(format === 'blob' ? 60_000 : 15_000),
     });
   } catch { throw new StaffAuthError(0, 'unavailable'); }
   // Laravel rejects 419 before the controller runs. Refresh once, reread the
   // cookie, then retry that rejected POST; never replay a 401, 429 or timeout.
   if (response.status === 419 && body && !csrfRefreshed) {
     await staffRequest('/sanctum/csrf-cookie', undefined, signal);
-    return staffRequest(path, body, signal, true, idempotencyKey, method);
+    return staffRequest(path, body, signal, true, idempotencyKey, method, format);
   }
   if (!response.ok) {
     let code = response.status === 401 ? 'unauthenticated' : 'request_failed';
@@ -62,6 +62,10 @@ export async function staffRequest(path: string, body?: object | FormData, signa
     throw new StaffAuthError(response.status, code);
   }
   if (response.status === 204) return null;
+  if (format === 'blob') {
+    if (!['image/png', 'image/jpeg', 'application/pdf'].includes((response.headers.get('content-type') ?? '').split(';')[0] ?? '')) throw new StaffAuthError(0, 'unavailable');
+    return response.blob();
+  }
   if (!response.headers.get('content-type')?.includes('application/json')) throw new StaffAuthError(0, 'unavailable');
   try { return await response.json() as unknown; } catch { throw new StaffAuthError(0, 'unavailable'); }
 }

@@ -80,6 +80,12 @@ jobs:
           grep -qi '^X-Content-Type-Options: nosniff' "$RUNNER_TEMP/admin-headers"
           grep -qi '^X-Frame-Options: DENY' "$RUNNER_TEMP/admin-headers"
           grep -qi '^Cache-Control: no-store' "$RUNNER_TEMP/admin-headers"
+          curl -fsS http://127.0.0.1:4180/verification/101 | grep -qi '<!doctype html'
+          worker_asset=$(docker exec ravu-admin-ci sh -c 'ls /usr/share/nginx/html/assets/pdf.worker*.mjs')
+          curl -fsSI "http://127.0.0.1:4180/assets/${worker_asset##*/}" > "$RUNNER_TEMP/worker-headers"
+          grep -qi '^Content-Type: application/javascript' "$RUNNER_TEMP/worker-headers"
+          grep -q "worker-src 'self'" "$RUNNER_TEMP/admin-headers"
+          grep -q "frame-src 'none'" "$RUNNER_TEMP/admin-headers"
           curl -fsS http://127.0.0.1:4180/icons/navigation.svg > /dev/null
       - name: Show container logs on failure
         if: failure()
