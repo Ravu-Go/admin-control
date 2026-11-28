@@ -153,3 +153,7 @@ Reuse PageHeader, SegmentedFilter for directory filters, Tabs/TabPanel for revie
 ## Verification A04/A05/A25
 
 Use the approved native shell and header conventions. Verification owns a body-spacing variant alongside Accounts, with token-based queue rows, a two-column evidence/field review and a two-column reason/message preview. Narrow layouts stack these columns and scroll tables within their cards. Privacy gates, manual-review fallback, mandatory LATRA notice and explicit bilingual-copy review are deliberate functional additions. No new palette, fonts or generated Figma layout are introduced.
+
+## SOS A06/A07/A26
+
+Preserve the native emergency queue and two-column incident/closure structure using the shared Inter/navy tokens and SOS red. Filters share a row with connection freshness. Review uses a wider location/timeline column; closure uses balanced columns with the reviewed form on the right. Narrow screens stack panels. Precise coordinates/contact links are purpose/password gated; the map area explicitly states when the provider is disconnected. Do not invent streets, a current position, responder availability or rescue delivery.

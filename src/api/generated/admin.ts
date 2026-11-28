@@ -323,6 +323,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/sos/{incident}/disclosures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * disclose incident evidence
+         * @description Purpose is the confirmed reason. Requires current sos.read and pii.disclose scope on the trip. Private response never enters replay storage; reused key returns 409. Clear client memory after three minutes or record/access changes.
+         */
+        post: operations["disclose_incident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/sos/{incident}/responders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** list eligible incident responders */
+        get: operations["list_incident_responders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/sos-stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * get session-bound SOS stream configuration
+         * @description Unacknowledged first, then received_at ascending, then ID. Do not use latest-first queue order.
+         */
+        get: operations["get_sos_stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/sos-stream/auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * authorize this cookie session SOS stream
+         * @description Current MFA cookie session only; sign exactly its private-console session/access-version channel. No bearer or shared global subscription. Background reads/auth do not extend idle expiry. Delivery rechecks active session, current assignment and incident scope.
+         */
+        post: operations["authorize_sos_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/accounts": {
         parameters: {
             query?: never;
@@ -2834,6 +2911,141 @@ export interface components {
             assigned_to: string | null;
             closed_at: string | null;
         };
+        SosIncident: {
+            id: string;
+            /** Format: int64 */
+            version: number;
+            trip_id: string;
+            person: {
+                id: string;
+                display_name: string;
+                /** @enum {string} */
+                kind: "driver" | "client";
+            };
+            /** @enum {string} */
+            status: "received" | "acknowledged" | "contacting" | "escalated" | "resolved";
+            assigned_to: string | null;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            acknowledged_at: string | null;
+            resolved_at: string | null;
+            position_at: string | null;
+            accuracy_meters: number | null;
+            location: null;
+            outcome: null;
+            follow_up_owner_id: string | null;
+            location_stale_after_seconds: number;
+        };
+        SosEvent: {
+            id: string;
+            actor_id: string;
+            event: string;
+            note: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SosIncidentDetail: {
+            id: string;
+            /** Format: int64 */
+            version: number;
+            trip_id: string;
+            person: {
+                id: string;
+                display_name: string;
+                /** @enum {string} */
+                kind: "driver" | "client";
+            };
+            /** @enum {string} */
+            status: "received" | "acknowledged" | "contacting" | "escalated" | "resolved";
+            assigned_to: string | null;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            acknowledged_at: string | null;
+            resolved_at: string | null;
+            position_at: string | null;
+            accuracy_meters: number | null;
+            location: null;
+            outcome: null;
+            follow_up_owner_id: string | null;
+            events: components["schemas"]["SosEvent"][];
+            location_stale_after_seconds: number;
+        };
+        SosMeta: {
+            /** Format: date-time */
+            server_time: string;
+            request_id: string;
+            pagination?: components["schemas"]["Pagination"];
+        };
+        SosListMeta: {
+            /** Format: date-time */
+            server_time: string;
+            request_id: string;
+            pagination: components["schemas"]["Pagination"];
+            open_count: number;
+            unassigned_count: number;
+        };
+        SosDisclosure: {
+            incident_id: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            expires_at: string;
+            location: {
+                latitude: number;
+                longitude: number;
+            } | null;
+            contacts: {
+                /** @enum {string} */
+                kind: "driver" | "client";
+                phone: string | null;
+            }[];
+            events: components["schemas"]["SosEvent"][];
+            outcome: string | null;
+        };
+        SosDisclosureResponse: {
+            data: components["schemas"]["SosDisclosure"];
+            meta: components["schemas"]["SosMeta"];
+        };
+        SosRosterResponse: {
+            data: {
+                id: string;
+                label: string;
+            }[];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                /** Format: int64 */
+                page: number;
+                /** Format: int64 */
+                last_page: number;
+            };
+        };
+        SosStream: {
+            /** @enum {boolean} */
+            available: false;
+        } | {
+            /** @enum {boolean} */
+            available: true;
+            key: string;
+            host: string;
+            port: number;
+            channel: string;
+        };
+        SosStreamResponse: {
+            data: components["schemas"]["SosStream"];
+        };
+        SosStreamAuthRequest: {
+            socket_id: string;
+            channel_name: string;
+        };
+        SosStreamAuthResponse: {
+            auth: string;
+        };
         Account: {
             id: string;
             /** Format: int64 */
@@ -3165,8 +3377,8 @@ export interface components {
             confirmed: true;
             reason: string;
             note: string;
-            evidence_ids: string[];
         };
+        /** @description Evidence IDs identify retained contacting/escalation/note incident_events on this exact incident. No arbitrary external evidence IDs. Location no longer needed must be explicitly confirmed. Exact EN/SW copy is stored in the app; no WhatsApp delivery claim. */
         IncidentClose: {
             /** Format: int64 */
             version: number;
@@ -3177,6 +3389,8 @@ export interface components {
             evidence_ids: string[];
             follow_up_owner_id: string;
             member_message: components["schemas"]["BilingualCopy"];
+            /** @enum {boolean} */
+            location_no_longer_needed: true;
         };
         Trip: {
             id: string;
@@ -4429,36 +4643,36 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         list_incidentsResponse: {
-            data: components["schemas"]["Incident"][];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["SosIncident"][];
+            meta: components["schemas"]["SosListMeta"];
         };
         get_incidentResponse: {
-            data: components["schemas"]["Incident"];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["SosIncidentDetail"];
+            meta: components["schemas"]["SosMeta"];
         };
         list_incident_eventsResponse: {
             data: components["schemas"]["IncidentEvent"][];
             meta: components["schemas"]["Meta"];
         };
         assign_incidentResponse: {
-            data: components["schemas"]["Incident"];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["SosIncident"];
+            meta: components["schemas"]["SosMeta"];
         };
         acknowledge_incidentResponse: {
-            data: components["schemas"]["Incident"];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["SosIncident"];
+            meta: components["schemas"]["SosMeta"];
         };
         transition_incidentResponse: {
-            data: components["schemas"]["Incident"];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["SosIncident"];
+            meta: components["schemas"]["SosMeta"];
         };
         add_incident_noteResponse: {
-            data: components["schemas"]["Incident"];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["SosIncident"];
+            meta: components["schemas"]["SosMeta"];
         };
         close_incidentResponse: {
-            data: components["schemas"]["Incident"];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["SosIncident"];
+            meta: components["schemas"]["SosMeta"];
         };
         list_tripsResponse: {
             data: components["schemas"]["Trip"][];
@@ -5744,6 +5958,139 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    disclose_incident: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                incident: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SosDisclosureResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_incident_responders: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                incident: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SosRosterResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_sos_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SosStreamResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    authorize_sos_stream: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SosStreamAuthRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SosStreamAuthResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     list_accounts: {
         parameters: {
             query?: {
@@ -6280,12 +6627,7 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                filter?: "open" | "unassigned" | "resolved";
             };
             header?: never;
             path?: never;
