@@ -142,8 +142,9 @@ test('owner member disable, enable and closure require confirmation and fresh pr
   await verify(page);
   await expect(page.getByRole('status').filter({ hasText: 'Account deleted. Its history is kept.' })).toBeVisible();
   expect(state.command).toMatchObject({ confirmed: true, version: 4, status: 'archived' });
-  await expect(row).toContainText('Deleted · history kept');
-  await expect(row.getByRole('button')).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  await page.getByRole('button', { name: 'Deleted', exact: true }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Fictional managed member' }).getByRole('button', { name: 'Reinstate…', exact: true })).toBeVisible();
 });
 
 test('owner deletes an open member directly; deletion archives the account', async ({ page }) => {
@@ -161,7 +162,26 @@ test('owner deletes an open member directly; deletion archives the account', asy
   await verify(page);
   await expect(page.getByRole('status').filter({ hasText: 'Account deleted. Its history is kept.' })).toBeVisible();
   expect(state.command).toMatchObject({ confirmed: true, version: 1, status: 'archived' });
-  await expect(row).toContainText('Deleted · history kept');
+  await expect(row).toHaveCount(0);
+});
+
+test('owner reinstates a deleted member from the Deleted list', async ({ page }) => {
+  const state = await mockStaffManagement(page, { superAdmin: true });
+  state.users.push({ ...memberFixture(), status: 'archived', version: 5 });
+  await page.goto('/administration/access?tab=users');
+  await expect(page.getByRole('row').filter({ hasText: 'Fictional managed member' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Deleted', exact: true }).click();
+  await expect.poll(() => state.userQueries.at(-1)).toContain('status=archived');
+  const row = page.getByRole('row').filter({ hasText: 'Fictional managed member' });
+  await expect(row).toContainText('Deleted');
+  await row.getByRole('button', { name: 'Reinstate…', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Reinstate account · history kept: Fictional managed member' })).toBeVisible();
+  await verify(page);
+  await expect(page.getByRole('status').filter({ hasText: 'Account reinstated.' })).toBeVisible();
+  expect(state.command).toMatchObject({ confirmed: true, version: 5, status: 'active' });
+  await expect(row).toHaveCount(0);
+  await page.getByRole('button', { name: 'Current users', exact: true }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Fictional managed member' })).toContainText('Active');
 });
 
 test('a stale member status decision shows conflict and never reports success', async ({ page }) => {
@@ -205,5 +225,6 @@ test('super admin approves a pending account deletion and the account closes', a
   await expect(page.getByRole('status').filter({ hasText: 'Request approved.' })).toBeVisible();
   expect(state.reviews).toBe(1);
   await page.getByRole('tab', { name: 'Users' }).click();
-  await expect(page.getByText('Deleted · history kept')).toBeVisible();
+  await page.getByRole('button', { name: 'Deleted', exact: true }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'Fictional rider member' }).getByRole('button', { name: 'Reinstate…', exact: true })).toBeVisible();
 });
