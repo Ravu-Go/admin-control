@@ -14,7 +14,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Super administrator enables, disables, closes or deletes (archives) a member account
+         * Super administrator enables, disables, closes, deletes (archives) or reinstates a member account
          * @description Requires fresh access.manage proof, reason, confirmation and current version. Closure retains history and rejects outstanding rides; closed accounts cannot be reopened here.
          */
         post: operations["change_managed_user_status"];
@@ -394,6 +394,86 @@ export interface paths {
          * @description Current MFA cookie session only; sign exactly its private-console session/access-version channel. No bearer or shared global subscription. Background reads/auth do not extend idle expiry. Delivery rechecks active session, current assignment and incident scope.
          */
         post: operations["authorize_sos_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/trips/{trip}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * console trip cancellation
+         * @description Current trips.read plus operation-specific scope is rechecked under the trip lock. Reassignment returns the trip to searching; eligible driver offer acceptance remains separate. Disputes preserve a receipt snapshot and create a linked support case; no refund occurs. Private disclosure responses are single-use and never enter replay storage.
+         */
+        post: operations["console_trip_cancellation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/trips/{trip}/disclosures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * console trip disclosures
+         * @description Current trips.read plus operation-specific scope is rechecked under the trip lock. Reassignment returns the trip to searching; eligible driver offer acceptance remains separate. Disputes preserve a receipt snapshot and create a linked support case; no refund occurs. Private disclosure responses are single-use and never enter replay storage.
+         */
+        post: operations["console_trip_disclosures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/dispatch-stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * get session-bound dispatch stream configuration
+         * @description Current MFA cookie session; its exact private-console session/access-version dispatch channel only. Scoped metadata invalidations; no route/receipt/PII payload. Delivery rechecks current trip scope and session revocation. Background reads/auth do not renew idle expiry.
+         */
+        get: operations["get_dispatch_stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/dispatch-stream/auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * authorize this cookie session dispatch stream
+         * @description Current MFA cookie session; its exact private-console session/access-version dispatch channel only. Scoped metadata invalidations; no route/receipt/PII payload. Delivery rechecks current trip scope and session revocation. Background reads/auth do not renew idle expiry.
+         */
+        post: operations["authorize_dispatch_stream"];
         delete?: never;
         options?: never;
         head?: never;
@@ -846,8 +926,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** dispatch trip */
-        post: operations["dispatch_trip"];
+        /**
+         * console trip dispatch
+         * @description Current trips.read plus operation-specific scope is rechecked under the trip lock. Reassignment returns the trip to searching; eligible driver offer acceptance remains separate. Disputes preserve a receipt snapshot and create a linked support case; no refund occurs. Private disclosure responses are single-use and never enter replay storage.
+         */
+        post: operations["console_trip_dispatch"];
         delete?: never;
         options?: never;
         head?: never;
@@ -863,8 +946,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** reassign trip */
-        post: operations["reassign_trip"];
+        /**
+         * console trip reassignment
+         * @description Current trips.read plus operation-specific scope is rechecked under the trip lock. Reassignment returns the trip to searching; eligible driver offer acceptance remains separate. Disputes preserve a receipt snapshot and create a linked support case; no refund occurs. Private disclosure responses are single-use and never enter replay storage.
+         */
+        post: operations["console_trip_reassignment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -881,8 +967,11 @@ export interface paths {
         /** list disputes */
         get: operations["list_disputes"];
         put?: never;
-        /** create dispute */
-        post: operations["create_dispute"];
+        /**
+         * console trip disputes
+         * @description Current trips.read plus operation-specific scope is rechecked under the trip lock. Reassignment returns the trip to searching; eligible driver offer acceptance remains separate. Disputes preserve a receipt snapshot and create a linked support case; no refund occurs. Private disclosure responses are single-use and never enter replay storage.
+         */
+        post: operations["console_trip_disputes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2591,6 +2680,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description status active on a closed or deleted (archived) account reinstates it: closed_at and archived_at are cleared and the member signs in again with existing credentials; history is unchanged and the change is audited as account.reinstated. */
         ManagedUserStatusCommand: {
             /** @enum {string} */
             status: "active" | "suspended" | "closed" | "archived";
@@ -3045,6 +3135,146 @@ export interface components {
         };
         SosStreamAuthResponse: {
             auth: string;
+        };
+        ConsoleTripMeta: {
+            /** Format: date-time */
+            server_time: string;
+        };
+        ConsoleTrip: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "scheduled" | "searching" | "accepted" | "arrived" | "in_progress" | "awaiting_fare" | "completed" | "cancelled" | "expired";
+            area_code: string | null;
+            rider: {
+                id: string;
+                display_name: string;
+            } | null;
+            driver: {
+                id: string;
+                display_name: string;
+            } | null;
+            fare_amount: number;
+            /** @enum {string} */
+            currency: "TZS";
+            /** @enum {integer} */
+            commission_amount: 0;
+            /** Format: date-time */
+            created_at: string;
+            scheduled_at: string | null;
+            accepted_at: string | null;
+            started_at: string | null;
+            ended_at: string | null;
+            pickup: null;
+            destination: null;
+        };
+        ConsoleTripReceipt: {
+            fare_amount: number;
+            /** @enum {integer} */
+            commission_amount: 0;
+            driver_gross_amount: number;
+            /** @enum {string} */
+            currency: "TZS";
+            /** @enum {string} */
+            payment_method: "cash_direct_to_driver";
+            fare_collected_at: string | null;
+            ended_at: string | null;
+            estimated_distance_meters: number;
+            estimated_duration_seconds: number;
+            trip_duration_seconds: number | null;
+            latra_levy_basis_points: number;
+            latra_levy_amount: null;
+            /** @enum {string} */
+            digital_payout_status: "not_applicable";
+        };
+        ConsoleTripDispute: {
+            id: string;
+            /** @enum {string} */
+            status: "open" | "under_review" | "resolved";
+            support_ticket_id: string | null;
+            receipt_hash: string;
+            /** Format: date-time */
+            created_at: string;
+            summary: null;
+        };
+        ConsoleTripDetail: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "scheduled" | "searching" | "accepted" | "arrived" | "in_progress" | "awaiting_fare" | "completed" | "cancelled" | "expired";
+            area_code: string | null;
+            rider: {
+                id: string;
+                display_name: string;
+            } | null;
+            driver: {
+                id: string;
+                display_name: string;
+            } | null;
+            fare_amount: number;
+            /** @enum {string} */
+            currency: "TZS";
+            /** @enum {integer} */
+            commission_amount: 0;
+            /** Format: date-time */
+            created_at: string;
+            scheduled_at: string | null;
+            accepted_at: string | null;
+            started_at: string | null;
+            ended_at: string | null;
+            pickup: null;
+            destination: null;
+            receipt: components["schemas"]["ConsoleTripReceipt"] | null;
+            events: {
+                id: string;
+                event: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            disputes: components["schemas"]["ConsoleTripDispute"][];
+            safety_incident_ids: string[];
+            driver_eligibility_blockers: string[];
+        };
+        ConsoleTripCommandResponse: {
+            data: components["schemas"]["ConsoleTrip"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ConsoleTripCommand: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+        };
+        ConsoleTripDisputeCommand: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            summary: string;
+        };
+        ConsoleTripDisclosure: {
+            trip_id: string;
+            version: number;
+            /** Format: date-time */
+            expires_at: string;
+            pickup: string;
+            destination: string;
+            disputes: {
+                id: string;
+                summary: string;
+            }[];
+        };
+        ConsoleTripDisclosureResponse: {
+            data: components["schemas"]["ConsoleTripDisclosure"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
         };
         Account: {
             id: string;
@@ -4675,12 +4905,27 @@ export interface components {
             meta: components["schemas"]["SosMeta"];
         };
         list_tripsResponse: {
-            data: components["schemas"]["Trip"][];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["ConsoleTrip"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                active_count: number;
+                awaiting_assignment_count: number;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+                areas: string[];
+            };
         };
         get_tripResponse: {
-            data: components["schemas"]["Trip"];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["ConsoleTripDetail"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
         };
         get_trip_receiptResponse: {
             data: components["schemas"]["Receipt"];
@@ -6091,6 +6336,145 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    console_trip_cancellation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                trip: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTripCommandResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    console_trip_disclosures: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                trip: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTripDisclosureResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_dispatch_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SosStreamResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    authorize_dispatch_stream: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SosStreamAuthRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SosStreamAuthResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     list_accounts: {
         parameters: {
             query?: {
@@ -6916,14 +7300,10 @@ export interface operations {
     list_trips: {
         parameters: {
             query?: {
+                filter?: "live" | "scheduled" | "completed" | "exceptions";
                 page?: number;
                 per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                area_code?: string;
             };
             header?: never;
             path?: never;
@@ -7010,7 +7390,7 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
-    dispatch_trip: {
+    console_trip_dispatch: {
         parameters: {
             query?: never;
             header: {
@@ -7025,7 +7405,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DispatchRequest"];
+                "application/json": components["schemas"]["ConsoleTripCommand"];
             };
         };
         responses: {
@@ -7035,7 +7415,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["dispatch_tripResponse"];
+                    "application/json": components["schemas"]["ConsoleTripCommandResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -7048,7 +7428,7 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
-    reassign_trip: {
+    console_trip_reassignment: {
         parameters: {
             query?: never;
             header: {
@@ -7063,7 +7443,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DispatchRequest"];
+                "application/json": components["schemas"]["ConsoleTripCommand"];
             };
         };
         responses: {
@@ -7073,7 +7453,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["reassign_tripResponse"];
+                    "application/json": components["schemas"]["ConsoleTripCommandResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -7125,7 +7505,7 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
-    create_dispute: {
+    console_trip_disputes: {
         parameters: {
             query?: never;
             header: {
@@ -7140,17 +7520,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DisputeCreate"];
+                "application/json": components["schemas"]["ConsoleTripDisputeCommand"];
             };
         };
         responses: {
             /** @description Successful response. */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["create_disputeResponse"];
+                    "application/json": components["schemas"]["ConsoleTripCommandResponse"];
                 };
             };
             401: components["responses"]["Error401"];

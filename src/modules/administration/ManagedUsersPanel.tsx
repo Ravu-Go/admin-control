@@ -9,6 +9,7 @@ import { DataTable } from '../../design/DataTable';
 import { Button, ConfirmDialog, Panel } from '../../design/components';
 import { DialogHeader } from '../../design/DialogHeader';
 import { ListToolbar, Pager, matches } from './ListToolbar';
+import { SegmentedFilter } from '../../design/SegmentedFilter';
 
 import './ManagedUsersPanel.css';
 
@@ -26,13 +27,16 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
   const client = useQueryClient();
   const [page, setPage] = useState(1);
   const [kind, setKind] = useState('');
+  const [view, setView] = useState<'current' | 'deleted'>('current');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
   const [statusChange, setStatusChange] = useState<{ user: ManagedUser; status: ManagedUserStatusCommand['status'] } | null>(null);
   const [deletion, setDeletion] = useState<ManagedUser | null>(null);
   const [notice, setNotice] = useState('');
   const [values, setValues] = useState<Values | null>(null);
-  const users = useQuery({ queryKey: ['managed-users', page, kind], queryFn: ({ signal }) => loadManagedUsers(page, kind, signal), retry: false });
+  const users = useQuery({ queryKey: ['managed-users', view, page, kind], queryFn: ({ signal }) => loadManagedUsers(page, kind, signal, view === 'deleted' ? 'archived' : undefined), retry: false });
+  const reinstating = (change: { user: ManagedUser; status: ManagedUserStatusCommand['status'] }) => change.status === 'active' && ['closed', 'archived'].includes(change.user.status);
+  const reinstate = (user: ManagedUser) => <Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user, status: 'active' }); }}>{text('Reinstate…', 'Rejesha…')}</Button>;
   const expired = users.error instanceof StaffAuthError && [401, 419].includes(users.error.status);
   useEffect(() => { if (expired) clear(); }, [expired, clear]);
   const label = (kind: string) => kind === 'rider' ? text('Rider', 'Abiria') : kind === 'driver' ? text('Driver', 'Dereva') : text('Partner', 'Mshirika');
@@ -45,11 +49,11 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
     { accessorKey: 'email_verified', header: text('Email verified', 'Barua pepe imethibitishwa'), cell: ({ row }) => row.original.email_verified ? text('Yes', 'Ndiyo') : text('Pending', 'Inasubiri') },
     { accessorKey: 'phone_verified', header: text('Phone verified', 'Simu imethibitishwa'), cell: ({ row }) => row.original.phone_verified ? text('Yes', 'Ndiyo') : text('Pending', 'Inasubiri') },
     { id: 'actions', header: text('Actions', 'Vitendo'), cell: ({ row }) => row.original.status === 'archived'
-      ? <span>{text('Deleted · history kept', 'Imefutwa · historia imehifadhiwa')}</span>
+      ? superAdmin ? <div className="member-row-actions">{reinstate(row.original)}</div> : <span>{text('Deleted · history kept', 'Imefutwa · historia imehifadhiwa')}</span>
       : row.original.status === 'closed' && !superAdmin
       ? <span>{text('Closed · history retained', 'Imefungwa · historia imehifadhiwa')}</span>
       : superAdmin && row.original.status === 'closed'
-      ? <div className="member-row-actions"><Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user: row.original, status: 'archived' }); }}>{text('Delete…', 'Futa…')}</Button></div>
+      ? <div className="member-row-actions">{reinstate(row.original)}<Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user: row.original, status: 'archived' }); }}>{text('Delete…', 'Futa…')}</Button></div>
       : !superAdmin ? (pendingClosures.has(row.original.id)
         ? <span className="member-pending">{text('Deletion awaiting super admin approval', 'Ufutaji unasubiri idhini ya msimamizi mkuu')}</span>
         : <Button kind="secondary" disabled={!canRequest} onClick={() => { setNotice(''); setDeletion(row.original); }}>{text('Request deletion…', 'Omba kufuta…')}</Button>)
@@ -57,25 +61,27 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
   ];
   return <><Panel title={text('Riders, drivers and partners', 'Abiria, madereva na washirika')} info={superAdmin ? <>
       <p>{text('Creating a user sends a password setup link. Phone and driver or partner verification still apply.', 'Kuunda mtumiaji hutuma kiungo cha kusanidi nenosiri. Uthibitishaji wa simu na wa dereva au mshirika bado unahitajika.')}</p>
-      <p>{text('Disabling stops access. Closing preserves history and cannot be undone here.', 'Kusitisha huzuia ufikiaji. Kufunga huhifadhi historia na hakuwezi kutenguliwa hapa.')}</p>
-      <p>{text('Deleting archives the account: it can no longer sign in and leaves this list. Trips, payments and the audit log keep its history.', 'Kufuta huhifadhi akaunti kwenye kumbukumbu: haiwezi kuingia tena na huondoka kwenye orodha hii. Safari, malipo na kumbukumbu za ukaguzi huhifadhi historia yake.')}</p>
+      <p>{text('Disabling stops access. Closing keeps history.', 'Kusitisha huzuia ufikiaji. Kufunga huhifadhi historia.')}</p>
+      <p>{text('Deleting archives the account: it can no longer sign in and moves to Deleted. Trips, payments and the audit log keep its history.', 'Kufuta huhifadhi akaunti kwenye kumbukumbu: haiwezi kuingia tena na huhamia Zilizofutwa. Safari, malipo na kumbukumbu za ukaguzi huhifadhi historia yake.')}</p>
+      <p>{text('Reinstate brings a closed or deleted account back. The member signs in again with the same details and continues with their history.', 'Kurejesha huirudisha akaunti iliyofungwa au kufutwa. Mwanachama huingia tena kwa taarifa zilezile na kuendelea na historia yake.')}</p>
     </> : <p>{text('Deleting an account needs a super administrator’s approval. The account is archived and its trip and payment history is kept.', 'Kufuta akaunti kunahitaji idhini ya msimamizi mkuu. Akaunti huhifadhiwa kwenye kumbukumbu na historia ya safari na malipo huhifadhiwa.')}</p>}>
+    <div className="member-view"><SegmentedFilter label={text('User list', 'Orodha ya watumiaji')} value={view} onChange={value => { setView(value as 'current' | 'deleted'); setPage(1); }} options={[{ id: 'current', label: text('Current users', 'Watumiaji wa sasa') }, { id: 'deleted', label: text('Deleted', 'Zilizofutwa') }]}/></div>
     <ListToolbar search={{ label: text('Search this page', 'Tafuta kwenye ukurasa huu'), placeholder: text('Search this page', 'Tafuta kwenye ukurasa huu'), value: query, onChange: setQuery, clearLabel: text('Clear search', 'Futa utafutaji') }}
       filter={{ label: text('Filter users', 'Chuja watumiaji'), value: kind, onChange: value => { setKind(value); setPage(1); }, options: [{ id: '', label: text('All', 'Wote') }, { id: 'rider', label: text('Riders', 'Abiria') }, { id: 'driver', label: text('Drivers', 'Madereva') }, { id: 'partner', label: text('Partners', 'Washirika') }] }}
       count={users.data ? `${rows.length} ${text('of', 'kati ya')} ${users.data.total}` : undefined}
-      action={superAdmin ? <Button kind="secondary" disabled={users.isPending || !!users.error} onClick={() => { setNotice(''); setEditing(true); }}>{text('Create user…', 'Unda mtumiaji…')}</Button> : undefined}/>
+      action={superAdmin && view === 'current' ? <Button kind="secondary" disabled={users.isPending || !!users.error} onClick={() => { setNotice(''); setEditing(true); }}>{text('Create user…', 'Unda mtumiaji…')}</Button> : undefined}/>
     {notice && <p role="status" className="access-notice">{notice}</p>}
     {users.error ? <div role="alert"><p>{users.error instanceof StaffAuthError && users.error.status === 403 ? text('You do not have access to the user directory.', 'Huna ruhusa ya kuona orodha ya watumiaji.') : text('Users could not be loaded because the server returned an error. Try again; if it continues, the API may need its latest database migration.', 'Watumiaji hawakupakiwa kwa sababu seva ilirudisha hitilafu. Jaribu tena; ikiendelea, API inaweza kuhitaji uhamishaji wake wa hivi karibuni wa hifadhidata.')}</p><Button kind="secondary" onClick={() => void users.refetch()}>{text('Try again', 'Jaribu tena')}</Button></div> : <>
       <DataTable rows={rows} columns={columns} externalPagination filterable={false} loading={users.isPending} previousTimestamp={null}/>
       {users.data && <Pager page={page} last={users.data.lastPage} onPage={setPage} labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/>}
     </>}
   </Panel>
-    {statusChange && <ConfirmDialog key={`${statusChange.user.id}-${statusChange.status}`} title={`${statusChange.status === 'archived' ? text('Delete account · archived, history kept', 'Futa akaunti · itahifadhiwa, historia itabaki') : statusChange.status === 'closed' ? text('Close account · history retained', 'Funga akaunti · historia itahifadhiwa') : statusChange.status === 'suspended' ? text('Disable account', 'Sitisha akaunti') : text('Enable account', 'Wezesha akaunti')}: ${statusChange.user.display_name}`}
+    {statusChange && <ConfirmDialog key={`${statusChange.user.id}-${statusChange.status}`} title={`${reinstating(statusChange) ? text('Reinstate account · history kept', 'Rejesha akaunti · historia itabaki') : statusChange.status === 'archived' ? text('Delete account · archived, history kept', 'Futa akaunti · itahifadhiwa, historia itabaki') : statusChange.status === 'closed' ? text('Close account · history retained', 'Funga akaunti · historia itahifadhiwa') : statusChange.status === 'suspended' ? text('Disable account', 'Sitisha akaunti') : text('Enable account', 'Wezesha akaunti')}: ${statusChange.user.display_name}`}
       version={statusChange.user.version} currentVersion={users.data?.data.find(user => user.id === statusChange.user.id)?.version ?? -1} canConfirm onCancel={() => setStatusChange(null)} onConfirm={async confirmation => {
         const command: ManagedUserStatusCommand = { status: statusChange.status, version: confirmation.version, reason: confirmation.reason, confirmed: true };
         try {
           await authorize(JSON.stringify([statusChange.user.id, command, confirmation.idempotencyKey]), () => changeManagedUserStatus(statusChange.user, command, confirmation.idempotencyKey));
-          setStatusChange(null); setNotice(statusChange.status === 'archived' ? text('Account deleted. Its history is kept.', 'Akaunti imefutwa. Historia yake imehifadhiwa.') : text('Account status updated.', 'Hali ya akaunti imesasishwa.'));
+          setStatusChange(null); setNotice(reinstating(statusChange) ? text('Account reinstated. The member can sign in again and continues with their history.', 'Akaunti imerejeshwa. Mwanachama anaweza kuingia tena na kuendelea na historia yake.') : statusChange.status === 'archived' ? text('Account deleted. Its history is kept.', 'Akaunti imefutwa. Historia yake imehifadhiwa.') : text('Account status updated.', 'Hali ya akaunti imesasishwa.'));
           void client.invalidateQueries({ queryKey: ['managed-users'] });
           void client.invalidateQueries({ queryKey: ['overview'] });
         } catch (error) {
