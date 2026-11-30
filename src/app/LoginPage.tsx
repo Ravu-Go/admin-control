@@ -27,7 +27,7 @@ function message(error: unknown) {
 }
 export function LoginPage() {
   const { t, i18n } = useTranslation();
-  const { session, checking, unavailable, refresh } = useStaffSession();
+  const { session, checking, unavailable, idleSignedOut, refresh } = useStaffSession();
   const location = useLocation();
   const [step, setStep] = useState<'password' | 'mfa' | 'enrollment' | 'change'>('password');
   const [setup, setSetup] = useState<StaffMfaSetup | null>(null);
@@ -56,6 +56,7 @@ export function LoginPage() {
     <main className="login-main" id="main"><div className="login-languages" aria-label={t('languageLabel')}><button aria-pressed={i18n.language === 'en'} onClick={() => void i18n.changeLanguage('en')}>EN</button><button aria-pressed={i18n.language === 'sw'} onClick={() => void i18n.changeLanguage('sw')}>SW</button></div>
       <div className="login-form-container"><p className="login-eyebrow">{t('staffPortal')}</p><h1>{t(step === 'mfa' ? 'mfaTitle' : step === 'enrollment' ? 'enrollmentTitle' : step === 'change' ? 'temporaryPasswordTitle' : 'loginTitle')}</h1><p className="login-description">{t(step === 'mfa' ? 'mfaDescription' : step === 'enrollment' ? 'enrollmentDescription' : step === 'change' ? 'temporaryPasswordDescription' : 'loginDescription')}</p>
         {changed && <p role="status">{t('passwordChanged')}</p>}
+        {idleSignedOut && !changed && <p role="status" className="login-notice">{t('idleSignedOut')}</p>}
         {step === 'change' && <PasswordChange onChanged={() => { setChanged(true); restart(); }} onExpired={() => restart('loginExpired')}/ >}
         {step === 'enrollment' && (setup ? <>
           <MfaEnrollment setup={setup}/>
