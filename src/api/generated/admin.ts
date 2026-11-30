@@ -14,7 +14,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Super administrator enables, disables, closes, deletes (archives) or reinstates a member account
+         * Super administrator enables, disables, closes, deletes (archives), reinstates or permanently deletes (erases) a member account
          * @description Requires fresh access.manage proof, reason, confirmation and current version. Closure retains history and rejects outstanding rides; closed accounts cannot be reopened here.
          */
         post: operations["change_managed_user_status"];
@@ -2680,10 +2680,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description status active on a closed or deleted (archived) account reinstates it: closed_at and archived_at are cleared and the member signs in again with existing credentials; history is unchanged and the change is audited as account.reinstated. */
+        /** @description status active on a closed or deleted (archived) account reinstates it: closed_at and archived_at are cleared and the member signs in again with existing credentials; history is unchanged and the change is audited as account.reinstated. status erased permanently deletes an already deleted (archived) account: personal data, sign-in material and personal lists are erased and stored files removed, while the anonymous row keeps audit, trip, payment and ledger history linked; audited as account.erased. An erased account cannot be reinstated or changed. */
         ManagedUserStatusCommand: {
             /** @enum {string} */
-            status: "active" | "suspended" | "closed" | "archived";
+            status: "active" | "suspended" | "closed" | "archived" | "erased";
             version: number;
             reason: string;
             /** @enum {boolean} */
@@ -5468,7 +5468,7 @@ export interface components {
             /** @enum {string} */
             kind: "rider" | "driver" | "partner";
             /** @enum {string} */
-            status: "active" | "suspended" | "closed" | "archived";
+            status: "active" | "suspended" | "closed" | "archived" | "erased";
             email_masked: string | null;
             phone_masked: string | null;
             email_verified: boolean;

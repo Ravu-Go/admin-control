@@ -47,7 +47,7 @@ export async function mockStaffManagement(page: Page, options: { forbidden?: boo
     if (path.startsWith('managed-users') && route.request().method() === 'GET') {
       state.userQueries.push(route.request().url());
       const deleted = new URL(route.request().url()).searchParams.get('status') === 'archived';
-      return send(state.users.filter(user => (user.status === 'archived') === deleted));
+      return send(state.users.filter(user => ['archived', 'erased'].includes(String(user.status)) === deleted));
     }
     if (/^managed-users\/[^/]+\/status$/.test(path)) {
       if (!options.superAdmin || state.proof !== 'access.manage') return send(null, 403);
@@ -57,6 +57,7 @@ export async function mockStaffManagement(page: Page, options: { forbidden?: boo
       if (state.statusConflict || !current || current.version !== body.version || !body.confirmed) return send(null, 409);
       state.statusUpdates++; state.command = body; state.headers = await route.request().allHeaders();
       current.status = body.status; current.version = Number(current.version) + 1;
+      if (body.status === 'erased') Object.assign(current, { display_name: 'Deleted user', email_masked: null, phone_masked: null });
       return send(current);
     }
     if (path === 'managed-users') {

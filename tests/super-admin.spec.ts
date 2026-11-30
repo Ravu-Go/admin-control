@@ -184,6 +184,23 @@ test('owner reinstates a deleted member from the Deleted list', async ({ page })
   await expect(page.getByRole('row').filter({ hasText: 'Fictional managed member' })).toContainText('Active');
 });
 
+test('owner permanently deletes a deleted member; the record stays anonymous and final', async ({ page }) => {
+  const state = await mockStaffManagement(page, { superAdmin: true });
+  state.users.push({ ...memberFixture(), status: 'archived', version: 5 });
+  await page.goto('/administration/access?tab=users');
+  await page.getByRole('button', { name: 'Deleted', exact: true }).click();
+  const row = page.getByRole('row').filter({ hasText: 'Fictional managed member' });
+  await row.getByRole('button', { name: 'Delete permanently…', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Delete permanently · cannot be undone: Fictional managed member' })).toBeVisible();
+  await verify(page);
+  await expect(page.getByRole('status').filter({ hasText: 'Account permanently deleted.' })).toBeVisible();
+  expect(state.command).toMatchObject({ confirmed: true, version: 5, status: 'erased' });
+  const erased = page.getByRole('row').filter({ hasText: 'Deleted user' });
+  await expect(erased).toContainText('Permanently deleted');
+  await expect(erased).toContainText('Personal data erased · records kept');
+  await expect(erased.getByRole('button')).toHaveCount(0);
+});
+
 test('a stale member status decision shows conflict and never reports success', async ({ page }) => {
   const state = await mockStaffManagement(page, { superAdmin: true });
   state.users.push(memberFixture()); state.statusConflict = true;

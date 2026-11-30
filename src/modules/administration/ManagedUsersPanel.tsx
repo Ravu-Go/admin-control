@@ -40,7 +40,7 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
   const expired = users.error instanceof StaffAuthError && [401, 419].includes(users.error.status);
   useEffect(() => { if (expired) clear(); }, [expired, clear]);
   const label = (kind: string) => kind === 'rider' ? text('Rider', 'Abiria') : kind === 'driver' ? text('Driver', 'Dereva') : text('Partner', 'Mshirika');
-  const statusLabel = (status: ManagedUser['status']) => ({ active: text('Active', 'Hai'), suspended: text('Disabled', 'Imesitishwa'), closed: text('Closed', 'Imefungwa'), archived: text('Deleted', 'Imefutwa') })[status];
+  const statusLabel = (status: ManagedUser['status']) => ({ active: text('Active', 'Hai'), suspended: text('Disabled', 'Imesitishwa'), closed: text('Closed', 'Imefungwa'), archived: text('Deleted', 'Imefutwa'), erased: text('Permanently deleted', 'Imefutwa kabisa') })[status];
   const rows = (users.data?.data ?? []).filter(user => matches(query, user.display_name, user.email_masked, user.phone_masked));
   const columns: ColumnDef<ManagedUser>[] = [
     { accessorKey: 'display_name', header: text('Name', 'Jina'), cell: ({ row }) => <div className="member-identity"><strong>{row.original.display_name}</strong><small>{row.original.email_masked}</small><small>{row.original.phone_masked}</small></div> },
@@ -48,8 +48,10 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
     { accessorKey: 'status', header: text('Status', 'Hali'), cell: ({ row }) => statusLabel(row.original.status) },
     { accessorKey: 'email_verified', header: text('Email verified', 'Barua pepe imethibitishwa'), cell: ({ row }) => row.original.email_verified ? text('Yes', 'Ndiyo') : text('Pending', 'Inasubiri') },
     { accessorKey: 'phone_verified', header: text('Phone verified', 'Simu imethibitishwa'), cell: ({ row }) => row.original.phone_verified ? text('Yes', 'Ndiyo') : text('Pending', 'Inasubiri') },
-    { id: 'actions', header: text('Actions', 'Vitendo'), cell: ({ row }) => row.original.status === 'archived'
-      ? superAdmin ? <div className="member-row-actions">{reinstate(row.original)}</div> : <span>{text('Deleted · history kept', 'Imefutwa · historia imehifadhiwa')}</span>
+    { id: 'actions', header: text('Actions', 'Vitendo'), cell: ({ row }) => row.original.status === 'erased'
+      ? <span>{text('Personal data erased · records kept', 'Taarifa binafsi zimefutwa · rekodi zimehifadhiwa')}</span>
+      : row.original.status === 'archived'
+      ? superAdmin ? <div className="member-row-actions">{reinstate(row.original)}<Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user: row.original, status: 'erased' }); }}>{text('Delete permanently…', 'Futa kabisa…')}</Button></div> : <span>{text('Deleted · history kept', 'Imefutwa · historia imehifadhiwa')}</span>
       : row.original.status === 'closed' && !superAdmin
       ? <span>{text('Closed · history retained', 'Imefungwa · historia imehifadhiwa')}</span>
       : superAdmin && row.original.status === 'closed'
@@ -64,6 +66,7 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
       <p>{text('Disabling stops access. Closing keeps history.', 'Kusitisha huzuia ufikiaji. Kufunga huhifadhi historia.')}</p>
       <p>{text('Deleting archives the account: it can no longer sign in and moves to Deleted. Trips, payments and the audit log keep its history.', 'Kufuta huhifadhi akaunti kwenye kumbukumbu: haiwezi kuingia tena na huhamia Zilizofutwa. Safari, malipo na kumbukumbu za ukaguzi huhifadhi historia yake.')}</p>
       <p>{text('Reinstate brings a closed or deleted account back. The member signs in again with the same details and continues with their history.', 'Kurejesha huirudisha akaunti iliyofungwa au kufutwa. Mwanachama huingia tena kwa taarifa zilezile na kuendelea na historia yake.')}</p>
+      <p>{text('Delete permanently, under Deleted, erases the person’s details, sign-in, saved places, contacts and documents for good. Trips, payments and the audit log stay under an anonymous “Deleted user”. It cannot be undone or reinstated.', 'Kufuta kabisa, chini ya Zilizofutwa, huondoa taarifa za mtu, kuingia, maeneo, mawasiliano na nyaraka milele. Safari, malipo na kumbukumbu za ukaguzi hubaki chini ya “Mtumiaji aliyefutwa”. Haiwezi kutenguliwa wala kurejeshwa.')}</p>
     </> : <p>{text('Deleting an account needs a super administrator’s approval. The account is archived and its trip and payment history is kept.', 'Kufuta akaunti kunahitaji idhini ya msimamizi mkuu. Akaunti huhifadhiwa kwenye kumbukumbu na historia ya safari na malipo huhifadhiwa.')}</p>}>
     <div className="member-view"><SegmentedFilter label={text('User list', 'Orodha ya watumiaji')} value={view} onChange={value => { setView(value as 'current' | 'deleted'); setPage(1); }} options={[{ id: 'current', label: text('Current users', 'Watumiaji wa sasa') }, { id: 'deleted', label: text('Deleted', 'Zilizofutwa') }]}/></div>
     <ListToolbar search={{ label: text('Search this page', 'Tafuta kwenye ukurasa huu'), placeholder: text('Search this page', 'Tafuta kwenye ukurasa huu'), value: query, onChange: setQuery, clearLabel: text('Clear search', 'Futa utafutaji') }}
@@ -76,12 +79,12 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
       {users.data && <Pager page={page} last={users.data.lastPage} onPage={setPage} labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/>}
     </>}
   </Panel>
-    {statusChange && <ConfirmDialog key={`${statusChange.user.id}-${statusChange.status}`} title={`${reinstating(statusChange) ? text('Reinstate account · history kept', 'Rejesha akaunti · historia itabaki') : statusChange.status === 'archived' ? text('Delete account · archived, history kept', 'Futa akaunti · itahifadhiwa, historia itabaki') : statusChange.status === 'closed' ? text('Close account · history retained', 'Funga akaunti · historia itahifadhiwa') : statusChange.status === 'suspended' ? text('Disable account', 'Sitisha akaunti') : text('Enable account', 'Wezesha akaunti')}: ${statusChange.user.display_name}`}
+    {statusChange && <ConfirmDialog key={`${statusChange.user.id}-${statusChange.status}`} title={`${statusChange.status === 'erased' ? text('Delete permanently · cannot be undone', 'Futa kabisa · haiwezi kutenguliwa') : reinstating(statusChange) ? text('Reinstate account · history kept', 'Rejesha akaunti · historia itabaki') : statusChange.status === 'archived' ? text('Delete account · archived, history kept', 'Futa akaunti · itahifadhiwa, historia itabaki') : statusChange.status === 'closed' ? text('Close account · history retained', 'Funga akaunti · historia itahifadhiwa') : statusChange.status === 'suspended' ? text('Disable account', 'Sitisha akaunti') : text('Enable account', 'Wezesha akaunti')}: ${statusChange.user.display_name}`}
       version={statusChange.user.version} currentVersion={users.data?.data.find(user => user.id === statusChange.user.id)?.version ?? -1} canConfirm onCancel={() => setStatusChange(null)} onConfirm={async confirmation => {
         const command: ManagedUserStatusCommand = { status: statusChange.status, version: confirmation.version, reason: confirmation.reason, confirmed: true };
         try {
           await authorize(JSON.stringify([statusChange.user.id, command, confirmation.idempotencyKey]), () => changeManagedUserStatus(statusChange.user, command, confirmation.idempotencyKey));
-          setStatusChange(null); setNotice(reinstating(statusChange) ? text('Account reinstated. The member can sign in again and continues with their history.', 'Akaunti imerejeshwa. Mwanachama anaweza kuingia tena na kuendelea na historia yake.') : statusChange.status === 'archived' ? text('Account deleted. Its history is kept.', 'Akaunti imefutwa. Historia yake imehifadhiwa.') : text('Account status updated.', 'Hali ya akaunti imesasishwa.'));
+          setStatusChange(null); setNotice(statusChange.status === 'erased' ? text('Account permanently deleted. Personal data was erased; trips, payments and the audit log are kept anonymously.', 'Akaunti imefutwa kabisa. Taarifa binafsi zimeondolewa; safari, malipo na kumbukumbu za ukaguzi zimehifadhiwa bila kumtambulisha.') : reinstating(statusChange) ? text('Account reinstated. The member can sign in again and continues with their history.', 'Akaunti imerejeshwa. Mwanachama anaweza kuingia tena na kuendelea na historia yake.') : statusChange.status === 'archived' ? text('Account deleted. Its history is kept.', 'Akaunti imefutwa. Historia yake imehifadhiwa.') : text('Account status updated.', 'Hali ya akaunti imesasishwa.'));
           void client.invalidateQueries({ queryKey: ['managed-users'] });
           void client.invalidateQueries({ queryKey: ['overview'] });
         } catch (error) {
