@@ -114,6 +114,8 @@ const sw: Record<string, string> = {
   "Expires": "Inaisha",
   "Resend…": "Tuma tena…",
   "Revoke…": "Batilisha…",
+  "Delete": "Futa",
+  "Deleting…": "Inafuta…",
   "No staff invitations.": "Hakuna mialiko ya watumishi.",
   "No invitations match this filter.": "Hakuna mialiko inayolingana na kichujio hiki.",
   "Previous": "Iliyotangulia",

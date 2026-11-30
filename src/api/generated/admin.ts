@@ -2432,7 +2432,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** list audit */
+        /**
+         * Append-only audit log, newest first: staff actions, member sign-ins and app activity
+         * @description Global audit.read. Unknown query parameters return 422. Reading the log is not itself audited, so live polling does not flood it. Members are labelled by type and ID only; staff by name. Request bodies, URLs and personal values are never captured in activity receipts.
+         */
         get: operations["list_audit"];
         put?: never;
         post?: never;
@@ -4557,6 +4560,35 @@ export interface components {
             old_redacted: string | null;
             new_redacted: string | null;
         };
+        ConsoleAuditEntry: {
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            action: string;
+            actor: {
+                id: string;
+                /** @enum {string} */
+                kind: "staff" | "rider" | "driver" | "partner" | "unknown";
+                label: string;
+            } | null;
+            subject: {
+                type: string;
+                id: string;
+                label: string | null;
+            };
+            subject_version: number | null;
+            reason: string | null;
+            request_id: string | null;
+            changes: Record<string, never> | unknown[] | null;
+            old_values: Record<string, never> | unknown[] | null;
+            new_values: Record<string, never> | unknown[] | null;
+        };
+        /** @description Deleting a pending invitation needs only the current version; reason and confirmation are optional (owner decision). Still audited as staff.invitation_revoked. */
+        InvitationRevokeCommand: {
+            version: number;
+            reason?: string | null;
+            confirmed?: boolean;
+        };
         /** @description Append-only at DB level; sensitive values are redacted, not exposed through audit. */
         AuditEvent: {
             id: string;
@@ -5328,7 +5360,7 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         list_auditResponse: {
-            data: components["schemas"]["AuditEvent"][];
+            data: components["schemas"]["ConsoleAuditEntry"][];
             meta: components["schemas"]["Meta"];
         };
         get_audit_eventResponse: {
@@ -10740,7 +10772,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["InvitationRevokeCommand"];
             };
         };
         responses: {
@@ -11033,12 +11065,12 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
+                category?: "all" | "sign_in" | "members" | "staff" | "accounts" | "access" | "configuration" | "financial";
+                actor_id?: number;
+                /** @description Return only entries newer than this ID, for live listening. */
+                after_id?: number;
+                /** @description Action prefix, for example account. or member.signed_in. */
                 q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
             };
             header?: never;
             path?: never;

@@ -11,7 +11,7 @@ import { Pager } from './ListToolbar';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
 import { useStaffSession } from '../../app/StaffSession';
 import { StaffAuthError, type StaffStepUpRequest } from '../../api/staff-auth';
-import { loadAreas, loadInvitations, loadRequests, loadRoles, loadSessions, loadStaff, resendInvitation, reviewChange, revoke, submitChange, type AccessRequest, type Command, type Invitation, type Session } from '../../api/staff-admin';
+import { deleteInvitation, loadAreas, loadInvitations, loadRequests, loadRoles, loadSessions, loadStaff, resendInvitation, reviewChange, revoke, submitChange, type AccessRequest, type Command, type Invitation, type Session } from '../../api/staff-admin';
 
 type Authorization = { action: StaffStepUpRequest['action']; label: string; context: string; run: () => Promise<void>; resolve: () => void; reject: (error: Error) => void };
 type Confirmation = { kind: 'review'; record: AccessRequest; decision: 'approve' | 'reject' } | { kind: 'invitation'; record: Invitation } | { kind: 'resend'; record: Invitation } | { kind: 'session'; record: Session };
@@ -35,6 +35,7 @@ export function StaffAccessScreen() {
   const [authorization, setAuthorization] = useState<Authorization | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [mutationError, setMutationError] = useState('');
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -90,7 +91,13 @@ export function StaffAccessScreen() {
     invitations={invitations} onInvitationsPage={setInvitationsPage} roles={roles.data ?? []} areas={areas.data ?? []} me={session?.staff_id} superAdmin={superAdmin}
     canApprove={can('access.approve')} canManage={can('access.manage')} explain={explain} time={time}
     onReview={(record, decision) => { setNotice(''); setConfirmation({ kind: 'review', record, decision }); }}
-    onResend={record => { setNotice(''); setConfirmation({ kind: 'resend', record }); }} onRevoke={record => { setNotice(''); setConfirmation({ kind: 'invitation', record }); }}/>;
+    onResend={record => { setNotice(''); setConfirmation({ kind: 'resend', record }); }} deleting={deleting} onRevoke={record => {
+      // Immediate: no confirmation, reason or password for pending invitations. Still versioned and audited by the API.
+      setNotice(''); setMutationError(''); setDeleting(record.id);
+      deleteInvitation(record).then(() => { if (mounted.current) setNotice(text('Invitation deleted.', 'Mwaliko umefutwa.')); })
+        .catch((error: unknown) => { if (mounted.current) setMutationError(explain(error)); })
+        .finally(() => { if (mounted.current) setDeleting(null); void client.invalidateQueries({ queryKey: ['staff-management'] }); });
+    }}/>;
   const sessionsPanel = <StaffSessionsPanel people={people} peopleQuery={peopleSearch} onPeopleQuery={setPeopleSearch} searching={people.isFetching} me={session?.staff_id}
     selected={selectedStaff} onSelect={id => { setSelectedStaff(id); setSessionsPage(1); }} sessions={sessions} onSessionsPage={setSessionsPage}
     canManage={can('access.manage')} onRevoke={record => { setNotice(''); setConfirmation({ kind: 'session', record }); }} explain={explain} time={time}/>;
