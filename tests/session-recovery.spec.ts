@@ -23,7 +23,9 @@ test('signs in after idle expiry with a missing cookie and a rotated CSRF reject
   api.csrfRejections = 1;
   await credentials(page);await mfa(page);
   await expect(page).toHaveURL(/\/accounts$/);await expect(page.locator('.sidebar')).toBeVisible();
-  expect(api.loginCalls).toBe(1);expect(api.mfaCalls).toBe(1);expect(api.csrfCalls).toBe(2);
+  expect(api.loginCalls).toBe(1);expect(api.mfaCalls).toBe(1);
+  // Idle sign-out also ends the session on the server, which fetches one more CSRF token.
+  expect(api.logoutCalls).toBe(1);expect(api.csrfCalls).toBe(3);
   await expect(page.locator('html')).toHaveAttribute('data-recovery-document', 'original-document');
 });
 
