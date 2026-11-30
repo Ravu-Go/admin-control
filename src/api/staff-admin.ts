@@ -55,6 +55,10 @@ export async function revoke(path: string, version: number, reason: string, idem
   z.object({ data: z.object({ revoked: z.literal(true) }) }).parse(await staffRequest(base + path, { version, reason, confirmed: true }, undefined, false, idempotencyKey));
 }
 /** Issue a fresh one-use link for a pending or expired invitation; the previous link stops working. */
+/** Deleting a pending invitation needs only its version: no password step, reason or confirmation (owner decision). */
+export async function deleteInvitation(record: Invitation): Promise<void> {
+  z.object({ data: z.object({ revoked: z.literal(true) }) }).parse(await staffRequest(base + `staff-invitations/${encodeURIComponent(record.id)}/revoke`, { version: record.version }, undefined, false, crypto.randomUUID()));
+}
 export async function resendInvitation(record: Invitation, reason: string, idempotencyKey: string): Promise<Invitation> {
   const body: components['schemas']['ConfirmedVersion'] = { version: record.version, reason, confirmed: true };
   return z.object({ data: invitation }).parse(await staffRequest(base + `staff-invitations/${encodeURIComponent(record.id)}/resend`, body, undefined, false, idempotencyKey)).data;

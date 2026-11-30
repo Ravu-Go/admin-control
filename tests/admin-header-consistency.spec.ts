@@ -57,14 +57,14 @@ test('A23 filter is a toggle group in the card, kept in the URL and shown in the
   await page.goto('/administration/audit');
   await expect(page.getByRole('tab')).toHaveCount(0);
   const group = page.getByRole('group', { name: 'Filter events' });
-  await expect(page.getByRole('region', { name: 'Activity evidence' }).getByRole('group', { name: 'Filter events' })).toBeVisible();
-  await group.getByRole('button', { name: 'Financial changes' }).click();
-  await expect(group.getByRole('button', { name: 'Financial changes' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('region', { name: 'Activity' }).getByRole('group', { name: 'Filter events' })).toBeVisible();
+  await group.getByRole('button', { name: 'Financial' }).click();
+  await expect(group.getByRole('button', { name: 'Financial' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL(/filter=financial/);
   await page.reload();
-  await expect(group.getByRole('button', { name: 'Financial changes' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button', { name: 'Financial' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Export authorised scope…' }).click();
-  await expect(page.locator('dialog .export-scope')).toContainText('Financial changes');
+  await expect(page.locator('dialog .export-scope')).toContainText('Financial');
 });
 
 test('Swahili tab and button labels fit without wrapping at 1280px and scroll on phones', async ({ page }) => {

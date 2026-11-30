@@ -10,7 +10,7 @@ type Props = {
   requests: List<AccessRequest>; requestStatus: string; onRequestStatus: (status: string) => void; onRequestsPage: (page: number) => void;
   invitations: List<Invitation>; onInvitationsPage: (page: number) => void;
   roles: Role[]; areas: Area[]; me: string | undefined; superAdmin: boolean; canApprove: boolean; canManage: boolean;
-  onReview: (record: AccessRequest, decision: 'approve' | 'reject') => void; onResend: (record: Invitation) => void; onRevoke: (record: Invitation) => void;
+  onReview: (record: AccessRequest, decision: 'approve' | 'reject') => void; onResend: (record: Invitation) => void; onRevoke: (record: Invitation) => void; deleting?: string | null;
   explain: (error: unknown) => string; time: (value: string) => string;
 };
 const kindIcon = { invite: 'user-plus', staff: 'account', role: 'shield', account_closure: 'alert' } as const;
@@ -82,7 +82,7 @@ export function AccessRequestsPanel(props: Props) {
               <StatusBadge status={invitationTone[record.status]} label={statusLabel(record.status)}/>
               <dl className="request-facts"><div><dt>{tr('Expires')}</dt><dd><time dateTime={record.expires_at}>{props.time(record.expires_at)}</time></dd></div></dl>
               <div className="request-actions">
-                <Button kind="secondary" disabled={record.status !== 'pending' || !props.canManage} onClick={() => props.onRevoke(record)}>{tr('Revoke…')}</Button>
+                <Button kind="secondary" disabled={record.status !== 'pending' || !props.canManage || props.deleting === record.id} onClick={() => props.onRevoke(record)}>{props.deleting === record.id ? tr('Deleting…') : tr('Delete')}</Button>
                 <Button kind="secondary" disabled={!['pending', 'expired'].includes(record.status) || !props.canManage} onClick={() => props.onResend(record)}>{tr('Resend…')}</Button>
               </div>
             </li>)}</ul>}
