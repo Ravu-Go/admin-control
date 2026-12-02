@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { mockStaffApi } from './staff-api';
 export async function mockStaffManagement(page: Page, options: { forbidden?: boolean; ownRequest?: boolean; superAdmin?: boolean; invitations?: boolean; members?: boolean; closureRequest?: boolean } = {}) {
   await mockStaffApi(page, { authenticated: true, permissions: ['overview.read', 'access.read', 'access.manage', 'access.approve'] });
-  const state = { proposals: 0, reviews: 0, proofs: 0, members: 0, resends: 0, statusUpdates: 0, statusConflict: false, command: null as unknown, headers: {} as Record<string, string>, proof: '', requests: [] as Record<string, unknown>[], invitations: [] as { id: string; version: number; status: string; [key: string]: unknown }[], users: [] as Record<string, unknown>[], staffQueries: [] as string[] };
+  const state = { deleted: [] as unknown[], proposals: 0, reviews: 0, proofs: 0, members: 0, resends: 0, statusUpdates: 0, statusConflict: false, command: null as unknown, headers: {} as Record<string, string>, proof: '', requests: [] as Record<string, unknown>[], invitations: [] as { id: string; version: number; status: string; [key: string]: unknown }[], users: [] as Record<string, unknown>[], staffQueries: [] as string[], userQueries: [] as string[] };
   const now = '2026-11-26T10:00:00Z';
   const metadata = { version: 1, created_at: now, updated_at: now, created_by: null, updated_by: null };
   const role = { ...metadata, id: '2', name: 'Fictional reviewer', name_sw: 'Mhakiki wa mfano', key: 'fictional-reviewer', enabled: true, protected: false, defaults: false, permissions: ['accounts.read'] };
@@ -30,6 +30,14 @@ export async function mockStaffManagement(page: Page, options: { forbidden?: boo
     if (path === 'staff') state.staffQueries.push(new URL(route.request().url()).searchParams.get('q') ?? '');
     if (path === 'staff') return send([{ ...metadata, id: '3', display_name: 'Fictional staff colleague', email_masked: 's***@example.test', role_ids: ['2'], status: 'active', mfa_enrolled: true }]);
     if (path === 'staff-invitations') return send(options.invitations ? state.invitations : []);
+    if (path === 'staff-invitations/5/revoke') {
+      // No step-up proof, reason or confirmation is sent for invitation deletion.
+      state.deleted.push(route.request().postDataJSON());
+      const current = state.invitations[0]!;
+      if (route.request().postDataJSON().version !== current.version) return send(null, 409);
+      state.invitations = [{ ...current, version: current.version + 1, status: 'revoked' }];
+      return send({ revoked: true });
+    }
     if (path === 'staff-invitations/5/resend') {
       if (state.proof !== 'access.manage') return send(null, 403);
       const body = route.request().postDataJSON();
@@ -44,7 +52,11 @@ export async function mockStaffManagement(page: Page, options: { forbidden?: boo
       { ...metadata, id: '42', staff_id: 'STAFF-TEST-001', last_activity_at: now, expires_at: '2099-01-01T00:00:00Z', revoked: false, current: false },
       { ...metadata, id: '43', staff_id: 'STAFF-TEST-001', last_activity_at: now, expires_at: '2099-01-01T00:00:00Z', revoked: true, current: false },
     ]);
-    if (path.startsWith('managed-users') && route.request().method() === 'GET') return send(state.users);
+    if (path.startsWith('managed-users') && route.request().method() === 'GET') {
+      state.userQueries.push(route.request().url());
+      const deleted = new URL(route.request().url()).searchParams.get('status') === 'archived';
+      return send(state.users.filter(user => ['archived', 'erased'].includes(String(user.status)) === deleted));
+    }
     if (/^managed-users\/[^/]+\/status$/.test(path)) {
       if (!options.superAdmin || state.proof !== 'access.manage') return send(null, 403);
       state.proof = '';
@@ -53,6 +65,7 @@ export async function mockStaffManagement(page: Page, options: { forbidden?: boo
       if (state.statusConflict || !current || current.version !== body.version || !body.confirmed) return send(null, 409);
       state.statusUpdates++; state.command = body; state.headers = await route.request().allHeaders();
       current.status = body.status; current.version = Number(current.version) + 1;
+      if (body.status === 'erased') Object.assign(current, { display_name: 'Deleted user', email_masked: null, phone_masked: null });
       return send(current);
     }
     if (path === 'managed-users') {

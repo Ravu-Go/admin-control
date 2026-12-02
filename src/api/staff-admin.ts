@@ -55,6 +55,10 @@ export async function revoke(path: string, version: number, reason: string, idem
   z.object({ data: z.object({ revoked: z.literal(true) }) }).parse(await staffRequest(base + path, { version, reason, confirmed: true }, undefined, false, idempotencyKey));
 }
 /** Issue a fresh one-use link for a pending or expired invitation; the previous link stops working. */
+/** Deleting a pending invitation needs only its version: no password step, reason or confirmation (owner decision). */
+export async function deleteInvitation(record: Invitation): Promise<void> {
+  z.object({ data: z.object({ revoked: z.literal(true) }) }).parse(await staffRequest(base + `staff-invitations/${encodeURIComponent(record.id)}/revoke`, { version: record.version }, undefined, false, crypto.randomUUID()));
+}
 export async function resendInvitation(record: Invitation, reason: string, idempotencyKey: string): Promise<Invitation> {
   const body: components['schemas']['ConfirmedVersion'] = { version: record.version, reason, confirmed: true };
   return z.object({ data: invitation }).parse(await staffRequest(base + `staff-invitations/${encodeURIComponent(record.id)}/resend`, body, undefined, false, idempotencyKey)).data;
@@ -64,8 +68,9 @@ export async function acceptInvitation(values: components['schemas']['ConsoleInv
 }
 export type ManagedUser = components['schemas']['ManagedUser'];
 export type ManagedUserCreate = components['schemas']['ManagedUserCreate'];
-const managedUser: z.ZodType<ManagedUser> = z.object({ id: z.string(), version: z.number().int().positive(), display_name: z.string(), kind: z.enum(['rider', 'driver', 'partner']), status: z.enum(['active', 'suspended', 'closed', 'archived']), email_masked: z.string().nullable(), phone_masked: z.string().nullable(), email_verified: z.boolean(), phone_verified: z.boolean(), created_at: z.string() });
-export const loadManagedUsers = (pageNumber: number, kind: string, signal?: AbortSignal) => page('managed-users?page=' + pageNumber + (kind ? '&kind=' + encodeURIComponent(kind) : ''), managedUser, signal);
+const managedUser: z.ZodType<ManagedUser> = z.object({ id: z.string(), version: z.number().int().positive(), display_name: z.string(), kind: z.enum(['rider', 'driver', 'partner']), status: z.enum(['active', 'suspended', 'closed', 'archived', 'erased']), email_masked: z.string().nullable(), phone_masked: z.string().nullable(), email_verified: z.boolean(), phone_verified: z.boolean(), created_at: z.string() });
+/** status 'archived' lists deleted accounts; without it the directory shows current (not deleted) accounts. */
+export const loadManagedUsers = (pageNumber: number, kind: string, signal?: AbortSignal, status?: 'archived') => page('managed-users?page=' + pageNumber + (kind ? '&kind=' + encodeURIComponent(kind) : '') + (status ? '&status=' + status : ''), managedUser, signal);
 export async function createManagedUser(command: ManagedUserCreate, idempotencyKey: string): Promise<void> {
   z.object({ data: managedUser }).parse(await staffRequest(base + 'managed-users', command, undefined, false, idempotencyKey));
 }

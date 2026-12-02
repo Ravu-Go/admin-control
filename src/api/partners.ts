@@ -1,0 +1,108 @@
+import { z } from 'zod';
+import type { components } from './generated/admin';
+import { StaffAuthError, staffRequest } from './staff-auth';
+
+export type Partner = components['schemas']['Partner'];
+export type ConsoleShop = components['schemas']['ConsoleShop'];
+export type BusinessLocation = components['schemas']['BusinessLocation'];
+export type BusinessLocationInput = components['schemas']['BusinessLocationInput'];
+export type PartnerCreate = components['schemas']['PartnerCreate'];
+export type PartnerEdit = components['schemas']['PartnerEdit'];
+export type PartnerStatus = Partner['status'];
+export type ShopStatus = ConsoleShop['status'];
+
+const timestamp = z.iso.datetime({ offset: true });
+const date = z.iso.date();
+const id = z.string().min(1).max(100);
+const location: z.ZodType<BusinessLocation> = z.object({
+  id, label: z.string(), address: z.string(), area_code: z.string().nullable(), phone_masked: z.string().nullable(),
+  latitude: z.number().nullable(), longitude: z.number().nullable(), is_primary: z.boolean(),
+  uses_business_tin: z.boolean(), tin: z.string().nullable(),
+  uses_business_licence: z.boolean(), business_licence_number: z.string().nullable(), business_licence_expires_on: date.nullable(),
+});
+const document = z.object({ mime: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']), size: z.number().int().positive(), uploaded_at: timestamp }).nullable();
+const metadata = { id, version: z.number().int().positive(), created_at: timestamp, updated_at: timestamp, created_by: id.nullable(), updated_by: id.nullable() };
+const partner: z.ZodType<Partner> = z.object({
+  ...metadata, name: z.string(), category: z.string(), contact_masked: z.string(), address: z.string(),
+  contact_verified: z.boolean(), address_verified: z.boolean(), consent_evidence_id: id.nullable(),
+  copy: z.object({ en: z.string(), sw: z.string() }).nullable(),
+  status: z.enum(['draft', 'pending', 'approved', 'published', 'suspended']),
+  reviews: z.array(z.object({ language: z.enum(['en', 'sw']), status: z.enum(['not_reviewed', 'approved', 'rejected']), copy_hash: z.string(),
+    reviewer_id: id.nullable(), reviewed_at: timestamp.nullable() })),
+  policy_approval: z.object({ status: z.enum(['not_approved', 'pending', 'approved', 'rejected']), request_hash: z.string().nullable(),
+    requested_by: id.nullable(), approved_by: id.nullable(), approved_at: timestamp.nullable() }),
+  // Null only on legacy partners created before registration became mandatory; publish_blockers then names what to add.
+  tin: z.string().nullable(), business_licence_number: z.string().nullable(), business_licence_expires_on: date.nullable(), business_licence_document: document,
+  locations: z.array(location), publish_blockers: z.array(z.string()),
+});
+const shop: z.ZodType<ConsoleShop> = z.object({
+  ...metadata, owner_id: id, name: z.string(), business_category: z.string(), contact_masked: z.string(), address: z.string(), area_code: z.string(),
+  status: z.enum(['pending', 'approved', 'rejected', 'suspended', 'archived']), consent_confirmed: z.boolean(),
+  review_reason: z.string().nullable(), reviewed_at: timestamp.nullable(),
+  tin: z.string().nullable(), business_licence_number: z.string().nullable(), business_licence_expires_on: date.nullable(), business_licence_document: document,
+  locations: z.array(location), approval_blockers: z.array(z.string()),
+});
+const pagination = z.object({ page: z.number().int().positive(), per_page: z.number().int().positive(), total: z.number().int().nonnegative(), last_page: z.number().int().positive() });
+
+function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new StaffAuthError(0, 'unavailable');
+  return result.data;
+}
+const base = '/api/v1/admin/console';
+const one = (value: unknown) => parse(z.object({ data: partner }), value).data;
+const oneShop = (value: unknown) => parse(z.object({ data: shop }), value).data;
+
+export interface Confirmation { version: number; confirmed: true; reason: string }
+
+export async function loadPartners(filters: { page: number; status?: PartnerStatus; q?: string }, signal?: AbortSignal) {
+  const params = new URLSearchParams({ page: String(filters.page) });
+  if (filters.status) params.set('status', filters.status);
+  if (filters.q) params.set('q', filters.q);
+  return parse(z.object({ data: z.array(partner), meta: z.object({ pagination, server_time: timestamp }) }), await staffRequest(`${base}/partners?${params}`, undefined, signal));
+}
+export async function loadPartner(partnerId: string, signal?: AbortSignal) {
+  return one(await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}`, undefined, signal));
+}
+export async function createPartner(command: PartnerCreate, key: string) {
+  return one(await staffRequest(`${base}/partners`, command, undefined, false, key));
+}
+export async function editPartner(partnerId: string, command: PartnerEdit, key: string) {
+  return one(await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}`, command, undefined, false, key, 'PATCH'));
+}
+export type PartnerStep =
+  | { step: 'verification'; body: Confirmation & { contact_verified: boolean; address_verified: boolean; evidence_ids: string[] } }
+  | { step: 'language-reviews'; body: Confirmation & { language: 'en' | 'sw'; copy_hash: string; decision: 'approve' | 'reject' } }
+  | { step: 'submit'; body: Confirmation }
+  | { step: 'review'; body: Confirmation & { decision: 'approve' | 'reject'; request_hash: string } }
+  | { step: 'publish'; body: Confirmation };
+export async function runPartnerStep(partnerId: string, command: PartnerStep, key: string) {
+  return one(await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}/${command.step}`, command.body, undefined, false, key));
+}
+export async function uploadPartnerLicence(partnerId: string, command: Confirmation, file: File, key: string) {
+  const form = new FormData();
+  form.set('version', String(command.version));
+  form.set('confirmed', '1');
+  form.set('reason', command.reason);
+  form.set('file', file);
+  return one(await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}/business-licence`, form, undefined, false, key));
+}
+
+export async function loadShops(filters: { page: number; status?: ShopStatus }, signal?: AbortSignal) {
+  const params = new URLSearchParams({ page: String(filters.page) });
+  if (filters.status) params.set('status', filters.status);
+  return parse(z.object({ data: z.array(shop), meta: z.object({ pagination, server_time: timestamp }) }), await staffRequest(`${base}/shops?${params}`, undefined, signal));
+}
+export async function loadShop(shopId: string, signal?: AbortSignal) {
+  return oneShop(await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}`, undefined, signal));
+}
+export async function reviewShop(shopId: string, command: Confirmation & { decision: 'approve' | 'reject' | 'suspend'; evidence: string | null }, key: string) {
+  return oneShop(await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}/review`, command, undefined, false, key));
+}
+
+/** Private licence file: purpose is audited and each key is consumed once, so always pass a fresh key. */
+export async function readLicence(kind: 'partners' | 'shops', recordId: string, command: Confirmation & { purpose: string }) {
+  const blob = await staffRequest(`${base}/${kind}/${encodeURIComponent(recordId)}/business-licence/evidence`, command, undefined, false, crypto.randomUUID(), 'POST', 'blob');
+  if (!(blob instanceof Blob)) throw new StaffAuthError(0, 'unavailable');
+  return blob;
+}

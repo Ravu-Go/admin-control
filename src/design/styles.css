@@ -217,3 +217,5 @@ input,textarea { border: 2px solid var(--color-line); border-radius: var(--radiu
 
 .confirm-dialog { max-height: calc(100dvh - 40px); overflow: auto; }
 .confirm-dialog textarea.resize-none { resize: none; field-sizing: content; min-height: 100px; }
+.login-notice { border-left: 3px solid var(--color-navy); padding-left: 12px; margin-top: 12px; font-size: 14px; line-height: 22px; }
+.idle-dialog p { margin: 0; line-height: 24px; font-variant-numeric: tabular-nums; }

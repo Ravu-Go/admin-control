@@ -5,10 +5,10 @@ export const bootstrapFixture = (now = Date.now()): components['schemas']['Boots
   staff_id: 'STAFF-TEST-001', role: 'Administrator', permissions: ['overview.read','accounts.read','verification.read','sos.read','trips.read','memberships.read','payments.read','referrals.read','marketplace.read','services.read','support.read','communications.read','reports.read','access.read'],
   environment: 'staging', demo_mode: true, demo_banner_required: true, timezone: 'Africa/Dar_es_Salaam', locale: 'en',
   enabled_features: [], open_sos_count: 2,
-  session_expires_at: new Date(now + 30 * 60_000).toISOString(), idle_expires_at: new Date(now + 15 * 60_000).toISOString(),
+  session_expires_at: new Date(now + 30 * 60_000).toISOString(), idle_expires_at: new Date(now + 10 * 60_000).toISOString(),
 });
 export async function mockStaffApi(page: Page, options: { authenticated?: boolean; enabledFeatures?: string[]; permissions?: components['schemas']['Bootstrap']['permissions']; loginStatus?: number; loginState?: 'authenticated' | 'mfa_required' | 'enrollment_required' | 'password_change_required'; expired?: boolean; malformedLogin?: boolean; bootstrapStatus?: number; logoutStatus?: number; passwordChangeStatus?: number } = {}) {
-  const state = { authenticated: options.authenticated ?? false, loginCalls: 0, mfaCalls: 0, logoutCalls: 0, csrfCalls: 0, csrfRejections: 0, pendingExpired: false, csrfHeader: '' };
+  const state = { authenticated: options.authenticated ?? false, loginCalls: 0, mfaCalls: 0, logoutCalls: 0, bootstrapCalls: 0, csrfCalls: 0, csrfRejections: 0, pendingExpired: false, csrfHeader: '' };
   await page.context().addCookies([{ name: 'XSRF-TOKEN', value: 'fixture-csrf-proof', domain: '127.0.0.1', path: '/' }]);
   await page.route('https://staging-api.ravultd.com/**', async route => {
     const path = new URL(route.request().url()).pathname;
@@ -21,6 +21,7 @@ export async function mockStaffApi(page: Page, options: { authenticated?: boolea
       return route.fulfill({ status: 204, headers });
     }
     if (path.endsWith('/bootstrap')) {
+      state.bootstrapCalls++;
       if (options.bootstrapStatus) return json(options.bootstrapStatus, null);
       // A new session must have future deadlines after the test advances the browser clock.
       const bootstrap = bootstrapFixture(await page.evaluate(() => Date.now()));

@@ -94,11 +94,22 @@ test('an invitation token leaves the address bar and acceptance still requires s
   expect(accepted).toBe(1);
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('a'.repeat(64));
 });
+test('a pending invitation is deleted at once, without a reason or password', async ({ page }) => {
+  const state = await mockStaffManagement(page, { invitations: true });
+  state.invitations = [{ ...state.invitations[0]!, status: 'pending', expires_at: '2099-01-01T00:00:00Z' }];
+  await page.goto('/administration/access?tab=requests');
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Invitation deleted.' })).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  expect(state.deleted).toEqual([{ version: 1 }]);
+  expect(state.proofs).toBe(0);
+});
+
 test('an expired invitation can be resent after confirmation and fresh authentication', async ({ page }) => {
   const state = await mockStaffManagement(page, { invitations: true });
   await page.goto('/administration/access');
   await page.getByRole('tab', { name: 'Access requests' }).click();
-  await expect(page.getByRole('button', { name: 'Revoke…', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Resend…', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Resend invitation', exact: true })).toBeVisible();
   expect(state.resends).toBe(0);
