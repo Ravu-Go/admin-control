@@ -72,3 +72,44 @@ test('partner form pre-selects the category and offers Add category', async ({ p
   await expect(page.getByRole('dialog', { name: 'Add partner category' })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test('A17 offers show partner, audience and confirmed redemptions; redemptions and onboarding are listed', async ({ page }) => {
+  test.slow(); // Three tabs, each with an accessibility scan.
+  const state = await mockPartners(page);
+  await page.goto('/partners');
+  await page.getByRole('tab', { name: 'Offers' }).click();
+  const offers = page.getByRole('table');
+  await expect(offers.getByRole('row', { name: /Free coffee with breakfast/ })).toContainText('Example Café');
+  await expect(offers.getByRole('row', { name: /Free coffee with breakfast/ })).toContainText('Clients');
+  await expect(offers.getByRole('row', { name: /Free coffee with breakfast/ })).toContainText('12 / 100 confirmed · 3 awaiting');
+  await expect(offers.getByRole('row', { name: /Free coffee with breakfast/ })).toContainText('TZS 36,000');
+  await expect(offers.getByRole('row', { name: /Oil change discount/ })).toContainText('Drivers');
+  await expect(offers.getByRole('row', { name: /Oil change discount/ })).toContainText('Expired');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('group', { name: 'Audience' }).getByRole('button', { name: 'Drivers' }).click();
+  await expect(offers.getByRole('row', { name: /Free coffee/ })).toHaveCount(0);
+  expect(state.queries).toContain('/offers?page=1&audience=drivers');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('garage');
+  await expect.poll(() => state.queries).toContain('/offers?page=1&q=garage&audience=drivers');
+
+  await page.getByRole('tab', { name: 'Redemptions' }).click();
+  const redemptions = page.getByRole('table');
+  await expect(redemptions.getByRole('row', { name: /Client 21/ })).toContainText('Free coffee with breakfast');
+  await expect(redemptions.getByRole('row', { name: /Client 21/ })).toContainText('Confirmed');
+  await expect(redemptions.getByRole('row', { name: /Driver 7/ })).toContainText('TZS 15,000 claimed');
+  await expect(redemptions.getByRole('row', { name: /Driver 7/ })).toContainText('Awaiting confirmation');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByRole('tab', { name: 'Onboarding' }).click();
+  await expect(page.getByRole('heading', { name: 'Partners in onboarding' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Example Café/ })).toContainText('Preparing');
+  await expect(page.getByRole('row', { name: /Example Café/ })).toContainText('Submit and get independent approval.');
+  await expect(page.getByRole('row', { name: /Example Spares/ })).toContainText('Add the business TIN before approval.');
+  await expect(page.getByRole('link', { name: 'Review shop Example Spares' })).toBeVisible();
+  expect(state.queries).toContain('/partners?page=1&status=onboarding');
+  expect(state.queries).toContain('/shops?page=1&status=pending');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: /Switch to Swahili/ }).click();
+  await page.getByRole('tab', { name: 'Ofa' }).click();
+  await expect(page.getByRole('row', { name: /Kahawa bure na kifungua kinywa/ })).toContainText('Wateja');
+});
