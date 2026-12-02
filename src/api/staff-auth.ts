@@ -63,7 +63,7 @@ export async function staffRequest(path: string, body?: object | FormData, signa
   }
   if (response.status === 204) return null;
   if (format === 'blob') {
-    if (!['image/png', 'image/jpeg', 'application/pdf'].includes((response.headers.get('content-type') ?? '').split(';')[0] ?? '')) throw new StaffAuthError(0, 'unavailable');
+    if (!['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes((response.headers.get('content-type') ?? '').split(';')[0] ?? '')) throw new StaffAuthError(0, 'unavailable');
     return response.blob();
   }
   if (!response.headers.get('content-type')?.includes('application/json')) throw new StaffAuthError(0, 'unavailable');

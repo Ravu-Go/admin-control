@@ -1643,6 +1643,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/partners/{partner}/business-licence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * upload partner business licence
+         * @description Replaces the current licence document; earlier files are retained as evidence. Any pending or granted approval is withdrawn.
+         */
+        post: operations["upload_partner_licence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/business-licence/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * read partner business licence
+         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. The purpose is audited.
+         */
+        post: operations["read_partner_licence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * list merchant shops
+         * @description Pending shops first, oldest first.
+         */
+        get: operations["list_shops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/shops/{shop}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get merchant shop */
+        get: operations["get_shop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/shops/{shop}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * review merchant shop
+         * @description Approval requires TIN, a current business licence with its document, listing consent and an active merchant owner.
+         */
+        post: operations["review_shop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/shops/{shop}/business-licence/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * read merchant shop business licence
+         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. The purpose is audited.
+         */
+        post: operations["read_shop_licence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/offers": {
         parameters: {
             query?: never;
@@ -3965,16 +4082,137 @@ export interface components {
             created_by: string | null;
             updated_by: string | null;
             name: string;
-            contact_masked: string;
             address: string;
             contact_verified: boolean;
             address_verified: boolean;
             consent_evidence_id: string | null;
-            copy: components["schemas"]["BilingualCopy"];
+            copy: components["schemas"]["BilingualCopy"] | null;
             /** @enum {string} */
             status: "draft" | "pending" | "approved" | "published" | "suspended";
             reviews: components["schemas"]["LanguageReview"][];
             policy_approval: components["schemas"]["PolicyApproval"];
+            category: string;
+            contact_masked: string;
+            /** @description TRA Taxpayer Identification Number of the business. */
+            tin: string;
+            business_licence_number: string;
+            /** Format: date */
+            business_licence_expires_on: string;
+            business_licence_document: components["schemas"]["BusinessLicenceDocument"] | null;
+            locations: components["schemas"]["BusinessLocation"][];
+            /** @description Everything still preventing publication; empty once publishable or published. */
+            publish_blockers: string[];
+        };
+        /** @description A branch or outlet. Own TIN / licence fields are null while the matching uses_business_* switch is on. */
+        BusinessLocation: {
+            id: string;
+            label: string;
+            address: string;
+            area_code: string | null;
+            longitude: number | null;
+            is_primary: boolean;
+            /** @description On: the location uses the business TIN and tin is null. Off: tin is required. */
+            uses_business_tin: boolean;
+            tin: string | null;
+            /** @description On: the location uses the business licence. Off: licence number and expiry are required. */
+            uses_business_licence: boolean;
+            business_licence_number: string | null;
+            business_licence_expires_on: string | null;
+            latitude: number | null;
+            phone_masked: string | null;
+        };
+        BusinessLocationInput: {
+            /** @description Existing location id. With phone omitted, the stored (masked) phone is kept. */
+            id?: string | null;
+            label: string;
+            address: string;
+            area_code?: string | null;
+            latitude?: number | null;
+            longitude?: number | null;
+            is_primary?: boolean;
+            /** @description On: the location uses the business TIN and tin is null. Off: tin is required. */
+            uses_business_tin: boolean;
+            tin?: string | null;
+            /** @description On: the location uses the business licence. Off: licence number and expiry are required. */
+            uses_business_licence: boolean;
+            business_licence_number?: string | null;
+            business_licence_expires_on?: string | null;
+            phone?: string | null;
+        };
+        /** @description Metadata only; the file is read through the audited evidence operation. */
+        BusinessLicenceDocument: {
+            /** @enum {string} */
+            mime: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+            size: number;
+            /** Format: date-time */
+            uploaded_at: string;
+        };
+        BusinessLicenceUpload: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /**
+             * Format: binary
+             * @description JPEG, PNG, WebP or PDF, at most 5 MiB.
+             */
+            file: string;
+        };
+        LicenceEvidenceRequest: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            purpose: string;
+        };
+        ShopReviewDecision: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @enum {string} */
+            decision: "approve" | "reject" | "suspend";
+            evidence?: string | null;
+        };
+        /** @description Merchant shop as staff review it. Shops registered before TIN/licence became mandatory may still have them null. */
+        ConsoleShop: {
+            id: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            created_by: string | null;
+            updated_by: string | null;
+            owner_id: string;
+            name: string;
+            business_category: string;
+            contact_masked: string;
+            address: string;
+            area_code: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "suspended" | "archived";
+            consent_confirmed: boolean;
+            review_reason: string | null;
+            reviewed_at: string | null;
+            tin: string | null;
+            business_licence_number: string | null;
+            business_licence_expires_on: string | null;
+            business_licence_document: components["schemas"]["BusinessLicenceDocument"] | null;
+            locations: components["schemas"]["BusinessLocation"][];
+            approval_blockers: string[];
+        };
+        list_shopsResponse: {
+            data: components["schemas"]["ConsoleShop"][];
+            meta: components["schemas"]["Meta"];
+        };
+        get_shopResponse: {
+            data: components["schemas"]["ConsoleShop"];
+            meta: components["schemas"]["Meta"];
         };
         PartnerCreate: {
             /** @enum {boolean} */
@@ -3985,6 +4223,14 @@ export interface components {
             address: string;
             consent_evidence_id: string | null;
             copy: components["schemas"]["BilingualCopy"];
+            category: string;
+            /** @description Nine digits; spaces and hyphens (123-456-789) are stripped. */
+            tin: string;
+            business_licence_number: string;
+            /** Format: date */
+            business_licence_expires_on: string;
+            /** @description Full replacement list. Exactly one primary location; when none is marked the first becomes primary. */
+            locations: components["schemas"]["BusinessLocationInput"][];
         };
         PartnerEdit: {
             /** Format: int64 */
@@ -3996,6 +4242,16 @@ export interface components {
             address: string;
             consent_evidence_id: string | null;
             copy: components["schemas"]["BilingualCopy"];
+            category: string;
+            /** @description Omit to keep the current contact, which staff only see masked. */
+            contact?: string;
+            /** @description Nine digits; spaces and hyphens (123-456-789) are stripped. */
+            tin: string;
+            business_licence_number: string;
+            /** Format: date */
+            business_licence_expires_on: string;
+            /** @description Full replacement list. Exactly one primary location; when none is marked the first becomes primary. */
+            locations: components["schemas"]["BusinessLocationInput"][];
         };
         PartnerVerification: {
             /** Format: int64 */
@@ -8775,11 +9031,7 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                status?: "draft" | "pending" | "approved" | "published" | "suspended";
             };
             header?: never;
             path?: never;
@@ -9088,6 +9340,221 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["publish_partnerResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    upload_partner_licence: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["BusinessLicenceUpload"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["get_partnerResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    read_partner_licence: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Private response; no-store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_shops: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                q?: string;
+                status?: "pending" | "approved" | "rejected" | "suspended" | "archived";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["list_shopsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_shop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shop: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["get_shopResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    review_shop: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                shop: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopReviewDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["get_shopResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    read_shop_licence: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                shop: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Private response; no-store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             401: components["responses"]["Error401"];
