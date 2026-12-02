@@ -3080,6 +3080,11 @@ export interface components {
             area_code: string | null;
             dispatch_blockers: string[];
         };
+        /**
+         * @description motorcycle = bodaboda, tuktuk = bajaji, car = taxis and private hire.
+         * @enum {string}
+         */
+        VehicleType: "motorcycle" | "tuktuk" | "car";
         PlanBenefitItem: {
             en: string;
             sw: string;
@@ -3094,6 +3099,8 @@ export interface components {
             items: components["schemas"]["PlanBenefitItem"][];
         } | components["schemas"]["BilingualCopy"];
         ConsoleMembershipPlan: {
+            /** @description Vehicle categories the plan covers; null means every category (plans published before coverage existed). */
+            vehicle_types: components["schemas"]["VehicleType"][] | null;
             name: string;
             id: string;
             version: number;
@@ -3152,6 +3159,8 @@ export interface components {
             delivery: "in_app" | "suppressed_by_preference";
         };
         ConsolePlanProposal: {
+            /** @description Vehicle categories proposed; null for proposals drafted before coverage existed. */
+            vehicle_types: components["schemas"]["VehicleType"][] | null;
             name: string | null;
             /** @description True when publishing adds a plan rather than changing a published one. */
             is_new: boolean;
@@ -4683,6 +4692,8 @@ export interface components {
             status: "draft" | "pending" | "approved" | "published" | "retired";
         };
         PlanDraft: {
+            /** @description Vehicle categories the plan will cover: drivers can only buy or renew a plan covering their vehicle. */
+            vehicle_types: components["schemas"]["VehicleType"][];
             /** @description Required when the code is not yet published; publishing then adds the plan. */
             name?: string;
             reason: string;
@@ -4694,6 +4705,8 @@ export interface components {
             grace_days: number | null;
         };
         PlanEdit: {
+            /** @description Vehicle categories the plan will cover: drivers can only buy or renew a plan covering their vehicle. */
+            vehicle_types: components["schemas"]["VehicleType"][];
             name?: string;
             reason: string;
             /** @enum {boolean} */
