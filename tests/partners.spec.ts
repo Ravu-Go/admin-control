@@ -8,7 +8,7 @@ test('A16 directory opens a partner record with branches that share or carry the
   await expect(page.getByRole('heading', { name: 'Partners & offers' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add partner…' })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole('link', { name: 'Edit draft Example Café' }).click();
+  await page.getByRole('link', { name: 'View Example Café' }).click();
   await expect(page.getByRole('heading', { name: 'Example Café · Partner record' })).toBeVisible();
   await expect(page.getByText('123-456-789')).toBeVisible();
   await expect(page.getByText('Licence: same as business')).toBeVisible();
@@ -43,5 +43,32 @@ test('merchant shops cannot be approved while TIN and licence are missing', asyn
   await expect(page.getByText('Add the business TIN before approval.')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Approve' })).toBeDisabled();
   await expect(page.getByRole('radio', { name: 'Reject' })).toBeChecked();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('directory row actions: disable and delete need a reason, then the partner appears under Deleted', async ({ page }) => {
+  const state = await mockPartners(page, ['marketplace.read', 'marketplace.manage', 'marketplace.approve']);
+  await page.goto('/partners');
+  await expect(page.getByRole('link', { name: 'Edit Example Café' })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete… Example Café' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Delete partner · archived, history kept');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await dialog.getByRole('textbox').fill('Fictional partner closed permanently.');
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Example Café: Deleted' })).toBeVisible();
+  expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partners/7/archive', body: { version: 3, confirmed: true, reason: 'Fictional partner closed permanently.' } });
+  await page.getByRole('tab', { name: 'Deleted' }).click();
+  await expect(page.getByRole('button', { name: 'Reinstate… Example Café' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('partner form pre-selects the category and offers Add category', async ({ page }) => {
+  await mockPartners(page);
+  await page.goto('/partners/7/edit');
+  await expect(page.getByLabel('Category')).toHaveValue('Restaurants');
+  await page.getByRole('button', { name: 'Add category…' }).click();
+  await expect(page.getByRole('dialog', { name: 'Add partner category' })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

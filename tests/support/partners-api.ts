@@ -35,7 +35,7 @@ export const shopFixture = (id = '31'): Shop => ({
 export async function mockPartners(page: Page, permissions: components['schemas']['Bootstrap']['permissions'] = ['marketplace.read', 'marketplace.manage']) {
   await mockStaffApi(page, { authenticated: true, enabledFeatures: ['partners'], permissions });
   const state = { partner: partnerFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[] };
-  await page.route(/\/api\/v1\/admin\/console\/(partners|shops)/, async route => {
+  await page.route(/\/api\/v1\/admin\/console\/(partners|shops|partner-categories)/, async route => {
     const url = new URL(route.request().url());
     const headers = { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true',
       'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key,accept' };
@@ -44,10 +44,17 @@ export async function mockPartners(page: Page, permissions: components['schemas'
     const json = (data: unknown) => route.fulfill({ status: 200, headers, body: JSON.stringify({ data, meta }) });
     if (route.request().method() === 'POST') {
       state.calls.push({ path: url.pathname, body: route.request().postDataJSON(), key: route.request().headers()['idempotency-key'] ?? '' });
+      const lifecycle = /\/(suspend|reinstate|archive)$/.exec(url.pathname)?.[1];
+      if (lifecycle) {
+        state.partner = { ...state.partner, status: ({ suspend: 'suspended', reinstate: 'draft', archive: 'archived' } as const)[lifecycle as 'suspend' | 'reinstate' | 'archive'], version: state.partner.version + 1 };
+        return json(state.partner);
+      }
       state.partner = { ...state.partner, status: 'pending', version: state.partner.version + 1, publish_blockers: ['Submit and get independent approval.'],
         policy_approval: { status: 'pending', request_hash: 'c'.repeat(64), requested_by: '1', approved_by: null, approved_at: null } };
       return json(state.partner);
     }
+    if (url.pathname.endsWith('/partner-categories')) return json([
+      { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa' }]);
     if (url.pathname.endsWith('/shops')) return json([shopFixture()]);
     if (/\/shops\/\d+$/.test(url.pathname)) return json(shopFixture());
     if (url.pathname.endsWith('/partners')) return json([state.partner]);

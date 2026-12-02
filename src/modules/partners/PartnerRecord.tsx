@@ -10,7 +10,7 @@ import { LoadingState } from '../../design/States';
 import { Blockers, LocationsPanel, RegistrationPanel } from './BusinessPanels';
 import { PartnerForm } from './PartnerForm';
 import { Failure } from './PartnersScreen';
-import { blockerLabel, failureMessage, statusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
+import { blockerLabel, failureMessage, partnerStatusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
 import './Partners.css';
 
 type StepKind = 'verification' | 'copy-en' | 'copy-sw' | 'submit' | 'review' | 'publish';
@@ -19,6 +19,8 @@ function availableSteps(partner: Partner, permissions: string[]): StepKind[] {
   const manage = permissions.includes('marketplace.manage');
   const approve = permissions.includes('marketplace.approve');
   const steps: StepKind[] = [];
+  // Deleted (archived) and disabled partners take no workflow steps until reinstated from the directory.
+  if (partner.status === 'archived') return steps;
   if (approve && partner.status !== 'published') steps.push('verification');
   for (const review of partner.reviews) if (approve && partner.copy && review.status !== 'approved') steps.push(review.language === 'en' ? 'copy-en' : 'copy-sw');
   if (manage && partner.status === 'draft') steps.push('submit');
@@ -58,13 +60,14 @@ export function PartnerRecordScreen() {
   return <div className="partners-screen">
     <PageHeader title={`${partner.name} · ${text('Partner record', 'Rekodi ya mshirika')}`} subtitle={`${partner.category} · ${partner.contact_masked} · ${partner.address}`}
       above={<Link to="/partners">← {text('Partner directory', 'Orodha ya washirika')}</Link>}
-      meta={<StatusBadge status={statusTone(partner.status)} label={statusLabel(partner.status, text)}/>}
-      action={canManage ? <Button kind="secondary" onClick={() => navigate(`/partners/${encodeURIComponent(partner.id)}/edit`)}>{text('Edit partner…', 'Hariri mshirika…')}</Button> : undefined}/>
+      meta={<StatusBadge status={statusTone(partner.status)} label={partnerStatusLabel(partner.status, text)}/>}
+      action={canManage && partner.status !== 'archived' ? <Button kind="secondary" onClick={() => navigate(`/partners/${encodeURIComponent(partner.id)}/edit`)}>{text('Edit partner…', 'Hariri mshirika…')}</Button> : undefined}/>
     {notice && <p role="status">{notice}</p>}
+    {partner.status === 'archived' && <p role="status">{text('This partner was deleted. Its history is kept; reinstate it from Deleted in the partner directory to make changes.', 'Mshirika huyu amefutwa. Historia yake imehifadhiwa; mrejeshe kutoka Zilizofutwa kwenye orodha ya washirika ili kufanya mabadiliko.')}</p>}
     <div className="partner-record-grid">
       <div className="partner-column">
         <RegistrationPanel record={partner} kind="partners" recordId={partner.id} version={partner.version}>
-          {canManage && step !== 'licence' && <Button kind="secondary" onClick={() => { setNotice(''); setStep('licence'); }}>{partner.business_licence_document ? text('Replace licence document…', 'Badilisha hati ya leseni…') : text('Upload licence document…', 'Pakia hati ya leseni…')}</Button>}
+          {canManage && partner.status !== 'archived' && step !== 'licence' && <Button kind="secondary" onClick={() => { setNotice(''); setStep('licence'); }}>{partner.business_licence_document ? text('Replace licence document…', 'Badilisha hati ya leseni…') : text('Upload licence document…', 'Pakia hati ya leseni…')}</Button>}
           {step === 'licence' && <LicenceUpload partner={partner} onCancel={() => setStep(null)} onSaved={updated => void saved(updated, text('Licence document uploaded. Any earlier approval was withdrawn.', 'Hati ya leseni imepakiwa. Idhini ya awali imeondolewa.'))}/>}
         </RegistrationPanel>
         <LocationsPanel locations={partner.locations}/>

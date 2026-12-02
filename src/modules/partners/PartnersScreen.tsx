@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { loadPartners, loadShops, type ConsoleShop, type Partner } from '../../api/partners';
+import { loadPartners, loadShops, runPartnerStep, type ConsoleShop, type Partner } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
-import { Button, Panel, StatusBadge } from '../../design/components';
+import { Button, ConfirmDialog, Panel, StatusBadge } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { PageHeader } from '../../design/PageHeader';
 import { LoadingState } from '../../design/States';
 import { Tabs, TabPanel, useQueryChoice } from '../../design/Tabs';
 import { Pager } from '../administration/ListToolbar';
-import { statusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
+import { failureMessage, partnerStatusLabel, statusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
 import './Partners.css';
 
-const views = ['partners', 'pending', 'shops'] as const;
+const views = ['partners', 'pending', 'deleted', 'shops'] as const;
+type LifecycleAction = 'suspend' | 'reinstate' | 'archive';
 
 export function Failure({ error, retry }: { error: unknown; retry: () => void }) {
   const { text } = useCopy();
@@ -37,34 +38,74 @@ export function PartnersScreen() {
     <PageHeader title={text('Partners & offers', 'Washirika na ofa')} subtitle={text('Marketplace partners and merchant shops · TIN and business licence are required for every business', 'Washirika wa soko na maduka · TIN na leseni ya biashara zinahitajika kwa kila biashara')}
       action={canManage ? <Button onClick={() => navigate('/partners/new')}>{text('Add partner…', 'Ongeza mshirika…')}</Button> : undefined}
       tabs={<Tabs label={text('Partner views', 'Mionekano ya washirika')} idPrefix="partners" value={view} onChange={value => setView(value as typeof view)}
-        items={views.map(id => ({ id, label: ({ partners: text('Partners', 'Washirika'), pending: text('Awaiting review', 'Zinasubiri ukaguzi'), shops: text('Merchant shops', 'Maduka ya wafanyabiashara') })[id] }))}/>}/>
-    <TabPanel id={view} idPrefix="partners">{view === 'shops' ? <ShopDirectory/> : <PartnerDirectory key={view} pending={view === 'pending'}/>}</TabPanel>
+        items={views.map(id => ({ id, label: ({ partners: text('Partners', 'Washirika'), pending: text('Awaiting review', 'Zinasubiri ukaguzi'), deleted: text('Deleted', 'Zilizofutwa'), shops: text('Merchant shops', 'Maduka ya wafanyabiashara') })[id] }))}/>}/>
+    <TabPanel id={view} idPrefix="partners">{view === 'shops' ? <ShopDirectory/> : <PartnerDirectory key={view} view={view}/>}</TabPanel>
   </div>;
 }
 
-function PartnerDirectory({ pending }: { pending: boolean }) {
+function PartnerDirectory({ view }: { view: 'partners' | 'pending' | 'deleted' }) {
   const { text } = useCopy();
+  const { session } = useStaffSession();
+  const client = useQueryClient();
   const [page, setPage] = useState(1);
-  const result = useQuery({ queryKey: ['partners', pending, page], queryFn: ({ signal }) => loadPartners({ page, ...(pending ? { status: 'pending' as const } : {}) }, signal), retry: false });
+  const [action, setAction] = useState<{ partner: Partner; kind: LifecycleAction } | null>(null);
+  const [notice, setNotice] = useState('');
+  const permissions = session?.permissions ?? [];
+  const canManage = permissions.includes('marketplace.manage');
+  const canApprove = permissions.includes('marketplace.approve');
+  const status = ({ partners: undefined, pending: 'pending', deleted: 'archived' } as const)[view];
+  const result = useQuery({ queryKey: ['partners', view, page], queryFn: ({ signal }) => loadPartners({ page, ...(status ? { status } : {}) }, signal), retry: false });
   useExpiry(result.error);
+  const actionLabel = (kind: LifecycleAction, partner: Partner) => kind === 'archive' ? text('Delete…', 'Futa…')
+    : kind === 'suspend' ? text('Disable…', 'Zima…') : partner.status === 'archived' ? text('Reinstate…', 'Rejesha…') : text('Enable…', 'Washa…');
   const columns: ColumnDef<Partner>[] = [
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <strong>{row.original.name}</strong> },
     { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.category },
     { id: 'locations', header: text('Locations', 'Maeneo'), cell: ({ row }) => row.original.locations.length },
-    { id: 'listing', header: text('Listing', 'Uorodheshaji'), cell: ({ row }) => <StatusBadge status={statusTone(row.original.status)} label={statusLabel(row.original.status, text)}/> },
-    { id: 'action', header: text('Action', 'Hatua'), cell: ({ row }) => {
-      const label = row.original.status === 'pending' ? text('Review listing', 'Kagua uorodheshaji') : row.original.status === 'draft' ? text('Edit draft', 'Hariri rasimu') : text('Open partner', 'Fungua mshirika');
-      // The accessible name starts with the visible text so speech-input users can say what they see.
-      return <Link to={`/partners/${encodeURIComponent(row.original.id)}`} aria-label={`${label} ${row.original.name}`}>{label}</Link>;
+    { id: 'listing', header: text('Listing', 'Uorodheshaji'), cell: ({ row }) => <StatusBadge status={statusTone(row.original.status)} label={partnerStatusLabel(row.original.status, text)}/> },
+    { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => {
+      const partner = row.original;
+      const open = partner.status === 'pending' ? text('Review listing', 'Kagua uorodheshaji') : text('View', 'Tazama');
+      const id = encodeURIComponent(partner.id);
+      const lifecycle: LifecycleAction[] = !canApprove ? [] : partner.status === 'archived' ? ['reinstate'] : [partner.status === 'suspended' ? 'reinstate' : 'suspend', 'archive'];
+      // Accessible names start with the visible text so speech-input users can say what they see.
+      return <div className="partner-row-actions">
+        <Link to={`/partners/${id}`} aria-label={`${open} ${partner.name}`}>{open}</Link>
+        {canManage && partner.status !== 'archived' && <Link to={`/partners/${id}/edit`} aria-label={`${text('Edit', 'Hariri')} ${partner.name}`}>{text('Edit', 'Hariri')}</Link>}
+        {lifecycle.map(kind => <Button key={kind} kind={kind === 'archive' ? 'danger' : 'secondary'} aria-label={`${actionLabel(kind, partner)} ${partner.name}`}
+          onClick={() => { setNotice(''); setAction({ partner, kind }); }}>{actionLabel(kind, partner)}</Button>)}
+      </div>;
     } },
   ];
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
-  return <Panel title={pending ? text('Awaiting independent review', 'Zinasubiri ukaguzi huru') : text('Partner directory', 'Orodha ya washirika')}
-    info={<p>{text('Partner identity, consent, contacts, TIN, licence and copy are verified before publication.', 'Utambulisho, ridhaa, mawasiliano, TIN, leseni na maandishi huthibitishwa kabla ya kuchapisha.')}</p>}>
+  const title = (kind: LifecycleAction, partner: Partner) => `${({
+    suspend: text('Disable partner · hidden from members until enabled', 'Zima mshirika · atafichwa kwa wanachama hadi awashwe'),
+    archive: text('Delete partner · archived, history kept', 'Futa mshirika · atahifadhiwa, historia itabaki'),
+    reinstate: partner.status === 'archived' ? text('Reinstate partner · returns as a draft', 'Rejesha mshirika · atarudi kama rasimu')
+      : text('Enable partner · returns to its earlier status if nothing changed', 'Washa mshirika · atarudi hali yake ya awali ikiwa hakuna kilichobadilika'),
+  })[kind]} · ${partner.name}`;
+  return <Panel title={({ partners: text('Partner directory', 'Orodha ya washirika'), pending: text('Awaiting independent review', 'Zinasubiri ukaguzi huru'), deleted: text('Deleted partners', 'Washirika waliofutwa') })[view]}
+    info={view === 'deleted' ? <p>{text('Deleted partners are archived: hidden from members and the directory, with their history kept. Reinstate brings one back as a draft that must be approved again.', 'Washirika waliofutwa huhifadhiwa: hufichwa kwa wanachama na kwenye orodha, historia yao ikibaki. Kurejesha humrudisha kama rasimu inayohitaji kuidhinishwa tena.')}</p>
+      : <><p>{text('Partner identity, consent, contacts, TIN, licence and copy are verified before publication.', 'Utambulisho, ridhaa, mawasiliano, TIN, leseni na maandishi huthibitishwa kabla ya kuchapisha.')}</p>
+        <p>{text('Disable hides a partner from members; Enable restores it. Delete archives it and keeps its history.', 'Kuzima humficha mshirika kwa wanachama; kuwasha humrejesha. Kufuta humhifadhi na kubakiza historia yake.')}</p></>}>
+    {notice && <p role="status" className="partner-notice">{notice}</p>}
     <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
     <p className="muted">{result.data.meta.pagination.total} {text('partners', 'washirika')}</p>
     <Pager page={page} last={result.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
+    {action && <ConfirmDialog key={`${action.partner.id}-${action.kind}`} title={title(action.kind, action.partner)} confirmKind={action.kind === 'archive' ? 'danger' : 'primary'}
+      version={action.partner.version} currentVersion={result.data.data.find(partner => partner.id === action.partner.id)?.version ?? -1} canConfirm={canApprove}
+      onCancel={() => setAction(null)} onConfirm={async confirmation => {
+        try {
+          const updated = await runPartnerStep(action.partner.id, { step: action.kind, body: { version: confirmation.version, confirmed: true, reason: confirmation.reason } }, confirmation.idempotencyKey);
+          setNotice(`${updated.name}: ${partnerStatusLabel(updated.status, text)}. ${action.kind === 'archive' ? text('Find it under Deleted.', 'Mtafute chini ya Zilizofutwa.') : ''}`.trim());
+        } catch (failure) {
+          setNotice(failureMessage(failure, text));
+        }
+        setAction(null);
+        client.removeQueries({ queryKey: ['partner', action.partner.id] });
+        await client.invalidateQueries({ queryKey: ['partners'] });
+      }}/>}
   </Panel>;
 }
 
