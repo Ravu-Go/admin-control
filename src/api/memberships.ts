@@ -6,12 +6,14 @@ export type Membership = components['schemas']['ConsoleMembership'];
 export type MembershipPlan = components['schemas']['ConsoleMembershipPlan'];
 export type Proposal = components['schemas']['ConsolePlanProposal'];
 const id = z.string().min(1), date = z.iso.datetime({ offset: true }), integer = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER), version = integer.positive();
-const copy = z.object({ en: z.string(), sw: z.string() });
+const planCode = z.string().regex(/^[A-Z][A-Z0-9_]{1,19}$/);
+const benefitItem = z.object({ en: z.string().min(1).max(200), sw: z.string().min(1).max(200) });
+const benefitList = z.object({ en: z.string(), sw: z.string(), items: z.array(benefitItem).min(1).max(12) });
 const fields = { id, version, account_id: id, display_name: z.string(), account_status: z.string(), plan_id: id, plan_code: z.string().nullable(), status: z.string(), period_status: z.enum(['active', 'due_soon', 'grace', 'upcoming', 'inactive']), starts_at: date, ends_at: date, auto_debit: z.literal(false), area_code: z.string().nullable(), dispatch_blockers: z.array(z.string()) };
 const membership: z.ZodType<Membership> = z.object(fields);
 const policy = z.enum(['not_approved', 'pending', 'approved']);
-const plan: z.ZodType<MembershipPlan> = z.object({ id, version, code: z.enum(['BASIC', 'PRO', 'ELITE']), active: z.boolean(), annual_price_minor: integer, currency: z.literal('TZS'), benefits: z.record(z.string(), z.unknown()).nullable(), benefits_status: policy, grace_days: integer.max(365).nullable(), grace_status: policy });
-const proposal: z.ZodType<Proposal> = z.object({ id, version, code: z.enum(['BASIC', 'PRO', 'ELITE']), status: z.enum(['draft', 'pending', 'approved', 'rejected', 'published']), requested_by: id, reviewed_by: id.nullable(), annual_price_minor: integer, currency: z.literal('TZS'), benefits: copy.nullable(), grace_days: integer.max(365).nullable(), request_hash: z.string().regex(/^[a-f0-9]{64}$/), created_at: date, updated_at: date });
+const plan: z.ZodType<MembershipPlan> = z.object({ id, version, code: planCode, name: z.string().min(1).max(80), active: z.boolean(), annual_price_minor: integer, currency: z.literal('TZS'), benefits: z.record(z.string(), z.unknown()).nullable(), benefits_status: policy, grace_days: integer.max(365).nullable(), grace_status: policy });
+const proposal: z.ZodType<Proposal> = z.object({ id, version, code: planCode, name: z.string().nullable(), is_new: z.boolean(), status: z.enum(['draft', 'pending', 'approved', 'rejected', 'published']), requested_by: id, reviewed_by: id.nullable(), annual_price_minor: integer, currency: z.literal('TZS'), benefits: benefitList.nullable(), grace_days: integer.max(365).nullable(), request_hash: z.string().regex(/^[a-f0-9]{64}$/), created_at: date, updated_at: date });
 const pagination = z.object({ page: version, last_page: version, per_page: version.max(100), total: integer });
 function parse<T>(schema: z.ZodType<T>, value: unknown): T { const result = schema.safeParse(value); if (!result.success) throw new StaffAuthError(0, 'unavailable'); return result.data; }
 const base = '/api/v1/admin/console';
@@ -22,9 +24,18 @@ export async function loadMembership(membershipId: string, signal?: AbortSignal)
 const commandBody = (command: components['schemas']['ConfirmedVersion']) => ({ version: command.version, reason: command.reason, confirmed: command.confirmed });
 export async function remindMembership(id: string, command: components['schemas']['ConfirmedVersion'], key: string) { return parse(z.object({ data: z.object({ id: z.string(), version, notification_id: z.string().nullable(), delivery: z.enum(['in_app', 'suppressed_by_preference']) }) }), await staffRequest(`${base}/memberships/${encodeURIComponent(id)}/reminders`, commandBody(command), undefined, false, key)).data; }
 export async function loadProposals(page: number, signal?: AbortSignal) { return parse(z.object({ data: z.array(proposal), meta: z.object({ server_time: date, pagination }) }), await staffRequest(`${base}/membership-plan-drafts?page=${page}`, undefined, signal)); }
-export type ProposalFields = Pick<components['schemas']['PlanDraft'], 'code' | 'annual_price_minor' | 'benefits' | 'grace_days'>;
+export type BenefitItem = components['schemas']['PlanBenefitItem'];
+export type ProposalFields = { code: string; name?: string | undefined; annual_price_minor: number; benefits: { items: BenefitItem[] } | null; grace_days: number | null };
+/** Benefit lines of a published plan: the list when present, otherwise its single bilingual text. */
+export function planBenefits(benefits: Record<string, unknown> | null): BenefitItem[] {
+  if (!benefits) return [];
+  const items = z.array(benefitItem).safeParse(benefits.items);
+  if (items.success) return items.data;
+  return typeof benefits.en === 'string' && typeof benefits.sw === 'string' && benefits.en.trim() ? [{ en: benefits.en, sw: benefits.sw }] : [];
+}
 export async function saveProposal(id: string | null, fields: ProposalFields, command: components['schemas']['ConfirmedVersion'], key: string) {
-  const body = id ? { version: command.version, reason: command.reason, confirmed: command.confirmed, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days } : { ...fields, reason: command.reason, confirmed: command.confirmed };
+  const named = fields.name === undefined ? {} : { name: fields.name };
+  const body = id ? { version: command.version, reason: command.reason, confirmed: command.confirmed, ...named, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days } : { code: fields.code, ...named, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days, reason: command.reason, confirmed: command.confirmed };
   return parse(z.object({ data: proposal }), await staffRequest(`${base}/membership-plan-drafts${id ? `/${encodeURIComponent(id)}` : ''}`, body, undefined, false, key, id ? 'PATCH' : 'POST')).data;
 }
 export type ProposalAction = 'submit' | 'review' | 'publish';
