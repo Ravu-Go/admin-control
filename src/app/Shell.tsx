@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { navigation } from './navigation';
+import { GlobalSearch } from './GlobalSearch';
 import { Icon } from '../design/Icon';
 import { BrandLogo } from './BrandLogo';
 import { PageHeader } from '../design/PageHeader';
@@ -43,7 +44,6 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
   const { session } = useStaffSession();
   const live=useSosLive();const sosCount=live.openCount??(!session?.enabled_features.includes('sos')?session?.open_sos_count??null:null);
   const search = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState('');
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -54,7 +54,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
   }, []);
   return <header className="topbar">
     <button className="menu-button" aria-label={t('menu')} onClick={onMenu}><Icon name="menu"/></button>
-    <div className="global-search"><input ref={search} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('search')} aria-label={t('searchLabel')}/><kbd>/</kbd>{query.length > 0 && <div className="search-results" role="status">{t('noFeature')}</div>}</div>
+    <GlobalSearch inputRef={search}/>
     <div className="topbar-actions">
       {canOpenRoute(session?.permissions ?? [], '/sos') && <NavLink to="/sos" className="button danger topbar-sos">{sosCount === null ? t('sos') : t('openSos', { count: sosCount })}</NavLink>}
       <NotificationBell/>
