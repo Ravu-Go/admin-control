@@ -46,7 +46,11 @@ describe('Partner form', { timeout: 20_000 }, () => {
     const saved = vi.fn();
     wrap(<PartnerForm onSaved={saved} onCancel={vi.fn()}/>);
     await user.type(screen.getByLabelText('Business name'), 'Example Café');
-    await user.selectOptions(await screen.findByLabelText('Category'), 'Restaurants');
+    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    await vi.waitFor(() => expect(picker).toBeEnabled());
+    await user.type(picker, 'migah');
+    await user.click(await screen.findByRole('option', { name: /Restaurants/ }));
+    expect(picker).toHaveValue('Restaurants');
     await user.type(screen.getByLabelText('Contact phone'), '+255712345678');
     await user.type(screen.getByLabelText('Registered address'), 'Samora Avenue');
     await user.type(screen.getByLabelText('TIN'), '123-456-789');
@@ -103,31 +107,51 @@ describe('Partner form', { timeout: 20_000 }, () => {
     expect(editPartner).not.toHaveBeenCalled();
   });
 
-  it('pre-selects the partner category and adds a new one without leaving the form', async () => {
+  it('pre-selects the partner category and adds a typed one from the same field', async () => {
     const user = userEvent.setup();
     vi.mocked(createPartnerCategory).mockResolvedValue(category('3', 'Pharmacies', 'Maduka ya dawa'));
     wrap(<PartnerForm partner={partner({ category: 'Restaurants' })} onSaved={vi.fn()} onCancel={vi.fn()}/>);
-    const select = await screen.findByLabelText('Category');
-    await vi.waitFor(() => expect(select).toHaveValue('Restaurants'));
-    await user.click(screen.getByRole('button', { name: 'Add category…' }));
+    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    await vi.waitFor(() => expect(picker).toHaveValue('Restaurants'));
+    await vi.waitFor(() => expect(picker).toBeEnabled());
+    await user.clear(picker);
+    await user.type(picker, 'restaurants');
+    expect(screen.queryByRole('option', { name: /as a new category/ })).not.toBeInTheDocument();
+    await user.clear(picker);
+    await user.type(picker, ' Pharmacies');
+    await user.click(await screen.findByRole('option', { name: 'Add “Pharmacies” as a new category' }));
     const dialog = screen.getByRole('dialog', { name: 'Add partner category' });
+    expect(within(dialog).getByLabelText(/^Name in English/)).toHaveValue('Pharmacies');
     await user.click(within(dialog).getByRole('button', { name: 'Add category' }));
-    expect(within(dialog).getAllByText('Required.')).toHaveLength(2);
-    await user.type(within(dialog).getByLabelText(/^Name in English/), ' Pharmacies ');
+    expect(within(dialog).getAllByText('Required.')).toHaveLength(1);
     await user.type(within(dialog).getByLabelText(/^Name in Swahili/), 'Maduka ya dawa');
     await user.type(within(dialog).getByLabelText(/^Reason · audited/), 'Fictional new partner category.');
     await user.click(within(dialog).getByRole('checkbox'));
     await user.click(within(dialog).getByRole('button', { name: 'Add category' }));
-    await vi.waitFor(() => expect(select).toHaveValue('Pharmacies'));
+    await vi.waitFor(() => expect(picker).toHaveValue('Pharmacies'));
     expect(vi.mocked(createPartnerCategory).mock.calls[0]![0]).toEqual({ name: 'Pharmacies', name_sw: 'Maduka ya dawa', reason: 'Fictional new partner category.', confirmed: true });
     expect(editPartner).not.toHaveBeenCalled();
   });
 
-  it('keeps a legacy category that is not in the list selectable', async () => {
+  it('keeps a legacy category that is not in the list selected', async () => {
+    const user = userEvent.setup();
     wrap(<PartnerForm partner={partner({ category: 'Old spelling' })} onSaved={vi.fn()} onCancel={vi.fn()}/>);
-    const select = await screen.findByLabelText('Category');
-    await vi.waitFor(() => expect(select).toHaveValue('Old spelling'));
-    expect(screen.queryByRole('button', { name: 'Add category…' })).toBeInTheDocument();
+    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    await vi.waitFor(() => expect(picker).toHaveValue('Old spelling'));
+    await user.click(screen.getByRole('button', { name: 'Show categories' }));
+    expect(await screen.findByRole('option', { name: /Old spelling.*Not in the managed list/ })).toBeInTheDocument();
+  });
+
+  it('offers no add option to staff who cannot manage partners', async () => {
+    const user = userEvent.setup();
+    permissions.list = ['marketplace.read'];
+    wrap(<PartnerForm partner={partner()} onSaved={vi.fn()} onCancel={vi.fn()}/>);
+    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    await vi.waitFor(() => expect(picker).toBeEnabled());
+    await user.clear(picker);
+    await user.type(picker, 'Pharmacies');
+    expect(await screen.findByText('No category matches “Pharmacies”.')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /as a new category/ })).not.toBeInTheDocument();
   });
 
   it('builds a command that drops a branch’s own values once its switch is back on', () => {

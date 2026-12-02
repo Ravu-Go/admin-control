@@ -76,7 +76,10 @@ export async function mockPartners(page: Page, permissions: components['schemas'
       return json(state.partner);
     }
     if (url.pathname.endsWith('/partner-categories')) return json([
-      { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa' }]);
+      { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa' },
+      { id: '2', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Fuel stations', name_sw: 'Vituo vya mafuta' },
+      { id: '3', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Spare parts', name_sw: 'Vipuri' },
+      { id: '4', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Car wash', name_sw: null }]);
     if (url.pathname.endsWith('/offers')) {
       const audience = url.searchParams.get('audience');
       return json(offerFixtures().filter(offer => !audience || offer.audience === audience || offer.audience === 'all'));
