@@ -2627,6 +2627,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notification Center: open or recently done items for the signed-in staff member
+         * @description Any signed-in staff member. Items are filtered by the permission and scope needed to open each source record (SOS, trips, verification, access requests, partners, shops). Urgent: new SOS, open trip disputes, pending access requests, verifications waiting over 2 hours. Reads do not renew idle expiry and are not audited. Unknown query parameters return 422.
+         */
+        get: operations["list_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/notifications/{notification}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide an urgent alert for the signed-in staff member only
+         * @description Owner decision (2 December 2026): no reason or confirmation. The item stays open in the Notification Center for everyone.
+         */
+        post: operations["dismiss_notification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/notifications/{notification}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a notification as done for everyone
+         * @description Owner decision (2 December 2026): no reason or confirmation; recorded with who and when. Does not change the source record. Items also close automatically when their source is handled. 409 notification_closed or version_conflict.
+         */
+        post: operations["complete_notification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/audit": {
         parameters: {
             query?: never;
@@ -3175,6 +3235,62 @@ export interface components {
             claimed_savings: components["schemas"]["Money"];
             confirmed_savings: components["schemas"]["Money"] | null;
             has_evidence: boolean;
+        };
+        /** @description Notification Center item. Points at a source record and carries no personal data; the console words it from kind and context. */
+        StaffNotification: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            kind: "sos.raised" | "trip.dispute" | "access.request" | "verification.waiting" | "partner.approval" | "shop.review";
+            /** @enum {string} */
+            urgency: "urgent" | "normal";
+            subject: {
+                /** @enum {string} */
+                type: "incident" | "trip_dispute" | "access_request" | "verification_case" | "partner" | "shop";
+                id: string;
+            };
+            context: {
+                trip_id?: string;
+                request_kind?: string;
+                account_id?: string;
+                /** @enum {string} */
+                account_kind?: "driver" | "partner" | "client" | "member";
+            };
+            /** Format: date-time */
+            raised_at: string;
+            urgent_since: string | null;
+            /** @enum {string} */
+            status: "open" | "done";
+            done_at: string | null;
+            done_reason: ("staff" | "resolved") | null;
+            done_by: {
+                id: string;
+                label: string;
+            } | null;
+            /** @description Whether the signed-in staff member dismissed the alert. */
+            dismissed: boolean;
+        };
+        /** @description Dismiss and Done need only the current version (owner decision); both are audited. */
+        NotificationVersionCommand: {
+            version: number;
+        };
+        list_notificationsResponse: {
+            data: components["schemas"]["StaffNotification"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string;
+                counts: {
+                    open: number;
+                    urgent: number;
+                    /** @description Urgent open items this staff member has not dismissed. */
+                    alerts: number;
+                };
+            };
+        };
+        notificationResponse: {
+            data: components["schemas"]["StaffNotification"];
+            meta: components["schemas"]["Meta"];
         };
         Meta: {
             /** Format: date-time */
@@ -12062,6 +12178,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["revoke_staff_sessionResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_notifications: {
+        parameters: {
+            query?: {
+                /** @description done lists items closed in the last 14 days. */
+                status?: "open" | "done";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["list_notificationsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    dismiss_notification: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                notification: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationVersionCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["notificationResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    complete_notification: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                notification: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationVersionCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["notificationResponse"];
                 };
             };
             401: components["responses"]["Error401"];
