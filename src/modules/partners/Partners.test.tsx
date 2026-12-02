@@ -4,13 +4,16 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../app/i18n';
-import { createPartner, editPartner, loadPartner, type Partner } from '../../api/partners';
+import { createPartner, createPartnerCategory, editPartner, loadPartner, loadPartners, runPartnerStep, type Partner } from '../../api/partners';
 import { PartnerForm, partnerCommand } from './PartnerForm';
 import { PartnerRecordScreen } from './PartnerRecord';
+import { PartnersScreen } from './PartnersScreen';
 
 const permissions = vi.hoisted(() => ({ list: ['marketplace.read', 'marketplace.manage'] as string[] }));
 vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: { permissions: permissions.list } }) }));
-vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn() }));
+const category = (id: string, name: string, name_sw: string | null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw });
+vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), loadPartners: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn(),
+  loadShops: vi.fn(), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn() }));
 
 function partner(overrides: Partial<Partner> = {}): Partner {
   return {
@@ -33,6 +36,7 @@ function wrap(node: React.ReactNode, path = '/') {
 }
 
 beforeEach(() => { vi.clearAllMocks(); permissions.list = ['marketplace.read', 'marketplace.manage']; });
+const page = (rows: Partner[]) => ({ data: rows, meta: { pagination: { page: 1, per_page: 25, total: rows.length, last_page: 1 }, server_time: '2026-12-02T08:00:00Z' } });
 
 // Typing a whole form with user-event takes several seconds; allow for slower CI runners.
 describe('Partner form', { timeout: 20_000 }, () => {
@@ -42,7 +46,7 @@ describe('Partner form', { timeout: 20_000 }, () => {
     const saved = vi.fn();
     wrap(<PartnerForm onSaved={saved} onCancel={vi.fn()}/>);
     await user.type(screen.getByLabelText('Business name'), 'Example Café');
-    await user.type(screen.getByLabelText('Category'), 'Restaurants');
+    await user.selectOptions(await screen.findByLabelText('Category'), 'Restaurants');
     await user.type(screen.getByLabelText('Contact phone'), '+255712345678');
     await user.type(screen.getByLabelText('Registered address'), 'Samora Avenue');
     await user.type(screen.getByLabelText('TIN'), '123-456-789');
@@ -99,6 +103,33 @@ describe('Partner form', { timeout: 20_000 }, () => {
     expect(editPartner).not.toHaveBeenCalled();
   });
 
+  it('pre-selects the partner category and adds a new one without leaving the form', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createPartnerCategory).mockResolvedValue(category('3', 'Pharmacies', 'Maduka ya dawa'));
+    wrap(<PartnerForm partner={partner({ category: 'Restaurants' })} onSaved={vi.fn()} onCancel={vi.fn()}/>);
+    const select = await screen.findByLabelText('Category');
+    await vi.waitFor(() => expect(select).toHaveValue('Restaurants'));
+    await user.click(screen.getByRole('button', { name: 'Add category…' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add partner category' });
+    await user.click(within(dialog).getByRole('button', { name: 'Add category' }));
+    expect(within(dialog).getAllByText('Required.')).toHaveLength(2);
+    await user.type(within(dialog).getByLabelText(/^Name in English/), ' Pharmacies ');
+    await user.type(within(dialog).getByLabelText(/^Name in Swahili/), 'Maduka ya dawa');
+    await user.type(within(dialog).getByLabelText(/^Reason · audited/), 'Fictional new partner category.');
+    await user.click(within(dialog).getByRole('checkbox'));
+    await user.click(within(dialog).getByRole('button', { name: 'Add category' }));
+    await vi.waitFor(() => expect(select).toHaveValue('Pharmacies'));
+    expect(vi.mocked(createPartnerCategory).mock.calls[0]![0]).toEqual({ name: 'Pharmacies', name_sw: 'Maduka ya dawa', reason: 'Fictional new partner category.', confirmed: true });
+    expect(editPartner).not.toHaveBeenCalled();
+  });
+
+  it('keeps a legacy category that is not in the list selectable', async () => {
+    wrap(<PartnerForm partner={partner({ category: 'Old spelling' })} onSaved={vi.fn()} onCancel={vi.fn()}/>);
+    const select = await screen.findByLabelText('Category');
+    await vi.waitFor(() => expect(select).toHaveValue('Old spelling'));
+    expect(screen.queryByRole('button', { name: 'Add category…' })).toBeInTheDocument();
+  });
+
   it('builds a command that drops a branch’s own values once its switch is back on', () => {
     const command = partnerCommand({ name: 'N', category: 'C', contact: '', address: 'A', consent_evidence_id: '', copy_en: 'e', copy_sw: 's', tin: '111 222 333',
       business_licence_number: 'BL', business_licence_expires_on: '2027-01-01', primary: 0, reason: 'x'.repeat(10), confirmed: true,
@@ -131,5 +162,46 @@ describe('Partner record', () => {
     expect(screen.getByRole('button', { name: 'Review Swahili copy…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit partner…' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Submit for approval…' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Partner directory actions', () => {
+  it('offers edit to managers and disable or delete to approvers, each confirmed and versioned', async () => {
+    const user = userEvent.setup();
+    permissions.list = ['marketplace.read', 'marketplace.manage', 'marketplace.approve'];
+    vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'published' })]));
+    vi.mocked(runPartnerStep).mockResolvedValue(partner({ status: 'suspended', version: 4 }));
+    wrap(<PartnersScreen/>, '/partners');
+    expect(await screen.findByRole('link', { name: 'Edit Example Café' })).toHaveAttribute('href', '/partners/7/edit');
+    expect(screen.getByRole('button', { name: 'Delete… Example Café' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Disable… Example Café' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByRole('textbox'), 'Fictional partner closed for renovation.');
+    await user.click(within(dialog).getByRole('checkbox'));
+    await user.click(within(dialog).getByRole('button', { name: /confirm/i }));
+    await vi.waitFor(() => expect(runPartnerStep).toHaveBeenCalled());
+    const [id, command, key] = vi.mocked(runPartnerStep).mock.calls[0]!;
+    expect(id).toBe('7');
+    expect(command).toEqual({ step: 'suspend', body: { version: 3, confirmed: true, reason: 'Fictional partner closed for renovation.' } });
+    expect(key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await screen.findByRole('status')).toHaveTextContent('Example Café: Disabled');
+  });
+
+  it('lists deleted partners with only View and Reinstate, and hides lifecycle actions from managers', async () => {
+    permissions.list = ['marketplace.read', 'marketplace.approve'];
+    vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'archived' })]));
+    wrap(<PartnersScreen/>, '/partners?view=deleted');
+    expect(await screen.findByRole('button', { name: 'Reinstate… Example Café' })).toBeInTheDocument();
+    expect(vi.mocked(loadPartners).mock.calls[0]![0]).toMatchObject({ status: 'archived' });
+    expect(screen.queryByRole('link', { name: 'Edit Example Café' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Delete…/ })).not.toBeInTheDocument();
+  });
+
+  it('gives managers without approval only View and Edit', async () => {
+    vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'suspended' })]));
+    wrap(<PartnersScreen/>, '/partners');
+    expect(await screen.findByRole('link', { name: 'View Example Café' })).toBeInTheDocument();
+    expect(screen.getByText('Disabled')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Enable…|Disable…|Delete…/ })).not.toBeInTheDocument();
   });
 });

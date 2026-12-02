@@ -21,9 +21,14 @@ export function useExpiry(error: unknown) {
 export function statusLabel(status: string, text: Text): string {
   const labels: Record<string, string> = {
     draft: text('Draft', 'Rasimu'), pending: text('Under review', 'Inakaguliwa'), approved: text('Approved', 'Imeidhinishwa'),
-    published: text('Active', 'Hai'), suspended: text('Paused', 'Imesitishwa'), rejected: text('Rejected', 'Imekataliwa'), archived: text('Archived', 'Imehifadhiwa'),
+    published: text('Active', 'Hai'), suspended: text('Disabled', 'Imezimwa'), rejected: text('Rejected', 'Imekataliwa'), archived: text('Archived', 'Imehifadhiwa'),
   };
   return labels[status] ?? text('Unavailable', 'Haipatikani');
+}
+
+/** Partners are deleted by archiving, so their archived state reads as Deleted. */
+export function partnerStatusLabel(status: string, text: Text): string {
+  return status === 'archived' ? text('Deleted', 'Imefutwa') : statusLabel(status, text);
 }
 
 export function statusTone(status: string): 'success' | 'pending' | 'danger' | 'neutral' {
@@ -63,6 +68,10 @@ export function failureMessage(failure: unknown, text: Text): string {
     partner_publication_blocked: text('Publishing is still blocked. Resolve the listing controls first.', 'Kuchapisha bado kumezuiwa. Tatua masharti ya uorodheshaji kwanza.'),
     shop_approval_blocked: text('Approval is blocked until the shop registration is complete.', 'Kuidhinisha kumezuiwa hadi usajili wa duka ukamilike.'),
     location_primary_conflict: text('Mark exactly one location as primary.', 'Chagua eneo moja tu kuwa kuu.'),
+    partner_archived: text('This partner was deleted. Reinstate it before making changes.', 'Mshirika huyu amefutwa. Mrejeshe kabla ya kufanya mabadiliko.'),
+    partner_already_suspended: text('This partner is already disabled.', 'Mshirika huyu tayari amezimwa.'),
+    partner_not_disabled: text('Only a disabled or deleted partner can be reinstated.', 'Mshirika aliyezimwa au kufutwa pekee ndiye anaweza kurejeshwa.'),
+    category_exists: text('A category with this name already exists. Choose it from the list.', 'Aina yenye jina hili tayari ipo. Ichague kutoka kwenye orodha.'),
     disclosure_already_consumed: text('That document request was already used. Open the document again.', 'Ombi hilo la hati limeshatumika. Fungua hati tena.'),
   };
   if (failure.status === 403) return text('Your permissions do not allow this action.', 'Ruhusa zako haziruhusu hatua hii.');

@@ -8,6 +8,8 @@ export type BusinessLocation = components['schemas']['BusinessLocation'];
 export type BusinessLocationInput = components['schemas']['BusinessLocationInput'];
 export type PartnerCreate = components['schemas']['PartnerCreate'];
 export type PartnerEdit = components['schemas']['PartnerEdit'];
+export type PartnerCategory = components['schemas']['PartnerCategory'];
+export type PartnerCategoryCreate = components['schemas']['PartnerCategoryCreate'];
 export type PartnerStatus = Partner['status'];
 export type ShopStatus = ConsoleShop['status'];
 
@@ -26,7 +28,7 @@ const partner: z.ZodType<Partner> = z.object({
   ...metadata, name: z.string(), category: z.string(), contact_masked: z.string(), address: z.string(),
   contact_verified: z.boolean(), address_verified: z.boolean(), consent_evidence_id: id.nullable(),
   copy: z.object({ en: z.string(), sw: z.string() }).nullable(),
-  status: z.enum(['draft', 'pending', 'approved', 'published', 'suspended']),
+  status: z.enum(['draft', 'pending', 'approved', 'published', 'suspended', 'archived']),
   reviews: z.array(z.object({ language: z.enum(['en', 'sw']), status: z.enum(['not_reviewed', 'approved', 'rejected']), copy_hash: z.string(),
     reviewer_id: id.nullable(), reviewed_at: timestamp.nullable() })),
   policy_approval: z.object({ status: z.enum(['not_approved', 'pending', 'approved', 'rejected']), request_hash: z.string().nullable(),
@@ -75,7 +77,8 @@ export type PartnerStep =
   | { step: 'language-reviews'; body: Confirmation & { language: 'en' | 'sw'; copy_hash: string; decision: 'approve' | 'reject' } }
   | { step: 'submit'; body: Confirmation }
   | { step: 'review'; body: Confirmation & { decision: 'approve' | 'reject'; request_hash: string } }
-  | { step: 'publish'; body: Confirmation };
+  | { step: 'publish'; body: Confirmation }
+  | { step: 'suspend' | 'reinstate' | 'archive'; body: Confirmation };
 export async function runPartnerStep(partnerId: string, command: PartnerStep, key: string) {
   return one(await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}/${command.step}`, command.body, undefined, false, key));
 }
@@ -86,6 +89,14 @@ export async function uploadPartnerLicence(partnerId: string, command: Confirmat
   form.set('reason', command.reason);
   form.set('file', file);
   return one(await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}/business-licence`, form, undefined, false, key));
+}
+
+const category: z.ZodType<PartnerCategory> = z.object({ ...metadata, name: z.string().min(1).max(60), name_sw: z.string().min(1).max(60).nullable() });
+export async function loadPartnerCategories(signal?: AbortSignal) {
+  return parse(z.object({ data: z.array(category) }), await staffRequest(`${base}/partner-categories`, undefined, signal)).data;
+}
+export async function createPartnerCategory(command: PartnerCategoryCreate, key: string) {
+  return parse(z.object({ data: category }), await staffRequest(`${base}/partner-categories`, command, undefined, false, key)).data;
 }
 
 export async function loadShops(filters: { page: number; status?: ShopStatus }, signal?: AbortSignal) {

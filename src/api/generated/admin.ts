@@ -1643,6 +1643,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/partners/{partner}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * disable partner
+         * @description Disable: hides the listing from members and remembers the status it interrupted. 409 partner_already_suspended.
+         */
+        post: operations["suspend_partner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * reinstate partner
+         * @description Enable a disabled partner or bring back a deleted one. A disabled partner returns to its earlier status only while its recorded approval still matches the record exactly, otherwise to draft; a deleted partner returns as a draft. 409 partner_not_disabled.
+         */
+        post: operations["reinstate_partner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * delete partner
+         * @description Delete by archiving (no hard deletes): the partner leaves the default directory and the member app, any approval is withdrawn, and history is kept. Other partner writes then return 409 partner_archived until it is reinstated.
+         */
+        post: operations["archive_partner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partner-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * list partner categories
+         * @description Every category the partner form offers, alphabetical without regard to case. Partner create and edit only accept a listed name.
+         */
+        get: operations["list_partner_categories"];
+        put?: never;
+        /**
+         * add partner category
+         * @description Names are unique without regard to case: 409 category_exists.
+         */
+        post: operations["create_partner_category"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/partners/{partner}/business-licence": {
         parameters: {
             query?: never;
@@ -4087,8 +4171,11 @@ export interface components {
             address_verified: boolean;
             consent_evidence_id: string | null;
             copy: components["schemas"]["BilingualCopy"] | null;
-            /** @enum {string} */
-            status: "draft" | "pending" | "approved" | "published" | "suspended";
+            /**
+             * @description archived = deleted: kept for history, hidden from the default directory and members.
+             * @enum {string}
+             */
+            status: "draft" | "pending" | "approved" | "published" | "suspended" | "archived";
             reviews: components["schemas"]["LanguageReview"][];
             policy_approval: components["schemas"]["PolicyApproval"];
             category: string;
@@ -4222,6 +4309,7 @@ export interface components {
             address: string;
             consent_evidence_id: string | null;
             copy: components["schemas"]["BilingualCopy"];
+            /** @description Name of a category from list_partner_categories. */
             category: string;
             /** @description Nine digits; spaces and hyphens (123-456-789) are stripped. */
             tin: string;
@@ -4241,6 +4329,7 @@ export interface components {
             address: string;
             consent_evidence_id: string | null;
             copy: components["schemas"]["BilingualCopy"];
+            /** @description Name of a category from list_partner_categories. */
             category: string;
             /** @description Omit to keep the current contact, which staff only see masked. */
             contact?: string;
@@ -5364,6 +5453,35 @@ export interface components {
         };
         review_rewardResponse: {
             data: components["schemas"]["RewardRequest"];
+            meta: components["schemas"]["Meta"];
+        };
+        PartnerCategory: {
+            id: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            created_by: string | null;
+            updated_by: string | null;
+            /** @description English name; stored as Partner.category. */
+            name: string;
+            /** @description Swahili name. Null only for categories carried over from existing partners. */
+            name_sw: string | null;
+        };
+        PartnerCategoryCreate: {
+            name: string;
+            name_sw: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+        };
+        list_partner_categoriesResponse: {
+            data: components["schemas"]["PartnerCategory"][];
+            meta: components["schemas"]["Meta"];
+        };
+        create_partner_categoryResponse: {
+            data: components["schemas"]["PartnerCategory"];
             meta: components["schemas"]["Meta"];
         };
         list_partnersResponse: {
@@ -9030,7 +9148,8 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                status?: "draft" | "pending" | "approved" | "published" | "suspended";
+                /** @description Archived (deleted) partners are listed only when status=archived. */
+                status?: "draft" | "pending" | "approved" | "published" | "suspended" | "archived";
             };
             header?: never;
             path?: never;
@@ -9339,6 +9458,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["publish_partnerResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    suspend_partner: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["get_partnerResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    reinstate_partner: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["get_partnerResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    archive_partner: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["get_partnerResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_partner_categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["list_partner_categoriesResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_partner_category: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerCategoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["create_partner_categoryResponse"];
                 };
             };
             401: components["responses"]["Error401"];

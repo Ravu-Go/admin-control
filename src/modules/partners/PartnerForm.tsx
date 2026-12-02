@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { useFieldArray, useForm, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { createPartner, editPartner, type Partner, type PartnerCreate } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel } from '../../design/components';
+import { CategoryPicker } from './CategoryPicker';
 import { failureMessage, useCopy, type Text } from './partner-copy';
 
 const digits = (value: string) => value.replace(/[\s-]/g, '');
@@ -73,8 +74,9 @@ export function partnerCommand(values: Values, editing: boolean): Omit<PartnerCr
 
 export function PartnerForm({ partner, onSaved, onCancel }: { partner?: Partner; onSaved: (partner: Partner) => void; onCancel: () => void }) {
   const { text } = useCopy();
-  const { clear } = useStaffSession();
+  const { clear, session } = useStaffSession();
   const editing = !!partner;
+  const canAddCategory = !!session?.permissions.includes('marketplace.manage');
   const { register, control, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema(text, editing)), defaultValues: defaults(partner) });
   const locations = useFieldArray({ control, name: 'locations' });
   const command = useRef<{ json: string; key: string } | null>(null);
@@ -100,7 +102,10 @@ export function PartnerForm({ partner, onSaved, onCancel }: { partner?: Partner;
     <Panel title={text('Business details', 'Taarifa za biashara')}>
       <div className="partner-grid">
         {field('name', text('Business name', 'Jina la biashara'))}
-        {field('category', text('Category', 'Aina'))}
+        <label htmlFor="partner-category">{text('Category', 'Aina')}
+          <Controller control={control} name="category" render={({ field: category }) => <CategoryPicker id="partner-category" value={category.value} onChange={category.onChange}
+            invalid={!!errors.category} describedBy={errors.category ? 'partner-category-error' : undefined} disabled={isSubmitting} canAdd={canAddCategory}/>}/>
+          {errors.category && <span id="partner-category-error" role="alert">{errors.category.message}</span>}</label>
         {field('contact', editing ? text('Contact phone · leave blank to keep current', 'Simu · acha wazi kubakiza iliyopo') : text('Contact phone', 'Simu ya mawasiliano'), { placeholder: '+2557XXXXXXXX', inputMode: 'tel' })}
         {field('address', text('Registered address', 'Anwani iliyosajiliwa'))}
         {field('consent_evidence_id', text('Member consent evidence ID · optional', 'ID ya ushahidi wa ridhaa · hiari'))}
