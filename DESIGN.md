@@ -157,3 +157,7 @@ Use the approved native shell and header conventions. Verification owns a body-s
 ## SOS A06/A07/A26
 
 Preserve the native emergency queue and two-column incident/closure structure using the shared Inter/navy tokens and SOS red. Filters share a row with connection freshness. Review uses a wider location/timeline column; closure uses balanced columns with the reviewed form on the right. Narrow screens stack panels. Precise coordinates/contact links are purpose/password gated; the map area explicitly states when the provider is disconnected. Do not invent streets, a current position, responder availability or rescue delivery.
+
+## Trips A08/A09
+
+Retain the native three-KPI dispatch queue and the two-column journey/controls/events/disputes record. Use the approved shared PageHeader, SegmentedFilter, Tabs, Panel, KpiCard, DataTable and native area select. Narrow screens stack the columns and keep table overflow inside its card. Exact routes/narratives are private; privacy controls and explicit cash collection/levy states add height. No map, payout evidence or driver availability is invented. No Figma AI or token changes.
