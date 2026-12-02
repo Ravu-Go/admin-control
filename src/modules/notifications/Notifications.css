@@ -1,0 +1,26 @@
+.notification-bell { position: relative; }
+.bell-button { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--color-line); border-radius: 999px; background: var(--color-white); color: var(--color-ink); cursor: pointer; }
+.bell-button:focus-visible { outline: 3px solid var(--color-focus, var(--color-navy)); outline-offset: 2px; }
+.bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--color-navy); color: var(--color-white); font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.bell-count.urgent { background: var(--color-danger); }
+.bell-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: min(420px, 92vw); max-height: 70vh; overflow: auto; padding: 16px; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-white); box-shadow: 0 16px 40px color-mix(in srgb, var(--color-navy) 22%, transparent); }
+.bell-panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.notification-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notification-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: 10px; }
+.notification-row.is-urgent { border-left: 4px solid var(--color-danger); }
+.notification-text { display: grid; gap: 4px; min-width: 0; flex: 1 1 260px; }
+.notification-text p { margin: 0; }
+.notification-heading { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.notification-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bell-panel .notification-actions .button { padding-block: 6px; font-size: 13px; }
+.notifications-toolbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.desktop-alerts { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.notifications-empty { padding: 24px 0; text-align: center; }
+.urgent-alerts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: grid; gap: 10px; width: min(400px, calc(100vw - 40px)); pointer-events: none; }
+.urgent-alerts > * { pointer-events: auto; }
+.urgent-alert { padding: 14px 16px; border: 1px solid var(--color-line); border-left: 5px solid var(--color-danger); border-radius: 12px; background: var(--color-white); box-shadow: 0 18px 44px color-mix(in srgb, var(--color-navy) 28%, transparent); }
+.urgent-alert-head { display: flex; gap: 8px; align-items: center; color: var(--color-danger); }
+.urgent-alert-head strong { color: var(--color-ink); }
+.urgent-alert p { margin: 6px 0 10px; }
+.urgent-more, .urgent-notice { justify-self: end; padding: 8px 12px; border-radius: 10px; background: var(--color-white); border: 1px solid var(--color-line); margin: 0; }
+@media (prefers-reduced-motion: no-preference) { .urgent-alert { animation: urgent-in 180ms ease-out; } @keyframes urgent-in { from { opacity: 0; transform: translateY(8px); } } }
