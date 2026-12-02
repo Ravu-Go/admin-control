@@ -20,6 +20,9 @@ export async function mockStaffApi(page: Page, options: { authenticated?: boolea
       await page.context().addCookies([{ name: 'XSRF-TOKEN', value: 'fixture-csrf-proof', domain: '127.0.0.1', path: '/' }]);
       return route.fulfill({ status: 204, headers });
     }
+    // Every console page polls the Notification Center; default to nothing open. tests/support/notifications-api.ts overrides this.
+    if (path.endsWith('/admin/console/notifications')) return route.fulfill({ status: 200, headers, body: JSON.stringify({ data: [],
+      meta: { server_time: new Date().toISOString(), request_id: 'fixture-request', counts: { open: 0, urgent: 0, alerts: 0 } } }) });
     if (path.endsWith('/bootstrap')) {
       state.bootstrapCalls++;
       if (options.bootstrapStatus) return json(options.bootstrapStatus, null);
