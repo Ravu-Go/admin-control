@@ -59,7 +59,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
   </header>;
 }
 
-export function AppShell({ children, title, description, hideHeader = false, bodyLayout = 'default' }: { children: ReactNode; title: string; description: string; hideHeader?: boolean; bodyLayout?: 'default' | 'accounts' | 'verification' | 'sos' }) {
+export function AppShell({ children, title, description, hideHeader = false, bodyLayout = 'default' }: { children: ReactNode; title: string; description: string; hideHeader?: boolean; bodyLayout?: 'default' | 'accounts' | 'verification' | 'sos' | 'trips' }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { t } = useTranslation();
   return <SosLiveProvider><div className="app-shell"><a className="skip-link" href="#main">{t('skip')}</a>
