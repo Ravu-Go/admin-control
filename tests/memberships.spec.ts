@@ -30,7 +30,7 @@ test('reminder needs reason and confirmation; a failed retry retains the request
 
 test('read-only membership views expose no write controls', async ({ page }) => {
   await mockMembershipsApi(page, { readOnly: true }); await page.goto('/memberships'); await expect(page.getByRole('table')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Send reminder', exact: true })).toHaveCount(0); await expect(page.getByRole('link', { name: 'Edit plan draft…', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send reminder', exact: true })).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add plan', exact: true })).toHaveCount(0); await expect(page.getByRole('link', { name: /Plan proposals/ })).toHaveCount(0); await expect(page.getByRole('link', { name: 'Edit BASIC plan and benefits', exact: true })).toHaveCount(0);
 });
 test('failed membership reads hide cached records and actions', async ({ page }) => {
   const state = await mockMembershipsApi(page); state.status = 503; await page.goto('/memberships'); await expect(page.getByRole('heading', { name: 'Membership data unavailable', exact: true }).first()).toBeVisible();
@@ -49,8 +49,8 @@ test('Swahili membership tabs support keyboard and keep grace claims honest', as
 });
 
 test('draft save validates bilingual benefits and does not publish terms', async ({ page }) => {
-  const state = await mockMembershipsApi(page); await page.goto('/memberships/drafts'); await page.getByRole('button', { name: 'Draft PRO', exact: true }).click(); await page.getByLabel('Tier benefits · English', { exact: true }).fill('Fictional proposed benefit'); await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await expect(page.getByRole('alert')).toBeVisible(); expect(state.commands).toHaveLength(0);
-  await page.getByLabel('Tier benefits · Swahili', { exact: true }).fill('Faida ya mfano iliyopendekezwa'); await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await page.getByLabel('Reason — required', { exact: true }).fill('Fictional benefits reviewed in both languages'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  const state = await mockMembershipsApi(page); await page.goto('/memberships/drafts'); await page.getByRole('button', { name: 'Draft PRO', exact: true }).click(); await page.getByLabel('Benefit 1 · English', { exact: true }).fill('Fictional proposed benefit'); await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await expect(page.getByRole('alert')).toBeVisible(); expect(state.commands).toHaveLength(0);
+  await page.getByLabel('Benefit 1 · Swahili', { exact: true }).fill('Faida ya mfano iliyopendekezwa'); await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await page.getByLabel('Reason — required', { exact: true }).fill('Fictional benefits reviewed in both languages'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Submit for review', exact: true })).toBeVisible(); expect(state.proposal.status).toBe('draft'); expect(state.plans[1]?.annual_price_minor).toBe(35000000);
   await page.getByRole('button', { name: 'Submit for review', exact: true }).click(); await page.getByLabel('Reason — required', { exact: true }).fill('Submit fictional plan for independent review'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click(); await expect(page.getByText('A different administrator must review your proposal.', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Approve proposal', exact: true })).toHaveCount(0);
 });
@@ -63,4 +63,33 @@ test('independent approval requires confirmation then password; publication rema
 test('retired plans remain distinguishable from the active annual catalogue', async ({ page }) => {
   const state = await mockMembershipsApi(page); state.plans[0]!.active = false; await page.goto('/memberships');
   await expect(page.getByRole('heading', { name: 'BASIC', exact: true })).toBeVisible(); await expect(page.getByText('Retired', { exact: true })).toBeVisible();
+});
+
+test('a new plan with listed benefits is proposed, not published, and its benefits show on the card once published', async ({ page }) => {
+  test.slow();
+  const state = await mockMembershipsApi(page); await page.goto('/memberships'); await page.getByRole('link', { name: 'Add plan', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'New plan', exact: true })).toBeVisible();
+  await page.getByLabel('Plan code', { exact: true }).fill('fleet-1'); await expect(page.getByLabel('Plan code', { exact: true })).toHaveValue('FLEET1');
+  await page.getByLabel('Plan name', { exact: true }).fill('Fleet'); await page.getByLabel('Annual price (TZS)', { exact: true }).fill('600000');
+  await page.getByLabel('Benefit 1 · English', { exact: true }).fill('Priority dispatch'); await page.getByRole('button', { name: 'Review draft', exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible(); expect(state.commands).toHaveLength(0);
+  await page.getByLabel('Benefit 1 · Swahili', { exact: true }).fill('Kipaumbele cha ugawaji');
+  await page.getByRole('button', { name: 'Add benefit', exact: true }).click(); await page.getByLabel('Benefit 2 · English', { exact: true }).fill('Partner discounts'); await page.getByLabel('Benefit 2 · Swahili', { exact: true }).fill('Punguzo kwa washirika');
+  await page.getByRole('button', { name: 'Add benefit', exact: true }).click(); await page.getByRole('button', { name: 'Remove benefit 3', exact: true }).click(); await expect(page.getByLabel('Benefit 3 · English', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await expect(page.getByRole('dialog')).toContainText('Save new plan FLEET1 · TZS 600000 a year');
+  await page.getByLabel('Reason — required', { exact: true }).fill('Fictional fleet plan for review'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(page.getByText('New plan', { exact: true }).last()).toBeVisible();
+  expect(state.commands[0]?.body).toMatchObject({ code: 'FLEET1', name: 'Fleet', annual_price_minor: 60000000, grace_days: null, benefits: { items: [{ en: 'Priority dispatch', sw: 'Kipaumbele cha ugawaji' }, { en: 'Partner discounts', sw: 'Punguzo kwa washirika' }] } });
+  expect(state.plans.map(plan => plan.code)).not.toContain('FLEET1');
+  state.plans.push({ ...state.plans[0]!, id: '9', code: 'FLEET1', name: 'Fleet', annual_price_minor: 60000000, benefits_status: 'approved', benefits: { en: 'Priority dispatch\nPartner discounts', sw: 'Kipaumbele cha ugawaji\nPunguzo kwa washirika', items: [{ en: 'Priority dispatch', sw: 'Kipaumbele cha ugawaji' }, { en: 'Partner discounts', sw: 'Punguzo kwa washirika' }] } });
+  await page.goto('/memberships'); const card = page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'FLEET1', exact: true }) });
+  await expect(card.getByRole('heading', { name: 'Fleet', exact: true })).toBeVisible(); await expect(card.getByRole('listitem')).toHaveText(['Priority dispatch', 'Partner discounts']);
+  await card.getByRole('link', { name: 'Edit FLEET1 plan and benefits', exact: true }).click(); await expect(page.getByLabel('Benefit 2 · English', { exact: true })).toHaveValue('Partner discounts');
+});
+
+test('with no published plans the catalogue explains why and offers Add plan', async ({ page }) => {
+  const state = await mockMembershipsApi(page); state.plans.splice(0); await page.goto('/memberships');
+  await expect(page.getByRole('heading', { name: 'No membership plans published yet', exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Add plan', exact: true })).toHaveCount(2);
+  const tabs = await page.getByRole('tablist').evaluate(element => element.scrollHeight <= element.clientHeight); expect(tabs).toBe(true);
 });

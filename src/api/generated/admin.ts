@@ -3029,11 +3029,24 @@ export interface components {
             area_code: string | null;
             dispatch_blockers: string[];
         };
+        PlanBenefitItem: {
+            en: string;
+            sw: string;
+        };
+        /** @description A plan's benefits as bilingual lines; en and sw join the lines for clients that read one text. */
+        PlanBenefits: {
+            en: string;
+            sw: string;
+            items: components["schemas"]["PlanBenefitItem"][];
+        };
+        PlanBenefitsInput: {
+            items: components["schemas"]["PlanBenefitItem"][];
+        } | components["schemas"]["BilingualCopy"];
         ConsoleMembershipPlan: {
+            name: string;
             id: string;
             version: number;
-            /** @enum {string} */
-            code: "BASIC" | "PRO" | "ELITE";
+            code: string;
             active: boolean;
             annual_price_minor: number;
             /** @enum {string} */
@@ -3088,10 +3101,12 @@ export interface components {
             delivery: "in_app" | "suppressed_by_preference";
         };
         ConsolePlanProposal: {
+            name: string | null;
+            /** @description True when publishing adds a plan rather than changing a published one. */
+            is_new: boolean;
             id: string;
             version: number;
-            /** @enum {string} */
-            code: "BASIC" | "PRO" | "ELITE";
+            code: string;
             /** @enum {string} */
             status: "draft" | "pending" | "approved" | "rejected" | "published";
             requested_by: string;
@@ -3099,7 +3114,7 @@ export interface components {
             annual_price_minor: number;
             /** @enum {string} */
             currency: "TZS";
-            benefits: components["schemas"]["BilingualCopy"] | null;
+            benefits: components["schemas"]["PlanBenefits"] | null;
             grace_days: number | null;
             request_hash: string;
             /** Format: date-time */
@@ -4504,22 +4519,24 @@ export interface components {
             status: "draft" | "pending" | "approved" | "published" | "retired";
         };
         PlanDraft: {
+            /** @description Required when the code is not yet published; publishing then adds the plan. */
+            name?: string;
             reason: string;
             /** @enum {boolean} */
             confirmed: true;
-            /** @enum {string} */
-            code: "BASIC" | "PRO" | "ELITE";
+            code: string;
             annual_price_minor: number;
-            benefits: components["schemas"]["BilingualCopy"] | null;
+            benefits: components["schemas"]["PlanBenefitsInput"] | null;
             grace_days: number | null;
         };
         PlanEdit: {
+            name?: string;
             reason: string;
             /** @enum {boolean} */
             confirmed: true;
             version: number;
             annual_price_minor: number;
-            benefits: components["schemas"]["BilingualCopy"] | null;
+            benefits: components["schemas"]["PlanBenefitsInput"] | null;
             grace_days: number | null;
         };
         Payment: {
