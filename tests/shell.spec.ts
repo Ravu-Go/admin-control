@@ -46,3 +46,22 @@ test('mobile navigation is reachable', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Accounts', exact: true })).toBeVisible();
   await expect(page.getByRole('table')).toBeVisible();
 });
+test('top bar controls stay on one row inside the bar at desktop, tablet and phone widths', async ({ page }) => {
+  for (const width of [1440, 1280, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const bar = await page.locator('.topbar').boundingBox();
+    const controls = page.locator('.topbar-actions > *');
+    await expect(page.getByRole('button', { name: /Switch to Swahili/ })).toBeVisible();
+    const tops = new Set<number>();
+    for (const control of await controls.all()) {
+      if (!(await control.isVisible())) continue;
+      const box = await control.boundingBox();
+      expect(box && bar && box.y >= bar.y && box.y + box.height <= bar.y + bar.height, `${width}px control inside bar`).toBe(true);
+      expect(box && bar && box.x + box.width <= bar.x + bar.width, `${width}px control not past right edge`).toBe(true);
+      tops.add(Math.round(box!.y + box!.height / 2));
+    }
+    expect([...tops].every(y => Math.abs(y - [...tops][0]!) <= 2), `${width}px one row`).toBe(true);
+    if (process.env.TOPBAR_SHOTS) await page.screenshot({ path: `/tmp/topbar-${width}.png`, clip: { x: 0, y: 0, width, height: 120 } });
+  }
+});
