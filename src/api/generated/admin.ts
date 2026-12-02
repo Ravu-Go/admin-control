@@ -1183,6 +1183,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/payments/{payment}/receipt-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a controlled original receipt export; requires current version, purpose and password proof. */
+        post: operations["export_payment_receipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/payment-receipt-exports/{export}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download own private original receipt with current access, expiry and source hash checks. */
+        get: operations["download_payment_receipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/payments": {
         parameters: {
             query?: never;
@@ -3296,6 +3330,16 @@ export interface components {
                 occurred_at: string;
                 reverses_entry_id: string | null;
             }[];
+            paid_period_starts_at: string | null;
+            paid_period_ends_at: string | null;
+            internal_timeline: {
+                id: string;
+                action: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            refund_review: components["schemas"]["ConsoleRefundReview"];
+            receipt_available: boolean;
         };
         ConsolePaymentListResponse: {
             data: components["schemas"]["ConsolePayment"][];
@@ -3350,6 +3394,109 @@ export interface components {
             reason: string;
             /** @enum {boolean} */
             confirmed: true;
+        };
+        ConsoleRefund: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "executing" | "awaiting_provider" | "completed" | "failed";
+            requested_by: string;
+            reviewed_by: string | null;
+            amount_minor: number;
+            /** @enum {string} */
+            currency: "TZS";
+            request_hash: string | null;
+            evidence_ids: string[];
+            reason: string | null;
+            internal_note: string | null;
+            review_reason: string | null;
+            integrity_valid: boolean;
+            source_current: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            reviewed_at: string | null;
+        };
+        ConsoleRefundReview: {
+            /** @enum {boolean} */
+            full_annual_only: true;
+            /** @enum {boolean} */
+            execution_available: false;
+            /** @enum {boolean} */
+            entitlements_changed: false;
+            blockers: string[];
+            can_request: boolean;
+            can_approve: boolean;
+            can_reject: boolean;
+            request: components["schemas"]["ConsoleRefund"] | null;
+        };
+        ConsoleRefundRequest: {
+            version: number;
+            refund_version?: number | null;
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            amount: components["schemas"]["Money"];
+            evidence_ids: string[];
+            internal_note: string;
+        };
+        ConsoleRefundDecision: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            request_hash: string;
+        };
+        ConsoleRefundMutationResponse: {
+            data: {
+                payment_version: number;
+                refund: components["schemas"]["ConsoleRefundReview"];
+            };
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ConsoleRefundDetailResponse: {
+            data: {
+                payment_id: string;
+                payment_version: number;
+                refund: components["schemas"]["ConsoleRefundReview"];
+            };
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ConsoleRefundListResponse: {
+            data: {
+                id: string;
+                version: number;
+                payment_id: string;
+                reference: string;
+                /** @enum {string} */
+                status: "pending" | "approved" | "rejected" | "executing" | "awaiting_provider" | "completed" | "failed";
+                amount_minor: number;
+                /** @enum {string} */
+                currency: "TZS";
+                requested_by: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+            };
         };
         /** @description TZS minor units at scale 100; unknown monetary amounts are nullable fields, never invented zeros. */
         Money: {
@@ -8963,6 +9110,81 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    export_payment_receipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                payment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Private original receipt export, expires after 15 minutes. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolePaymentExportResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    download_payment_receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Original text receipt; no raw payer credentials or provider reference; independent refund records do not rewrite it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            /** @description Export expired or unavailable. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     list_payments: {
         parameters: {
             query?: {
@@ -9121,17 +9343,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RefundRequest"];
+                "application/json": components["schemas"]["ConsoleRefundRequest"];
             };
         };
         responses: {
-            /** @description Successful response. */
+            /** @description Bound refund proposal/review only. No provider submission, refund execution or entitlement change. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["request_refundResponse"];
+                    "application/json": components["schemas"]["ConsoleRefundMutationResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -9149,12 +9371,7 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                status?: "pending" | "approved" | "rejected" | "completed";
             };
             header?: never;
             path?: never;
@@ -9162,13 +9379,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful response. */
+            /** @description Bound refund proposal/review only. No provider submission, refund execution or entitlement change. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_refundsResponse"];
+                    "application/json": components["schemas"]["ConsoleRefundListResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -9192,13 +9409,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful response. */
+            /** @description Bound refund proposal/review only. No provider submission, refund execution or entitlement change. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["get_refundResponse"];
+                    "application/json": components["schemas"]["ConsoleRefundDetailResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -9226,17 +9443,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReviewDecision"];
+                "application/json": components["schemas"]["ConsoleRefundDecision"];
             };
         };
         responses: {
-            /** @description Successful response. */
+            /** @description Bound refund proposal/review only. No provider submission, refund execution or entitlement change. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["review_refundResponse"];
+                    "application/json": components["schemas"]["ConsoleRefundMutationResponse"];
                 };
             };
             401: components["responses"]["Error401"];
