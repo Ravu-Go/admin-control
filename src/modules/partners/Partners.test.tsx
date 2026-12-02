@@ -1,0 +1,124 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import '../../app/i18n';
+import { createPartner, editPartner, loadPartner, type Partner } from '../../api/partners';
+import { PartnerForm, partnerCommand } from './PartnerForm';
+import { PartnerRecordScreen } from './PartnerRecord';
+
+const permissions = vi.hoisted(() => ({ list: ['marketplace.read', 'marketplace.manage'] as string[] }));
+vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: { permissions: permissions.list } }) }));
+vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn() }));
+
+function partner(overrides: Partial<Partner> = {}): Partner {
+  return {
+    id: '7', version: 3, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: '1', updated_by: '1',
+    name: 'Example Café', category: 'Restaurants', contact_masked: '+255 *** *** 678', address: 'Samora Avenue', contact_verified: false, address_verified: false,
+    consent_evidence_id: 'consent-1', copy: { en: 'Ten percent off.', sw: 'Punguzo la asilimia kumi.' }, status: 'draft',
+    reviews: [{ language: 'en', status: 'not_reviewed', copy_hash: 'a'.repeat(64), reviewer_id: null, reviewed_at: null },
+      { language: 'sw', status: 'not_reviewed', copy_hash: 'b'.repeat(64), reviewer_id: null, reviewed_at: null }],
+    policy_approval: { status: 'not_approved', request_hash: null, requested_by: null, approved_by: null, approved_at: null },
+    tin: '123456789', business_licence_number: 'BL-1', business_licence_expires_on: '2027-06-30', business_licence_document: null,
+    locations: [{ id: '11', label: 'Samora branch', address: 'Samora Avenue', area_code: null, phone_masked: '+255 *** *** 111', latitude: null, longitude: null, is_primary: true,
+      uses_business_tin: true, tin: null, uses_business_licence: false, business_licence_number: 'BL-2', business_licence_expires_on: '2027-01-31' }],
+    publish_blockers: ['Upload the business licence document before approval.', 'Verify the partner contact.'],
+    ...overrides,
+  };
+}
+
+function wrap(node: React.ReactNode, path = '/') {
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}>{node}</MemoryRouter></QueryClientProvider>);
+}
+
+beforeEach(() => { vi.clearAllMocks(); permissions.list = ['marketplace.read', 'marketplace.manage']; });
+
+// Typing a whole form with user-event takes several seconds; allow for slower CI runners.
+describe('Partner form', { timeout: 20_000 }, () => {
+  it('requires a branch’s own licence only when its switch is off, and sends shared values as null', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createPartner).mockResolvedValue(partner());
+    const saved = vi.fn();
+    wrap(<PartnerForm onSaved={saved} onCancel={vi.fn()}/>);
+    await user.type(screen.getByLabelText('Business name'), 'Example Café');
+    await user.type(screen.getByLabelText('Category'), 'Restaurants');
+    await user.type(screen.getByLabelText('Contact phone'), '+255712345678');
+    await user.type(screen.getByLabelText('Registered address'), 'Samora Avenue');
+    await user.type(screen.getByLabelText('TIN'), '123-456-789');
+    await user.type(screen.getByLabelText('Business licence number'), 'BL-1');
+    await user.type(screen.getByLabelText('Licence expiry date'), '2027-06-30');
+    const location = screen.getByRole('listitem', { name: 'Location 1' });
+    await user.type(within(location).getByLabelText('Address'), 'Samora Avenue');
+    expect(within(location).queryByLabelText('This location’s licence number')).not.toBeInTheDocument();
+    await user.click(within(location).getByRole('switch', { name: 'Same licence as business' }));
+    await user.type(screen.getByLabelText('English copy'), 'Ten percent off.');
+    await user.type(screen.getByLabelText('Swahili copy'), 'Punguzo la asilimia kumi.');
+    await user.type(screen.getByLabelText('Reason · audited'), 'Fictional partner onboarding.');
+    await user.click(screen.getByRole('checkbox', { name: 'I checked these details against the evidence.' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await within(location).findAllByText('Required.')).toHaveLength(2);
+    expect(createPartner).not.toHaveBeenCalled();
+
+    // An error message sits inside its label, so match the label text as a prefix.
+    await user.type(within(location).getByLabelText(/^This location’s licence number/), 'BL-2');
+    await user.type(within(location).getByLabelText(/^Licence expiry date/), '2027-01-31');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await vi.waitFor(() => expect(saved).toHaveBeenCalled());
+    const [command, key] = vi.mocked(createPartner).mock.calls[0]!;
+    expect(key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(command).toMatchObject({ tin: '123456789', contact: '+255712345678', confirmed: true, reason: 'Fictional partner onboarding.' });
+    expect(command.locations).toEqual([expect.objectContaining({ is_primary: true, uses_business_tin: true, tin: null, uses_business_licence: false,
+      business_licence_number: 'BL-2', business_licence_expires_on: '2027-01-31', phone: null })]);
+  });
+
+  it('keeps masked contact and branch phones when an edit leaves them blank', async () => {
+    const user = userEvent.setup();
+    vi.mocked(editPartner).mockResolvedValue(partner({ version: 4 }));
+    wrap(<PartnerForm partner={partner()} onSaved={vi.fn()} onCancel={vi.fn()}/>);
+    await user.type(screen.getByLabelText('Reason · audited'), 'Fictional partner correction.');
+    await user.click(screen.getByRole('checkbox', { name: 'I checked these details against the evidence.' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await vi.waitFor(() => expect(editPartner).toHaveBeenCalled());
+    const [id, command] = vi.mocked(editPartner).mock.calls[0]!;
+    expect(id).toBe('7');
+    expect(command).not.toHaveProperty('contact');
+    expect(command.version).toBe(3);
+    expect(command.locations[0]).toEqual(expect.objectContaining({ id: '11', business_licence_number: 'BL-2' }));
+    expect(command.locations[0]).not.toHaveProperty('phone');
+  });
+
+  it('builds a command that drops a branch’s own values once its switch is back on', () => {
+    const command = partnerCommand({ name: 'N', category: 'C', contact: '', address: 'A', consent_evidence_id: '', copy_en: 'e', copy_sw: 's', tin: '111 222 333',
+      business_licence_number: 'BL', business_licence_expires_on: '2027-01-01', primary: 0, reason: 'x'.repeat(10), confirmed: true,
+      locations: [{ label: 'L', address: 'A', area_code: '', phone: '', uses_business_tin: true, tin: '999999999', uses_business_licence: true, business_licence_number: 'OLD', business_licence_expires_on: '2026-01-01' }] }, false);
+    expect(command.tin).toBe('111222333');
+    expect(command.consent_evidence_id).toBeNull();
+    expect(command.locations[0]).toMatchObject({ tin: null, business_licence_number: null, business_licence_expires_on: null, area_code: null });
+  });
+});
+
+describe('Partner record', () => {
+  function mountRecord() {
+    wrap(<Routes><Route path="/partners/:partnerId" element={<PartnerRecordScreen/>}/></Routes>, '/partners/7');
+  }
+  it('lists what blocks publication and only offers the steps the staff member may take', async () => {
+    vi.mocked(loadPartner).mockResolvedValue(partner());
+    mountRecord();
+    expect(await screen.findByText('Upload the business licence document before approval.')).toBeInTheDocument();
+    expect(screen.getByText('Not uploaded')).toBeInTheDocument();
+    expect(screen.getByText(/BL-2 · expires/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit for approval…' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Publish listing…' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Review English copy…' })).not.toBeInTheDocument();
+  });
+  it('lets an approver review copy and decisions but not edit', async () => {
+    permissions.list = ['marketplace.read', 'marketplace.approve'];
+    vi.mocked(loadPartner).mockResolvedValue(partner({ status: 'approved', policy_approval: { status: 'approved', request_hash: 'c'.repeat(64), requested_by: '1', approved_by: '2', approved_at: '2026-12-01T09:00:00Z' } }));
+    mountRecord();
+    expect(await screen.findByRole('button', { name: 'Publish listing…' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review Swahili copy…' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit partner…' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit for approval…' })).not.toBeInTheDocument();
+  });
+});

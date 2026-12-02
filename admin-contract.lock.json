@@ -1,8 +1,8 @@
 {
   "source_repository": "Ravu-Go/Ravu-API",
-  "source_commit": "f37057609d26bc8a257157591d14347cb49f717d",
+  "source_commit": "ec36f8ba6aa1bdafd854f75dbea07018f125ffd8",
   "source_path": "openapi/admin.yaml",
-  "contract_version": "0.1.15",
-  "source_sha256": "a956cbe429c3f99987c74df66b1cdb37594572d251e2f92324a84a72385f4ed7",
-  "generated_sha256": "78adf60d1c6df1a34fc12ac795b205b62fc1f8a86eb1d8215c3720c5366173bc"
+  "contract_version": "0.1.16",
+  "source_sha256": "8d86a0740d2f815ec445a7d7ad0fb097431d5c477590cab8ef65be3484ad4c37",
+  "generated_sha256": "b1e1ffbcc8a73eecf64f724d70dec1a94007c7c66f6656b94b7c8347ad03995e"
 }
