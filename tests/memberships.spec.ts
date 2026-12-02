@@ -93,3 +93,47 @@ test('with no published plans the catalogue explains why and offers Add plan', a
   await expect(page.getByRole('main').getByRole('link', { name: 'Add plan', exact: true })).toHaveCount(2);
   const tabs = await page.getByRole('tablist').evaluate(element => element.scrollHeight <= element.clientHeight); expect(tabs).toBe(true);
 });
+
+test('a plan covers chosen vehicle categories, and the catalogue filters by vehicle', async ({ page }) => {
+  test.slow();
+  const state = await mockMembershipsApi(page);
+  state.plans[0]!.vehicle_types = ['motorcycle'];
+  state.plans[1]!.vehicle_types = ['tuktuk', 'car'];
+  await page.goto('/memberships');
+  const basic = page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'BASIC', exact: true }) });
+  await expect(basic.getByRole('list', { name: 'Vehicles covered' }).getByRole('listitem')).toHaveText(['Bodaboda']);
+  await expect(page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'ELITE', exact: true }) })).toContainText('All vehicles');
+  await page.getByRole('group', { name: 'Vehicle category' }).getByRole('button', { name: 'Bajaji' }).click();
+  await expect(page).toHaveURL(/vehicle=tuktuk/);
+  await expect(page.locator('.membership-plan')).toHaveCount(2); // PRO covers bajaji; ELITE is open to all
+  await expect(page.getByText('2 of 3 plans offered to Bajaji drivers')).toBeVisible();
+  if (process.env.VEHICLE_SHOTS) await page.screenshot({ path: '/tmp/plans-vehicles.png', fullPage: true });
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
+
+  await page.goto('/memberships/drafts?new=1');
+  await page.getByLabel('Plan code', { exact: true }).fill('BODA');
+  await page.getByLabel('Plan name', { exact: true }).fill('Bodaboda basic');
+  await page.getByLabel('Annual price (TZS)', { exact: true }).fill('150000');
+  for (const name of ['Bajaji', 'Car']) await page.getByRole('checkbox', { name: new RegExp(`^${name}`) }).uncheck();
+  await page.getByRole('checkbox', { name: /^Bodaboda/ }).uncheck();
+  await page.getByRole('button', { name: 'Review draft', exact: true }).click();
+  await expect(page.getByText('Choose at least one vehicle this plan covers.')).toBeVisible();
+  await expect(page.getByText(/Check the plan code and name/)).toHaveCount(0);
+  if (process.env.VEHICLE_SHOTS) await page.locator('.membership-editor').screenshot({ path: '/tmp/editor-vehicles.png' });
+  await page.getByRole('checkbox', { name: /^Bodaboda/ }).check();
+  await expect(page.getByText('Choose at least one vehicle this plan covers.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Review draft', exact: true }).click();
+  await page.getByLabel('Reason — required', { exact: true }).fill('Fictional bodaboda-only plan for review');
+  await page.getByRole('dialog').getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect.poll(() => state.commands.length).toBe(1);
+  expect(state.commands[0]?.body).toMatchObject({ code: 'BODA', vehicle_types: ['motorcycle'] });
+  await expect(page.locator('.membership-proposal').getByRole('list', { name: 'Vehicles covered' })).toHaveText('Bodaboda');
+});
+
+test('editing a plan open to every vehicle starts with all three ticked', async ({ page }) => {
+  await mockMembershipsApi(page);
+  await page.goto('/memberships/drafts?plan=PRO');
+  for (const name of ['Bodaboda', 'Bajaji', 'Car']) await expect(page.getByRole('checkbox', { name: new RegExp(`^${name}`) })).toBeChecked();
+  await expect(page.getByText(/This plan is open to every vehicle today/)).toBeVisible();
+});
