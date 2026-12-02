@@ -221,3 +221,22 @@ input,textarea { border: 2px solid var(--color-line); border-radius: var(--radiu
 .confirm-dialog textarea.resize-none { resize: none; field-sizing: content; min-height: 100px; }
 .login-notice { border-left: 3px solid var(--color-navy); padding-left: 12px; margin-top: 12px; font-size: 14px; line-height: 22px; }
 .idle-dialog p { margin: 0; line-height: 24px; font-variant-numeric: tabular-nums; }
+
+/* Top-bar search: pages, record IDs, partner/shop/offer names and payment references. */
+.global-search > .icon { position: absolute; left: 14px; top: 13px; color: var(--color-mutedAccessible); pointer-events: none; }
+.global-search input { padding-left: 40px; }
+.global-search input:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 1px; }
+.global-search-clear { position: absolute; right: 6px; top: 4px; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: var(--radius-button); background: transparent; color: var(--color-mutedAccessible); cursor: pointer; }
+.global-search-clear:hover { background: var(--color-white); color: var(--color-ink); }
+.global-search-clear:focus-visible { outline: 3px solid var(--color-blue); outline-offset: -3px; }
+.global-search .search-results { top: 52px; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--radius-card); max-height: min(480px, calc(100vh - 96px)); overflow-y: auto; overscroll-behavior: contain;
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--color-navy) 16%, transparent), 0 2px 6px color-mix(in srgb, var(--color-navy) 8%, transparent); }
+.global-search .search-results[hidden] { display: none; }
+.global-search .search-results ul { list-style: none; margin: 0; padding: 0; }
+.search-group { display: block; padding: 10px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--color-mutedAccessible); }
+.search-hit { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius-badge); cursor: pointer; }
+.search-hit[aria-selected=true] { background: var(--color-light); }
+.search-hit-label { font-size: 14px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+.search-hit small { font-size: 12px; color: var(--color-mutedAccessible); text-transform: none; }
+.search-status { margin: 0; padding: 10px 10px 4px; font-size: 13px; color: var(--color-mutedAccessible); }
+.search-hint { margin: 6px 0 0; padding: 8px 10px 2px; border-top: 1px solid var(--color-line); font-size: 12px; color: var(--color-mutedAccessible); }

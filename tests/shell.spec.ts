@@ -7,7 +7,7 @@ test('shell navigation, language, keyboard and confirmation', async ({ page }) =
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back');
   await page.keyboard.press('/');
-  await expect(page.getByRole('textbox', { name: 'Search accounts, trips, payments and cases' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Search accounts, trips, payments and cases' })).toBeFocused();
   await page.getByRole('button', { name: 'Switch to Swahili' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'sw');
   await page.getByRole('button', { name: 'Badili kwenda Kiingereza' }).click();
