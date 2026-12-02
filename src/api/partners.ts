@@ -31,7 +31,8 @@ const partner: z.ZodType<Partner> = z.object({
     reviewer_id: id.nullable(), reviewed_at: timestamp.nullable() })),
   policy_approval: z.object({ status: z.enum(['not_approved', 'pending', 'approved', 'rejected']), request_hash: z.string().nullable(),
     requested_by: id.nullable(), approved_by: id.nullable(), approved_at: timestamp.nullable() }),
-  tin: z.string(), business_licence_number: z.string(), business_licence_expires_on: date, business_licence_document: document,
+  // Null only on legacy partners created before registration became mandatory; publish_blockers then names what to add.
+  tin: z.string().nullable(), business_licence_number: z.string().nullable(), business_licence_expires_on: date.nullable(), business_licence_document: document,
   locations: z.array(location), publish_blockers: z.array(z.string()),
 });
 const shop: z.ZodType<ConsoleShop> = z.object({
