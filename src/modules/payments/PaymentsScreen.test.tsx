@@ -16,6 +16,6 @@ it('renders unknown charge components as unconfirmed and leaves pending status u
   expect(screen.getByText('Captured amount', { exact: true }).nextElementSibling?.textContent).toBe('Unconfirmed');
   expect(screen.getByText('Carrier fee', { exact: true }).nextElementSibling?.textContent).toBe('Unconfirmed');
   expect(screen.getByText('Awaiting provider', { exact: true })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Review stored evidence', exact: true })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Review stored evidence$/ })).toBeNull();
   client.clear();
 });
