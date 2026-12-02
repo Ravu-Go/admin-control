@@ -59,3 +59,8 @@ test('independent approval requires confirmation then password; publication rema
   const state = await mockMembershipsApi(page, { reviewer: true }); state.proposal.status = 'pending'; state.proposals.push(state.proposal); await page.goto('/memberships/drafts'); await page.getByRole('button', { name: 'Approve proposal', exact: true }).click(); await page.getByLabel('Reason — required', { exact: true }).fill('Independent fictional financial proposal review'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click(); expect(state.commands).toHaveLength(0);
   await page.getByLabel('Current password', { exact: true }).fill('fictional-password'); await page.getByRole('button', { name: 'Verify and continue', exact: true }).click(); await expect(page.getByRole('button', { name: 'Publish approved terms', exact: true })).toBeVisible(); expect(state.stepCalls).toBe(1); expect(state.proposal.status).toBe('approved'); expect(state.commands[0]?.body).toMatchObject({ decision: 'approve', request_hash: 'a'.repeat(64) }); expect(state.commands[0]?.body).not.toHaveProperty('idempotencyKey');
 });
+
+test('retired plans remain distinguishable from the active annual catalogue', async ({ page }) => {
+  const state = await mockMembershipsApi(page); state.plans[0]!.active = false; await page.goto('/memberships');
+  await expect(page.getByRole('heading', { name: 'BASIC', exact: true })).toBeVisible(); await expect(page.getByText('Retired', { exact: true })).toBeVisible();
+});
