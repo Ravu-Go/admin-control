@@ -1,3 +1,4 @@
+import { testOrigin } from './support/test-origin';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mockStaffManagement } from './support/staff-management-api';
@@ -95,7 +96,7 @@ test('owner Users page and form remain accessible in both languages and on mobil
 test('member setup directs the recipient to the Ravu app without a staff sign-in', async ({ page }) => {
   await mockStaffManagement(page);
   await page.route('**/auth/invitations/accept', async route => {
-    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token' };
+    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     return route.fulfill({ status: 201, headers, body: JSON.stringify({ data: { state: 'sign_in_required', account_kind: 'driver' } }) });
   });

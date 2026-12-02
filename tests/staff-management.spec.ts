@@ -1,3 +1,4 @@
+import { testOrigin } from './support/test-origin';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mockStaffManagement } from './support/staff-management-api';
@@ -72,7 +73,7 @@ test('an invitation token leaves the address bar and acceptance still requires s
   await mockStaffManagement(page);
   let accepted = 0;
   await page.route('**/auth/invitations/accept', async route => {
-    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token' };
+    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     expect(route.request().postDataJSON()).toMatchObject({ token: 'a'.repeat(64), password: 'Fictional-Password1234!' });
     accepted++;

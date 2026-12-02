@@ -1,3 +1,4 @@
+import { testOrigin } from './test-origin';
 import type { Page } from '@playwright/test';
 import { mockStaffApi } from './staff-api';
 export async function mockStaffManagement(page: Page, options: { forbidden?: boolean; ownRequest?: boolean; superAdmin?: boolean; invitations?: boolean; members?: boolean; closureRequest?: boolean } = {}) {
@@ -14,7 +15,7 @@ export async function mockStaffManagement(page: Page, options: { forbidden?: boo
   state.invitations = [{ ...metadata, id: '5', email_masked: 'e***@example.test', role_id: '2', status: 'expired', expires_at: '2026-11-25T10:00:00Z' }];
   await page.route('https://staging-api.ravultd.com/api/v1/admin/console/**', async route => {
     const path = new URL(route.request().url()).pathname.split('/console/')[1] ?? '';
-    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key' };
+    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key' };
     const send = (data: unknown, status = 200) => route.fulfill({ status, headers, body: JSON.stringify({ data, meta: { server_time: now, request_id: 'fictional-management-request', pagination: { page: 1, per_page: 25, total: Array.isArray(data) ? data.length : 1, last_page: 1 } } }) });
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (path === 'auth/step-up' && 'code' in route.request().postDataJSON()) return send(null, 422);

@@ -1,3 +1,4 @@
+import { testOrigin } from './test-origin';
 import type { Page } from '@playwright/test';
 import { mockStaffApi } from './staff-api';
 
@@ -11,7 +12,7 @@ export async function mockSettings(page: Page, options: { manage?: boolean } = {
       support_email: null as string | null, support_phone: null as string | null, version: 0, updated_at: null as string | null },
     proof: '', writes: 0, last: null as unknown, contentType: '', headers: {} as Record<string, string>,
   };
-  const headers = { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true',
+  const headers = { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true',
     'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key' };
   await page.route('https://staging-api.ravultd.com/api/v1/**', async route => {
     const request = route.request();

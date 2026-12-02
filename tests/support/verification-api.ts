@@ -1,3 +1,4 @@
+import { testOrigin } from './test-origin';
 import { expect, type Page } from '@playwright/test';
 import { mockStaffApi } from './staff-api';
 
@@ -12,10 +13,10 @@ export async function mockVerificationApi(page: Page, readOnly=false, pdf=false,
   const capture=await page.context().newPage();await capture.setViewportSize({width:520,height:360});
   await capture.setContent('<body style="margin:0;background:#F5F7FC;font:18px Arial;color:#111D38;padding:32px;box-sizing:border-box"><strong style="font-size:24px">FICTIONAL REVIEW SAMPLE</strong><p>NOT A REAL LICENCE</p><hr><p>Amina Mashauri · SAMPLE 123456</p><p>Class A</p><p>Issued 18 June 2024</p><strong>Expires 18 June 2029</strong></body>');
   const png=await capture.screenshot();await capture.close();
-  await page.route('**/api/v1/admin/console/auth/step-up',route=>route.fulfill({headers:{'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-credentials':'true','access-control-allow-headers':'content-type,x-xsrf-token','access-control-allow-methods':'POST,OPTIONS'},json:{data:{action:'pii.disclose',expires_at:new Date(Date.now()+300000).toISOString()}}}));
+  await page.route('**/api/v1/admin/console/auth/step-up',route=>route.fulfill({headers:{'access-control-allow-origin':testOrigin,'access-control-allow-credentials':'true','access-control-allow-headers':'content-type,x-xsrf-token','access-control-allow-methods':'POST,OPTIONS'},json:{data:{action:'pii.disclose',expires_at:new Date(Date.now()+300000).toISOString()}}}));
   await page.route('**/api/v1/admin/console/verification/**',async route=>{
     const path=new URL(route.request().url()).pathname;
-    const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-credentials':'true','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','access-control-allow-headers':'content-type,x-xsrf-token,idempotency-key'};
+    const headers={'access-control-allow-origin':testOrigin,'access-control-allow-credentials':'true','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','access-control-allow-headers':'content-type,x-xsrf-token,idempotency-key'};
     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
     const json=(data:unknown)=>route.fulfill({status:state.status,headers:{...headers,'content-type':'application/json'},body:JSON.stringify(state.status===200?{data,meta:{server_time:new Date().toISOString(),pagination:{page:1,per_page:25,total:1,last_page:1}}}:{error:'version_conflict'})});
     if(path.endsWith('/cases'))return json([{...record,documents:[{id:'201',kind:'licence',status:'under_review'}]}]);
