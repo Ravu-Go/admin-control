@@ -11,10 +11,11 @@ import { PageHeader } from '../../design/PageHeader';
 import { LoadingState } from '../../design/States';
 import { Tabs, TabPanel, useQueryChoice } from '../../design/Tabs';
 import { Pager } from '../administration/ListToolbar';
+import { OfferDirectory, Onboarding, RedemptionList } from './OffersPanels';
 import { failureMessage, partnerStatusLabel, statusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
 import './Partners.css';
 
-const views = ['partners', 'pending', 'deleted', 'shops'] as const;
+const views = ['partners', 'offers', 'redemptions', 'onboarding', 'deleted', 'shops'] as const;
 type LifecycleAction = 'suspend' | 'reinstate' | 'archive';
 
 export function Failure({ error, retry }: { error: unknown; retry: () => void }) {
@@ -38,12 +39,13 @@ export function PartnersScreen() {
     <PageHeader title={text('Partners & offers', 'Washirika na ofa')} subtitle={text('Marketplace partners and merchant shops · TIN and business licence are required for every business', 'Washirika wa soko na maduka · TIN na leseni ya biashara zinahitajika kwa kila biashara')}
       action={canManage ? <Button onClick={() => navigate('/partners/new')}>{text('Add partner…', 'Ongeza mshirika…')}</Button> : undefined}
       tabs={<Tabs label={text('Partner views', 'Mionekano ya washirika')} idPrefix="partners" value={view} onChange={value => setView(value as typeof view)}
-        items={views.map(id => ({ id, label: ({ partners: text('Partners', 'Washirika'), pending: text('Awaiting review', 'Zinasubiri ukaguzi'), deleted: text('Deleted', 'Zilizofutwa'), shops: text('Merchant shops', 'Maduka ya wafanyabiashara') })[id] }))}/>}/>
-    <TabPanel id={view} idPrefix="partners">{view === 'shops' ? <ShopDirectory/> : <PartnerDirectory key={view} view={view}/>}</TabPanel>
+        items={views.map(id => ({ id, label: ({ partners: text('Partners', 'Washirika'), offers: text('Offers', 'Ofa'), redemptions: text('Redemptions', 'Matumizi'), onboarding: text('Onboarding', 'Uandikishaji'), deleted: text('Deleted', 'Zilizofutwa'), shops: text('Merchant shops', 'Maduka ya wafanyabiashara') })[id] }))}/>}/>
+    <TabPanel id={view} idPrefix="partners">{view === 'shops' ? <ShopDirectory/> : view === 'offers' ? <OfferDirectory/> : view === 'redemptions' ? <RedemptionList/>
+      : view === 'onboarding' ? <Onboarding/> : <PartnerDirectory key={view} view={view}/>}</TabPanel>
   </div>;
 }
 
-function PartnerDirectory({ view }: { view: 'partners' | 'pending' | 'deleted' }) {
+function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
   const { text } = useCopy();
   const { session } = useStaffSession();
   const client = useQueryClient();
@@ -53,7 +55,7 @@ function PartnerDirectory({ view }: { view: 'partners' | 'pending' | 'deleted' }
   const permissions = session?.permissions ?? [];
   const canManage = permissions.includes('marketplace.manage');
   const canApprove = permissions.includes('marketplace.approve');
-  const status = ({ partners: undefined, pending: 'pending', deleted: 'archived' } as const)[view];
+  const status = ({ partners: undefined, deleted: 'archived' } as const)[view];
   const result = useQuery({ queryKey: ['partners', view, page], queryFn: ({ signal }) => loadPartners({ page, ...(status ? { status } : {}) }, signal), retry: false });
   useExpiry(result.error);
   const actionLabel = (kind: LifecycleAction, partner: Partner) => kind === 'archive' ? text('Delete…', 'Futa…')
@@ -85,7 +87,7 @@ function PartnerDirectory({ view }: { view: 'partners' | 'pending' | 'deleted' }
     reinstate: partner.status === 'archived' ? text('Reinstate partner · returns as a draft', 'Rejesha mshirika · atarudi kama rasimu')
       : text('Enable partner · returns to its earlier status if nothing changed', 'Washa mshirika · atarudi hali yake ya awali ikiwa hakuna kilichobadilika'),
   })[kind]} · ${partner.name}`;
-  return <Panel title={({ partners: text('Partner directory', 'Orodha ya washirika'), pending: text('Awaiting independent review', 'Zinasubiri ukaguzi huru'), deleted: text('Deleted partners', 'Washirika waliofutwa') })[view]}
+  return <Panel title={({ partners: text('Partner directory', 'Orodha ya washirika'), deleted: text('Deleted partners', 'Washirika waliofutwa') })[view]}
     info={view === 'deleted' ? <p>{text('Deleted partners are archived: hidden from members and the directory, with their history kept. Reinstate brings one back as a draft that must be approved again.', 'Washirika waliofutwa huhifadhiwa: hufichwa kwa wanachama na kwenye orodha, historia yao ikibaki. Kurejesha humrudisha kama rasimu inayohitaji kuidhinishwa tena.')}</p>
       : <><p>{text('Partner identity, consent, contacts, TIN, licence and copy are verified before publication.', 'Utambulisho, ridhaa, mawasiliano, TIN, leseni na maandishi huthibitishwa kabla ya kuchapisha.')}</p>
         <p>{text('Disable hides a partner from members; Enable restores it. Delete archives it and keeps its history.', 'Kuzima humficha mshirika kwa wanachama; kuwasha humrejesha. Kufuta humhifadhi na kubakiza historia yake.')}</p></>}>

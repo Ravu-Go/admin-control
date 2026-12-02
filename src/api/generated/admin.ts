@@ -3114,6 +3114,68 @@ export interface components {
             /** Format: int64 */
             last_page: number;
         };
+        /** @description Read-only console view of a partner offer. Audience is who can use it: clients (riders), drivers or all. Only confirmed redemptions count toward confirmed savings. */
+        ConsoleOffer: {
+            id: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            created_by: string | null;
+            updated_by: string | null;
+            partner_id: string;
+            partner_name: string;
+            title: {
+                en: string;
+                sw: string;
+            };
+            /** @enum {string} */
+            audience: "all" | "clients" | "drivers";
+            /** @enum {string} */
+            status: "draft" | "published" | "suspended" | "expired";
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            redemption_limit: number | null;
+            redemptions: {
+                confirmed: number;
+                pending: number;
+            };
+            confirmed_savings: components["schemas"]["Money"];
+        };
+        /** @description Read-only console view of an offer redemption. The member appears only by type and account ID; receipts stay private. */
+        ConsoleRedemption: {
+            id: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            created_by: string | null;
+            updated_by: string | null;
+            offer_id: string;
+            offer_title: {
+                en: string;
+                sw: string;
+            };
+            partner_id: string;
+            partner_name: string;
+            member: {
+                account_id: string;
+                /** @enum {string} */
+                kind: "client" | "driver" | "other";
+                label: string;
+            };
+            /** @enum {string} */
+            status: "pending" | "confirmed" | "rejected" | "disputed";
+            claimed_savings: components["schemas"]["Money"];
+            confirmed_savings: components["schemas"]["Money"] | null;
+            has_evidence: boolean;
+        };
         Meta: {
             /** Format: date-time */
             server_time: string;
@@ -5690,7 +5752,7 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         list_offersResponse: {
-            data: components["schemas"]["Offer"][];
+            data: components["schemas"]["ConsoleOffer"][];
             meta: components["schemas"]["Meta"];
         };
         get_offerResponse: {
@@ -5722,7 +5784,7 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         list_redemptionsResponse: {
-            data: components["schemas"]["Redemption"][];
+            data: components["schemas"]["ConsoleRedemption"][];
             meta: components["schemas"]["Meta"];
         };
         review_redemptionResponse: {
@@ -9335,8 +9397,8 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                /** @description Archived (deleted) partners are listed only when status=archived. */
-                status?: "draft" | "pending" | "approved" | "published" | "suspended" | "archived";
+                /** @description Archived (deleted) partners are listed only when status=archived. onboarding lists partners not yet live (draft, pending, approved), oldest first. */
+                status?: "draft" | "pending" | "approved" | "published" | "suspended" | "archived" | "onboarding";
             };
             header?: never;
             path?: never;
@@ -10055,12 +10117,13 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
+                /** @description Matches partner name or offer title. */
                 q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
+                /** @description published excludes offers past their end date; those are expired. */
+                status?: "draft" | "published" | "suspended" | "expired";
+                /** @description clients: offers clients (riders) can use, including those for everyone; drivers likewise; all: offers for everyone only. */
                 audience?: "all" | "clients" | "drivers";
+                partner_id?: string;
             };
             header?: never;
             path?: never;
@@ -10348,12 +10411,13 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
+                /** @description Matches partner name or offer title. */
                 q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
+                status?: "pending" | "confirmed" | "rejected" | "disputed";
+                /** @description Who redeemed: clients (riders) or drivers; all applies no filter. */
                 audience?: "all" | "clients" | "drivers";
+                partner_id?: string;
+                offer_id?: string;
             };
             header?: never;
             path?: never;

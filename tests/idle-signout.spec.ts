@@ -37,7 +37,10 @@ test('working in the console keeps the session and renews it on the server', asy
   const initial = api.bootstrapCalls;
   for (let minute = 0; minute < 15; minute += 3) {
     await page.clock.runFor(3 * 60_000);
+    // Let real input finish its server keepalive before advancing virtual time again.
+    const renewed = page.waitForResponse(response => response.url().endsWith('/bootstrap') && response.status() === 200);
     await page.mouse.move(100 + minute, 300);
+    await renewed;
     await expect(page.locator('.sidebar')).toBeVisible();
   }
   await expect(page.locator('.sidebar')).toBeVisible();

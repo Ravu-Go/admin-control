@@ -1,0 +1,166 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
+import { loadOffers, loadPartners, loadRedemptions, loadShops, type Audience, type ConsoleOffer, type ConsoleRedemption, type ConsoleShop, type Partner } from '../../api/partners';
+import { Panel, StatusBadge } from '../../design/components';
+import { DataTable } from '../../design/DataTable';
+import { LoadingState } from '../../design/States';
+import { ListToolbar, Pager } from '../administration/ListToolbar';
+import { blockerLabel, eatDate, statusLabel, useCopy, useExpiry, type Text } from './partner-copy';
+import { Failure } from './PartnersScreen';
+
+const pagerLabels = (text: Text) => ({ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') });
+const money = (minor: number) => `TZS ${Math.round(minor / 100).toLocaleString('en-GB')}`;
+const partnerLink = (id: string, name: string) => <Link to={`/partners/${encodeURIComponent(id)}`}>{name}</Link>;
+
+/** Waits until typing pauses before the search reaches the server. */
+function useSettled(value: string, delay = 300) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => { const timer = window.setTimeout(() => setSettled(value.trim()), delay); return () => window.clearTimeout(timer); }, [value, delay]);
+  return settled;
+}
+
+function audienceLabel(audience: Audience, text: Text) {
+  return { all: text('Clients and drivers', 'Wateja na madereva'), clients: text('Clients', 'Wateja'), drivers: text('Drivers', 'Madereva') }[audience];
+}
+
+/** Search plus the Clients / Drivers filter shared by the offer and redemption lists. */
+function useListControls(text: Text, placeholder: string) {
+  const [query, setQuery] = useState('');
+  const [audience, setAudience] = useState<Audience>('all');
+  const q = useSettled(query);
+  // A new search or audience starts again from page 1.
+  const key = `${q}|${audience}`;
+  const [paging, setPaging] = useState({ key, page: 1 });
+  const page = paging.key === key ? paging.page : 1;
+  const setPage = (next: number) => setPaging({ key, page: next });
+  const toolbar = (count: string) => <ListToolbar count={count}
+    search={{ label: text('Search', 'Tafuta'), value: query, onChange: setQuery, placeholder, clearLabel: text('Clear search', 'Futa utafutaji') }}
+    filter={{ label: text('Audience', 'Walengwa'), value: audience, onChange: id => setAudience(id as Audience),
+      options: [{ id: 'all', label: text('All', 'Wote') }, { id: 'clients', label: text('Clients', 'Wateja') }, { id: 'drivers', label: text('Drivers', 'Madereva') }] }}/>;
+  return { page, setPage, q, audience, toolbar };
+}
+
+export function OfferDirectory() {
+  const { text, sw } = useCopy();
+  const controls = useListControls(text, text('Offer or partner', 'Ofa au mshirika'));
+  const result = useQuery({ queryKey: ['offers', controls.page, controls.q, controls.audience], placeholderData: keepPreviousData, retry: false,
+    queryFn: ({ signal }) => loadOffers({ page: controls.page, q: controls.q, audience: controls.audience }, signal) });
+  useExpiry(result.error);
+  const tone = (status: ConsoleOffer['status']) => status === 'published' ? 'success' : status === 'suspended' ? 'danger' : 'neutral';
+  const columns: ColumnDef<ConsoleOffer>[] = [
+    { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row }) => <strong>{sw ? row.original.title.sw : row.original.title.en}</strong> },
+    { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => partnerLink(row.original.partner_id, row.original.partner_name) },
+    { id: 'audience', header: text('Audience', 'Walengwa'), cell: ({ row }) => audienceLabel(row.original.audience, text) },
+    { id: 'runs', header: text('Runs', 'Muda'), cell: ({ row }) => `${eatDate(row.original.starts_at)} – ${eatDate(row.original.ends_at)}` },
+    { id: 'redemptions', header: text('Redemptions', 'Matumizi'), cell: ({ row }) => {
+      const { confirmed, pending } = row.original.redemptions;
+      const limit = row.original.redemption_limit;
+      return <span>{confirmed}{limit ? ` / ${limit}` : ''} {text('confirmed', 'yamethibitishwa')}{pending > 0 && <small className="muted"> · {pending} {text('awaiting', 'yanasubiri')}</small>}</span>;
+    } },
+    { id: 'savings', header: text('Confirmed savings', 'Akiba iliyothibitishwa'), cell: ({ row }) => money(row.original.confirmed_savings.amount_minor) },
+    { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => <StatusBadge status={tone(row.original.status)}
+      label={row.original.status === 'expired' ? text('Expired', 'Imeisha muda') : statusLabel(row.original.status, text)}/> },
+  ];
+  if (result.isPending) return <LoadingState previousTimestamp={null}/>;
+  if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
+  const { total, last_page } = result.data.meta.pagination;
+  return <Panel title={text('Offers by partner', 'Ofa za washirika')}
+    info={<><p>{text('Audience is who can use an offer: clients (riders), drivers, or both. Filtering by clients or drivers also lists offers open to both.', 'Walengwa ni wanaoweza kutumia ofa: wateja (abiria), madereva, au wote. Kuchuja kwa wateja au madereva huonyesha pia ofa za wote.')}</p>
+      <p>{text('Only confirmed redemptions count toward savings. Offers past their end date show as Expired.', 'Matumizi yaliyothibitishwa pekee ndiyo huhesabiwa kwenye akiba. Ofa zilizopita tarehe ya mwisho huonyeshwa kuwa Imeisha muda.')}</p></>}>
+    {controls.toolbar(`${total} ${text('offers', 'ofa')}`)}
+    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
+    <Pager page={controls.page} last={last_page} onPage={controls.setPage} labels={pagerLabels(text)}/>
+  </Panel>;
+}
+
+export function RedemptionList() {
+  const { text, sw } = useCopy();
+  const controls = useListControls(text, text('Offer or partner', 'Ofa au mshirika'));
+  const result = useQuery({ queryKey: ['redemptions', controls.page, controls.q, controls.audience], placeholderData: keepPreviousData, retry: false,
+    queryFn: ({ signal }) => loadRedemptions({ page: controls.page, q: controls.q, audience: controls.audience }, signal) });
+  useExpiry(result.error);
+  const status = (value: ConsoleRedemption['status']) => ({
+    pending: { tone: 'pending', label: text('Awaiting confirmation', 'Inasubiri uthibitisho') },
+    confirmed: { tone: 'success', label: text('Confirmed', 'Imethibitishwa') },
+    rejected: { tone: 'danger', label: text('Rejected', 'Imekataliwa') },
+    disputed: { tone: 'danger', label: text('Disputed', 'Inabishaniwa') },
+  } as const)[value];
+  const member = (value: ConsoleRedemption['member']) => {
+    const kind = { client: text('Client', 'Mteja'), driver: text('Driver', 'Dereva'), other: text('Member', 'Mwanachama') }[value.kind];
+    return value.label.startsWith('Deleted user') ? text(value.label, `Mtumiaji aliyefutwa ${value.account_id}`) : `${kind} ${value.account_id}`;
+  };
+  const columns: ColumnDef<ConsoleRedemption>[] = [
+    { id: 'when', header: text('Redeemed', 'Ilitumika'), cell: ({ row }) => eatDate(row.original.created_at) },
+    { id: 'member', header: text('Redeemed by', 'Imetumiwa na'), cell: ({ row }) => member(row.original.member) },
+    { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row }) => <strong>{sw ? row.original.offer_title.sw : row.original.offer_title.en}</strong> },
+    { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => partnerLink(row.original.partner_id, row.original.partner_name) },
+    { id: 'saving', header: text('Saving', 'Akiba'), cell: ({ row }) => row.original.confirmed_savings ? money(row.original.confirmed_savings.amount_minor)
+      : <span className="muted">{money(row.original.claimed_savings.amount_minor)} {text('claimed', 'imedaiwa')}</span> },
+    { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => { const value = status(row.original.status); return <StatusBadge status={value.tone} label={value.label}/>; } },
+  ];
+  if (result.isPending) return <LoadingState previousTimestamp={null}/>;
+  if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
+  const { total, last_page } = result.data.meta.pagination;
+  return <Panel title={text('Redemptions', 'Matumizi ya ofa')}
+    info={<><p>{text('Offers members redeemed at partners, newest first. Members appear only by type and account number; receipts stay private.', 'Ofa ambazo wanachama walitumia kwa washirika, mpya kwanza. Wanachama huonyeshwa kwa aina na namba ya akaunti pekee; risiti hubaki siri.')}</p>
+      <p>{text('A saving counts once the redemption is confirmed; until then it shows as claimed.', 'Akiba huhesabiwa matumizi yakithibitishwa; hadi hapo huonyeshwa kama imedaiwa.')}</p></>}>
+    {controls.toolbar(`${total} ${text('redemptions', 'matumizi')}`)}
+    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
+    <Pager page={controls.page} last={last_page} onPage={controls.setPage} labels={pagerLabels(text)}/>
+  </Panel>;
+}
+
+/** Partners and merchant shops that are not live yet, oldest first, with what each still needs. */
+export function Onboarding() {
+  const { text } = useCopy();
+  const [page, setPage] = useState(1);
+  const [shopPage, setShopPage] = useState(1);
+  const partners = useQuery({ queryKey: ['partners', 'onboarding', page], placeholderData: keepPreviousData, retry: false,
+    queryFn: ({ signal }) => loadPartners({ page, status: 'onboarding' }, signal) });
+  const shops = useQuery({ queryKey: ['shops', 'pending', shopPage], placeholderData: keepPreviousData, retry: false,
+    queryFn: ({ signal }) => loadShops({ page: shopPage, status: 'pending' }, signal) });
+  useExpiry(partners.error ?? shops.error);
+  const stage = (partner: Partner) => partner.status === 'pending' ? { tone: 'pending' as const, label: text('Awaiting approval', 'Inasubiri idhini') }
+    : partner.status === 'approved' ? { tone: 'success' as const, label: text('Approved · ready to publish', 'Imeidhinishwa · tayari kuchapishwa') }
+      : { tone: 'neutral' as const, label: text('Preparing', 'Inaandaliwa') };
+  const next = (partner: Partner) => partner.status === 'pending' ? text('Independent approval by another staff member', 'Idhini huru ya mfanyakazi mwingine')
+    : partner.status === 'approved' ? text('Publish the listing', 'Chapisha uorodheshaji')
+      : partner.publish_blockers[0] ? blockerLabel(partner.publish_blockers[0], text) : text('Submit for approval', 'Wasilisha kwa idhini');
+  const partnerColumns: ColumnDef<Partner>[] = [
+    { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <strong>{row.original.name}</strong> },
+    { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.category },
+    { id: 'added', header: text('Added', 'Iliongezwa'), cell: ({ row }) => eatDate(row.original.created_at) },
+    { id: 'stage', header: text('Stage', 'Hatua'), cell: ({ row }) => { const value = stage(row.original); return <StatusBadge status={value.tone} label={value.label}/>; } },
+    { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => <span>{next(row.original)}{row.original.status === 'draft' && row.original.publish_blockers.length > 1
+      && <small className="muted"> · {text(`${row.original.publish_blockers.length - 1} more`, `${row.original.publish_blockers.length - 1} zaidi`)}</small>}</span> },
+    { id: 'action', header: text('Action', 'Hatua'), cell: ({ row }) => <Link to={`/partners/${encodeURIComponent(row.original.id)}`}
+      aria-label={`${text('Review listing', 'Kagua uorodheshaji')} ${row.original.name}`}>{text('Review listing', 'Kagua uorodheshaji')}</Link> },
+  ];
+  const shopColumns: ColumnDef<ConsoleShop>[] = [
+    { id: 'shop', header: text('Shop', 'Duka'), cell: ({ row }) => <strong>{row.original.name}</strong> },
+    { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.business_category },
+    { id: 'added', header: text('Registered', 'Ilisajiliwa'), cell: ({ row }) => eatDate(row.original.created_at) },
+    { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => row.original.approval_blockers[0]
+      ? blockerLabel(row.original.approval_blockers[0], text) : text('Review and approve', 'Kagua na uidhinishe') },
+    { id: 'action', header: text('Action', 'Hatua'), cell: ({ row }) => <Link to={`/partners/shops/${encodeURIComponent(row.original.id)}`}
+      aria-label={`${text('Review shop', 'Kagua duka')} ${row.original.name}`}>{text('Review shop', 'Kagua duka')}</Link> },
+  ];
+  return <div className="partners-onboarding">
+    {partners.isPending ? <LoadingState previousTimestamp={null}/> : partners.isError ? <Failure error={partners.error} retry={() => void partners.refetch()}/>
+      : <Panel title={text('Partners in onboarding', 'Washirika wanaoandaliwa')}
+        info={<p>{text('Partners not yet live, oldest first: being prepared (contact, address, licence and both languages checked), awaiting independent approval, or approved and ready to publish.', 'Washirika ambao bado hawajaanza, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa), wanaosubiri idhini huru, au walioidhinishwa na tayari kuchapishwa.')}</p>}>
+        <ListToolbar count={`${partners.data.meta.pagination.total} ${text('partners', 'washirika')}`}/>
+        <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
+        <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
+      </Panel>}
+    {shops.isPending ? <LoadingState previousTimestamp={null}/> : shops.isError ? <Failure error={shops.error} retry={() => void shops.refetch()}/>
+      : <Panel title={text('Merchant shops awaiting review', 'Maduka yanayosubiri ukaguzi')}
+        info={<p>{text('Shops merchants registered in the app, waiting for a staff decision.', 'Maduka yaliyosajiliwa na wafanyabiashara kwenye programu, yanayosubiri uamuzi wa mfanyakazi.')}</p>}>
+        <ListToolbar count={`${shops.data.meta.pagination.total} ${text('shops', 'maduka')}`}/>
+        <DataTable rows={shops.data.data} columns={shopColumns} filterable={false} externalPagination loading={shops.isFetching} previousTimestamp={null}/>
+        <Pager page={shopPage} last={shops.data.meta.pagination.last_page} onPage={setShopPage} labels={pagerLabels(text)}/>
+      </Panel>}
+  </div>;
+}
