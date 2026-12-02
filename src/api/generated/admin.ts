@@ -4093,11 +4093,10 @@ export interface components {
             policy_approval: components["schemas"]["PolicyApproval"];
             category: string;
             contact_masked: string;
-            /** @description TRA Taxpayer Identification Number of the business. */
-            tin: string;
-            business_licence_number: string;
-            /** Format: date */
-            business_licence_expires_on: string;
+            /** @description TRA Taxpayer Identification Number of the business. Null only on legacy partners created before registration became mandatory; publish_blockers then lists it and the next edit must supply it. */
+            tin: string | null;
+            business_licence_number: string | null;
+            business_licence_expires_on: string | null;
             business_licence_document: components["schemas"]["BusinessLicenceDocument"] | null;
             locations: components["schemas"]["BusinessLocation"][];
             /** @description Everything still preventing publication; empty once publishable or published. */

@@ -46,8 +46,8 @@ function defaults(partner?: Partner): Values {
   if (!partner) return { name: '', category: '', contact: '', address: '', consent_evidence_id: '', copy_en: '', copy_sw: '', tin: '', business_licence_number: '',
     business_licence_expires_on: '', primary: 0, locations: [{ ...blankLocation(), label: 'Main location' }], reason: '', confirmed: false as unknown as true };
   return { name: partner.name, category: partner.category, contact: '', address: partner.address, consent_evidence_id: partner.consent_evidence_id ?? '',
-    copy_en: partner.copy?.en ?? '', copy_sw: partner.copy?.sw ?? '', tin: partner.tin, business_licence_number: partner.business_licence_number,
-    business_licence_expires_on: partner.business_licence_expires_on, primary: Math.max(0, partner.locations.findIndex(l => l.is_primary)),
+    copy_en: partner.copy?.en ?? '', copy_sw: partner.copy?.sw ?? '', tin: partner.tin ?? '', business_licence_number: partner.business_licence_number ?? '',
+    business_licence_expires_on: partner.business_licence_expires_on ?? '', primary: Math.max(0, partner.locations.findIndex(l => l.is_primary)),
     locations: partner.locations.map(l => ({ id: l.id, label: l.label, address: l.address, area_code: l.area_code ?? '', phone: '',
       uses_business_tin: l.uses_business_tin, tin: l.tin ?? '', uses_business_licence: l.uses_business_licence,
       business_licence_number: l.business_licence_number ?? '', business_licence_expires_on: l.business_licence_expires_on ?? '' })),

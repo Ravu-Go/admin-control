@@ -88,6 +88,17 @@ describe('Partner form', { timeout: 20_000 }, () => {
     expect(command.locations[0]).not.toHaveProperty('phone');
   });
 
+  it('opens a legacy partner with no TIN or licence and requires them before saving', async () => {
+    const user = userEvent.setup();
+    wrap(<PartnerForm partner={partner({ tin: null, business_licence_number: null, business_licence_expires_on: null })} onSaved={vi.fn()} onCancel={vi.fn()}/>);
+    expect(screen.getByLabelText('TIN')).toHaveValue('');
+    await user.type(screen.getByLabelText('Reason · audited'), 'Fictional partner correction.');
+    await user.click(screen.getByRole('checkbox', { name: 'I checked these details against the evidence.' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findAllByText('Required.')).not.toHaveLength(0);
+    expect(editPartner).not.toHaveBeenCalled();
+  });
+
   it('builds a command that drops a branch’s own values once its switch is back on', () => {
     const command = partnerCommand({ name: 'N', category: 'C', contact: '', address: 'A', consent_evidence_id: '', copy_en: 'e', copy_sw: 's', tin: '111 222 333',
       business_licence_number: 'BL', business_licence_expires_on: '2027-01-01', primary: 0, reason: 'x'.repeat(10), confirmed: true,
