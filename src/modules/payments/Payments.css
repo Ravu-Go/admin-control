@@ -1,0 +1,30 @@
+.page-body-payments { margin-top: 0; }
+.payments-screen > *, .payments-review-grid > *, .payments-toolbar > * { min-width: 0; }
+.payments-ledger .data-table { margin-top: 24px; }
+.payments-ledger tbody tr:nth-child(even) { background: var(--color-light); }
+.payments-ledger .table-scroll:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+.payments-metrics .kpi-card { padding: 18px; }
+.payments-metrics .kpi-card > strong { margin: 8px 0; font-variant-numeric: tabular-nums; }
+.payments-metrics .kpi-card > p { font-size: 12px; color: var(--color-mutedAccessible); margin-bottom: 0; }
+.payments-screen { display: grid; gap: 24px; min-width: 0; }
+.payments-toolbar { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; }
+.payments-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.payments-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.payments-filters label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
+.payments-filters input, .payments-filters select { min-height: 40px; max-width: 100%; }
+.payments-caption { color: var(--color-slate-accessible, #626E84); font-size: 12px; line-height: 1.6; }
+.payments-ledger { min-width: 0; }
+.payments-ledger table { min-width: 870px; }
+.payments-ledger td { vertical-align: top; }
+.payments-ledger td strong { display: block; overflow-wrap: anywhere; }
+.payment-secondary { display: block; margin-top: 6px; font-size: 12px; color: var(--color-slate-accessible, #626E84); }
+.payments-facts { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr); gap: 14px 20px; }
+.payments-facts dt { color: var(--color-slate-accessible, #626E84); }
+.payments-facts dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.payments-review-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; min-width: 0; }
+.payments-history { display: grid; gap: 16px; padding-left: 20px; }
+.payments-issues { padding-left: 20px; line-height: 1.8; }
+.payments-money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.payments-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 1000px) { .payments-metrics, .payments-review-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .payments-screen { gap: 24px; } .payments-toolbar > *, .payments-filters, .payments-filters label { width: 100%; } .payments-filters input, .payments-filters select { width: 100%; } .payments-facts { grid-template-columns: minmax(0, 1fr); gap: 6px; } .payments-facts dd { margin-bottom: 12px; } }

@@ -33,7 +33,7 @@ function csrfToken() {
   try { return decodeURIComponent(document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))?.slice(11) || ''); }
   catch { return ''; }
 }
-export async function staffRequest(path: string, body?: object | FormData, signal?: AbortSignal, csrfRefreshed = false, idempotencyKey?: string, method: 'POST' | 'PATCH' = 'POST', format: 'json' | 'blob' = 'json'): Promise<unknown> {
+export async function staffRequest(path: string, body?: object | FormData, signal?: AbortSignal, csrfRefreshed = false, idempotencyKey?: string, method: 'POST' | 'PATCH' = 'POST', format: 'json' | 'blob' | 'csv' = 'json'): Promise<unknown> {
   if (body && signal?.aborted) throw new StaffAuthError(0, 'unavailable');
   const token = body ? csrfToken() : '';
   if (body && !token) {
@@ -62,6 +62,10 @@ export async function staffRequest(path: string, body?: object | FormData, signa
     throw new StaffAuthError(response.status, code);
   }
   if (response.status === 204) return null;
+  if (format === 'csv') {
+    if ((response.headers.get('content-type') ?? '').split(';')[0] !== 'text/csv') throw new StaffAuthError(0, 'unavailable');
+    return response.blob();
+  }
   if (format === 'blob') {
     if (!['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes((response.headers.get('content-type') ?? '').split(';')[0] ?? '')) throw new StaffAuthError(0, 'unavailable');
     return response.blob();

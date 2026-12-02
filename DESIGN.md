@@ -166,3 +166,8 @@ Retain the native three-KPI dispatch queue and the two-column journey/controls/e
 ## Memberships A10
 
 Preserve the approved annual-plan cards above the renewal and dispatch-eligibility table, with shared PageHeader, Tabs, Panel, Button, StatusBadge, DataTable and Pager owners. Reuse Inter, navy, white panels, existing borders/radii and the responsive shell. Three desktop plan columns stack below 1000px; table overflow remains inside its panel. Prices come from the API in integer minor units; monthly equivalents are rounded comparisons only. Grace, membership period, account status and dispatch blockers remain separate. Policy proposals use an inline editor and protected reason/confirmation/password stages; no new palette, generated imagery, Figma edits or automatic payment actions.
+
+
+## Payments A11
+
+Keep the native A11 navy shell, approved logo and notification controls, four list filters, three receipt/evidence KPI panels and the bordered ledger table. Reuse PageHeader, SegmentedFilter, KpiCard, Panel, DataTable and protected dialogs. Filters use exact internal reference, account ID, provider, source area and paired EAT dates. Stack panels below 1000px; keep ledger scrolling inside its keyboard-accessible region. Unknown carrier fees and captured amounts display Unconfirmed; annual price, capture and completed refunds remain independent. Stored callback review and scoped private exports require reason, confirmation and password verification. No Figma edits or fabricated payment/provider records.

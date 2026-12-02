@@ -1149,6 +1149,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/payments/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a private scoped ledger export receipt; 1–1000 rows, 15-minute expiry. */
+        post: operations["export_payment_ledger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/payment-ledger-exports/{export}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download own unexpired export after rechecking payment read and export scopes and source hash. */
+        get: operations["download_payment_ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/payments": {
         parameters: {
             query?: never;
@@ -3144,6 +3178,164 @@ export interface components {
                 };
             };
         };
+        ConsolePaymentFilters: {
+            /** @enum {string} */
+            view: "all" | "unreconciled" | "failed" | "refund_requests";
+            q?: string;
+            provider?: string;
+            area_code?: string;
+            account_id?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+        };
+        ConsolePayment: {
+            id: string;
+            version: number;
+            reference: string;
+            account: {
+                id: string;
+                display_name: string;
+            };
+            /** @enum {string} */
+            purpose: "annual_membership";
+            plan_code: string | null;
+            provider: string;
+            provider_reference_masked: string | null;
+            /** @enum {string} */
+            status: "queued" | "initiating" | "pending" | "unknown" | "settled" | "failed" | "refunded";
+            /** @enum {string} */
+            reconciliation: "awaiting_provider" | "exception" | "not_settled" | "callback_matched";
+            issues: string[];
+            annual_price_minor: number;
+            carrier_fee_minor: number | null;
+            captured_amount_minor: number | null;
+            refunded_amount_minor: number;
+            refund_request_count: number;
+            pending_refund_count: number;
+            /** @enum {string} */
+            currency: "TZS";
+            simulated: boolean;
+            area_code: string | null;
+            /** Format: date-time */
+            created_at: string;
+            settled_at: string | null;
+        };
+        ConsolePaymentDetail: {
+            id: string;
+            version: number;
+            reference: string;
+            account: {
+                id: string;
+                display_name: string;
+            };
+            /** @enum {string} */
+            purpose: "annual_membership";
+            plan_code: string | null;
+            provider: string;
+            provider_reference_masked: string | null;
+            /** @enum {string} */
+            status: "queued" | "initiating" | "pending" | "unknown" | "settled" | "failed" | "refunded";
+            /** @enum {string} */
+            reconciliation: "awaiting_provider" | "exception" | "not_settled" | "callback_matched";
+            issues: string[];
+            annual_price_minor: number;
+            carrier_fee_minor: number | null;
+            captured_amount_minor: number | null;
+            refunded_amount_minor: number;
+            refund_request_count: number;
+            pending_refund_count: number;
+            /** @enum {string} */
+            currency: "TZS";
+            simulated: boolean;
+            area_code: string | null;
+            /** Format: date-time */
+            created_at: string;
+            settled_at: string | null;
+            /** @enum {boolean} */
+            provider_lookup_available: false;
+            latest_review: {
+                id: string;
+                /** Format: date-time */
+                reviewed_at: string;
+                /** @enum {string} */
+                outcome: "awaiting_provider" | "exception" | "not_settled" | "callback_matched";
+                current: boolean;
+            } | null;
+            events: {
+                id: string;
+                status: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            ledger_entries: {
+                id: string;
+                kind: string;
+                /** @enum {string} */
+                direction: "debit" | "credit";
+                amount_minor: number;
+                /** @enum {string} */
+                currency: "TZS";
+                /** Format: date-time */
+                occurred_at: string;
+                reverses_entry_id: string | null;
+            }[];
+        };
+        ConsolePaymentListResponse: {
+            data: components["schemas"]["ConsolePayment"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                filters: components["schemas"]["ConsolePaymentFilters"];
+                /** @enum {string} */
+                purpose_scope: "annual_memberships";
+                /** @enum {boolean} */
+                provider_lookup_available: false;
+                captured_total_minor: number;
+                unknown_capture_count: number;
+                awaiting_provider_count: number;
+                exception_count: number;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+                areas: string[];
+                providers: string[];
+            };
+        };
+        ConsolePaymentDetailResponse: {
+            data: components["schemas"]["ConsolePaymentDetail"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ConsolePaymentExport: {
+            id: string;
+            version: number;
+            row_count: number;
+            sha256: string;
+            /** @enum {string} */
+            status: "ready";
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ConsolePaymentExportResponse: {
+            data: components["schemas"]["ConsolePaymentExport"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ConsolePaymentExportRequest: {
+            filters: components["schemas"]["ConsolePaymentFilters"];
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+        };
         /** @description TZS minor units at scale 100; unknown monetary amounts are nullable fields, never invented zeros. */
         Money: {
             /** @enum {string} */
@@ -3417,7 +3609,7 @@ export interface components {
              */
             code?: string;
             /** @enum {string} */
-            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage";
+            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile";
         };
         StepUp: {
             action: string;
@@ -8681,17 +8873,91 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    export_payment_ledger: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsolePaymentExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Private export receipt; download requires current source scopes and unchanged records. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolePaymentExportResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    download_payment_ledger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private CSV, no public URL. No payer phone, account name or raw provider reference. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            /** @description Export expired or unavailable. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     list_payments: {
         parameters: {
             query?: {
-                page?: number;
-                per_page?: number;
+                view?: "all" | "unreconciled" | "failed" | "refund_requests";
                 q?: string;
-                status?: string;
-                area_id?: string;
+                provider?: string;
+                area_code?: string;
+                account_id?: string;
                 from?: string;
                 to?: string;
-                audience?: "all" | "clients" | "drivers";
+                page?: number;
+                per_page?: number;
             };
             header?: never;
             path?: never;
@@ -8699,13 +8965,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful response. */
+            /** @description Current masked financial evidence; no live provider status lookup. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_paymentsResponse"];
+                    "application/json": components["schemas"]["ConsolePaymentListResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8729,13 +8995,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful response. */
+            /** @description Current masked financial evidence; no live provider status lookup. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["get_paymentResponse"];
+                    "application/json": components["schemas"]["ConsolePaymentDetailResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8804,13 +9070,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Accepted for processing; poll operation status. */
-            202: {
+            /** @description Current masked financial evidence; no live provider status lookup. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["reconcile_paymentResponse"];
+                    "application/json": components["schemas"]["ConsolePaymentDetailResponse"];
                 };
             };
             401: components["responses"]["Error401"];
