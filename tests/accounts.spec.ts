@@ -75,9 +75,8 @@ test('read-only staff cannot act; failed reads hide records and expose retry', a
   await expect(page.getByRole('table')).toBeVisible();
 });
 
-test('A02/A03 desktop and narrow keyboard/accessibility review', async ({ page }, testInfo) => {
+for (const width of [1440, 390]) test(`A02/A03 keyboard/accessibility review at ${width}px`, async ({ page }, testInfo) => {
   await mockAccounts(page);
-  for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/accounts');
     await expect(page.getByRole('table')).toBeVisible();
@@ -90,7 +89,6 @@ test('A02/A03 desktop and narrow keyboard/accessibility review', async ({ page }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const a11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(a11y.violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
-  }
 });
 
 
