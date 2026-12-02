@@ -64,12 +64,37 @@ test('directory row actions: disable and delete need a reason, then the partner 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test('partner form pre-selects the category and offers Add category', async ({ page }) => {
+test('partner category is one searchable field that can add what was typed', async ({ page }) => {
+  test.slow(); // Three accessibility scans.
   await mockPartners(page);
   await page.goto('/partners/7/edit');
-  await expect(page.getByLabel('Category')).toHaveValue('Restaurants');
-  await page.getByRole('button', { name: 'Add category…' }).click();
-  await expect(page.getByRole('dialog', { name: 'Add partner category' })).toBeVisible();
+  const picker = page.getByRole('combobox', { name: 'Category' });
+  await expect(picker).toHaveValue('Restaurants');
+  await expect(picker).toBeEnabled();
+  await page.getByRole('button', { name: 'Show categories' }).click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(page.getByRole('option', { name: /Restaurants/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('option')).not.toHaveCount(1); // opening shows every category, not just the current one
+  if (process.env.CATEGORY_SHOTS) await page.waitForTimeout(300);
+  if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/category-open.png', clip: { x: 220, y: 120, width: 900, height: 560 } });
+  // While the list is open base-ui hides the rest of the page from screen readers (focus stays in the field and
+  // Tab/Escape close the list), which axe reports as aria-hidden-focus; scan the open list, then the page once closed.
+  expect((await new AxeBuilder({ page }).include('[role=listbox]').analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(page.locator('[aria-hidden=true] a, [aria-hidden=true] button')).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await picker.click();
+  await picker.press('ControlOrMeta+a');
+  await picker.pressSequentially('Pharmacies');
+  const add = page.getByRole('option', { name: 'Add “Pharmacies” as a new category' });
+  await expect(add).toBeVisible();
+  if (process.env.CATEGORY_SHOTS) await page.waitForTimeout(300);
+  if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/category-add.png', clip: { x: 220, y: 120, width: 900, height: 560 } });
+  await add.click();
+  const dialog = page.getByRole('dialog', { name: 'Add partner category' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel(/^Name in English/)).toHaveValue('Pharmacies');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 

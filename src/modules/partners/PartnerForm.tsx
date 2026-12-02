@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, lazy, Suspense } from 'react';
 import { Controller, useFieldArray, useForm, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -6,7 +6,8 @@ import { createPartner, editPartner, type Partner, type PartnerCreate } from '..
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel } from '../../design/components';
-import { CategoryPicker } from './CategoryPicker';
+// The picker pulls in base-ui's combobox; load it with the form, not with the console's first page.
+const CategoryPicker = lazy(() => import('./CategoryPicker').then(module => ({ default: module.CategoryPicker })));
 import { failureMessage, useCopy, type Text } from './partner-copy';
 
 const digits = (value: string) => value.replace(/[\s-]/g, '');
@@ -102,10 +103,11 @@ export function PartnerForm({ partner, onSaved, onCancel }: { partner?: Partner;
     <Panel title={text('Business details', 'Taarifa za biashara')}>
       <div className="partner-grid">
         {field('name', text('Business name', 'Jina la biashara'))}
-        <label htmlFor="partner-category">{text('Category', 'Aina')}
-          <Controller control={control} name="category" render={({ field: category }) => <CategoryPicker id="partner-category" value={category.value} onChange={category.onChange}
-            invalid={!!errors.category} describedBy={errors.category ? 'partner-category-error' : undefined} disabled={isSubmitting} canAdd={canAddCategory}/>}/>
-          {errors.category && <span id="partner-category-error" role="alert">{errors.category.message}</span>}</label>
+        {/* The label names only the input: wrapping the combobox would pull its hidden controls into the field's name. */}
+        <div className="partner-field"><label htmlFor="partner-category">{text('Category', 'Aina')}</label>
+          <Controller control={control} name="category" render={({ field: category }) => <Suspense fallback={<input id="partner-category" className="category-combobox-loading" value={category.value} disabled readOnly aria-busy="true"/>}><CategoryPicker id="partner-category" value={category.value} onChange={category.onChange}
+            invalid={!!errors.category} describedBy={errors.category ? 'partner-category-error' : undefined} disabled={isSubmitting} canAdd={canAddCategory}/></Suspense>}/>
+          {errors.category && <span id="partner-category-error" role="alert">{errors.category.message}</span>}</div>
         {field('contact', editing ? text('Contact phone · leave blank to keep current', 'Simu · acha wazi kubakiza iliyopo') : text('Contact phone', 'Simu ya mawasiliano'), { placeholder: '+2557XXXXXXXX', inputMode: 'tel' })}
         {field('address', text('Registered address', 'Anwani iliyosajiliwa'))}
         {field('consent_evidence_id', text('Member consent evidence ID · optional', 'ID ya ushahidi wa ridhaa · hiari'))}

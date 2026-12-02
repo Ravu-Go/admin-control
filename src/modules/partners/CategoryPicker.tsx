@@ -1,46 +1,75 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Combobox } from '@base-ui/react/combobox';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createPartnerCategory, loadPartnerCategories, type PartnerCategory } from '../../api/partners';
 import { Button } from '../../design/components';
+import { Icon } from '../../design/Icon';
 import { failureMessage, useCopy, useExpiry } from './partner-copy';
 
+type Option = { value: string; label: string; detail?: string | undefined; create?: true };
+const fold = (value: string) => value.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase().trim();
+
 /**
- * Category choice for the partner form: the managed list, pre-selected with the partner's current category,
- * plus "Add category…" for staff who may manage partners. A legacy value missing from the list stays selectable
- * so opening an older partner never silently changes it.
+ * Category choice for the partner form: one searchable field (base-ui Combobox) over the managed list,
+ * pre-selected with the partner's current category. Staff who may manage partners get an
+ * "Add “…” as a new category" option for whatever they typed, which opens the audited add form pre-filled.
+ * A legacy value missing from the list stays selected so opening an older partner never silently changes it.
  */
 export function CategoryPicker({ id, value, onChange, invalid, describedBy, disabled, canAdd }: {
   id: string; value: string; onChange: (value: string) => void; invalid: boolean; describedBy?: string | undefined; disabled: boolean; canAdd: boolean;
 }) {
   const { text, sw } = useCopy();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const result = useQuery({ queryKey: ['partner-categories'], queryFn: ({ signal }) => loadPartnerCategories(signal), retry: false });
   useExpiry(result.error);
-  const categories = result.data ?? [];
-  const listed = categories.some(category => category.name === value);
-  const label = (category: PartnerCategory) => sw && category.name_sw ? category.name_sw : category.name;
+  const options = useMemo<Option[]>(() => {
+    const list = (result.data ?? []).map(category => ({ value: category.name, label: sw && category.name_sw ? category.name_sw : category.name, detail: sw ? category.name : category.name_sw ?? undefined }));
+    return value && !list.some(option => option.value === value) ? [{ value, label: value, detail: sw ? 'Haipo kwenye orodha' : 'Not in the managed list' }, ...list] : list;
+    // Keep option identity stable between renders: a new selected object makes the combobox reset what was typed.
+  }, [result.data, sw, value]);
+  const selected = useMemo(() => options.find(option => option.value === value) ?? null, [options, value]);
+  const typed = query.trim();
+  // Offer "Add …" only for text that is not already a category in either language.
+  const exists = options.some(option => fold(option.label) === fold(typed) || fold(option.value) === fold(typed) || (option.detail && fold(option.detail) === fold(typed)));
+  const items: Option[] = canAdd && typed && !exists && typed !== selected?.label ? [...options, { value: `create:${typed}`, label: typed, create: true }] : options;
+  // While the field just shows the current choice, list every category; filter once the user types something else.
+  const matches = (option: Option, search: string) => !!option.create || !search.trim() || search === selected?.label || [option.label, option.value, option.detail ?? ''].some(part => fold(part).includes(fold(search)));
   return <>
-    <span className="category-picker">
-      <select id={id} value={value} onChange={event => onChange(event.target.value)} aria-invalid={invalid} aria-describedby={describedBy} disabled={disabled || result.isPending}>
-        <option value="">{result.isPending ? text('Loading categories…', 'Inapakia aina…') : text('Choose a category', 'Chagua aina')}</option>
-        {value && !listed && <option value={value}>{value}</option>}
-        {categories.map(category => <option key={category.id} value={category.name}>{label(category)}</option>)}
-      </select>
-      {canAdd && <Button type="button" kind="secondary" disabled={disabled} onClick={() => setAdding(true)}>{text('Add category…', 'Ongeza aina…')}</Button>}
-    </span>
+    <Combobox.Root<Option> items={items} value={selected} disabled={disabled || result.isPending}
+      isItemEqualToValue={(item, current) => item.value === current.value} itemToStringLabel={option => option.label}
+      filter={(option, search) => matches(option, search)} onInputValueChange={next => setQuery(next)}
+      onValueChange={option => { if (option?.create) { setAdding(option.label); return; } onChange(option?.value ?? ''); }}>
+      <div className="category-combobox" data-invalid={invalid || undefined}>
+        <Combobox.Input id={id} aria-invalid={invalid} aria-describedby={describedBy} placeholder={result.isPending ? text('Loading categories…', 'Inapakia aina…') : canAdd ? text('Search or add a category', 'Tafuta au ongeza aina') : text('Search categories', 'Tafuta aina')}/>
+        <Combobox.Trigger className="category-combobox-trigger" aria-label={text('Show categories', 'Onyesha aina')}><svg className="category-combobox-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></svg></Combobox.Trigger>
+      </div>
+      <Combobox.Portal>
+        <Combobox.Positioner sideOffset={6} className="category-combobox-positioner">
+          <Combobox.Popup className="category-combobox-popup">
+            <Combobox.Empty className="category-combobox-empty">{typed ? text(`No category matches “${typed}”.`, `Hakuna aina inayolingana na “${typed}”.`) : text('No categories yet.', 'Bado hakuna aina.')}</Combobox.Empty>
+            <Combobox.List className="category-combobox-list">
+              {(option: Option) => option.create
+                ? <Combobox.Item key={option.value} value={option} className="category-combobox-item is-create"><svg className="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"/></svg><span>{text(`Add “${option.label}” as a new category`, `Ongeza “${option.label}” kama aina mpya`)}</span></Combobox.Item>
+                : <Combobox.Item key={option.value} value={option} className="category-combobox-item"><Combobox.ItemIndicator className="category-combobox-check"><Icon name="check" size={16}/></Combobox.ItemIndicator><span className="category-combobox-label">{option.label}{option.detail && <small>{option.detail}</small>}</span></Combobox.Item>}
+            </Combobox.List>
+          </Combobox.Popup>
+        </Combobox.Positioner>
+      </Combobox.Portal>
+    </Combobox.Root>
     {result.isError && <span role="alert">{text('Categories could not be loaded. Reload to try again.', 'Aina hazikupakiwa. Pakia tena ujaribu.')}</span>}
-    {adding && <AddCategoryDialog onCancel={() => setAdding(false)} onAdded={category => { setAdding(false); onChange(category.name); }}/>}
+    {adding !== null && <AddCategoryDialog initialName={adding} onCancel={() => setAdding(null)} onAdded={category => { setAdding(null); onChange(category.name); }}/>}
   </>;
 }
 
-function AddCategoryDialog({ onCancel, onAdded }: { onCancel: () => void; onAdded: (category: PartnerCategory) => void }) {
+function AddCategoryDialog({ initialName, onCancel, onAdded }: { initialName: string; onCancel: () => void; onAdded: (category: PartnerCategory) => void }) {
   const { text } = useCopy();
   const client = useQueryClient();
   const dialog = useRef<HTMLDialogElement>(null);
   const key = useRef<{ fingerprint: string; id: string } | null>(null);
   const id = useId();
-  const [values, setValues] = useState({ name: '', name_sw: '', reason: '', confirmed: false });
+  const [values, setValues] = useState({ name: initialName, name_sw: '', reason: '', confirmed: false });
   const [errors, setErrors] = useState<Partial<Record<keyof typeof values, string>>>({});
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
