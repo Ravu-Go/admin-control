@@ -3009,6 +3009,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/reward-ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List recorded append-only referral reward entries */
+        get: operations["list_reward_ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6655,6 +6672,133 @@ export interface components {
                 email_verified: boolean;
             }[];
         };
+        ConsoleReferral: {
+            id: string;
+            version: number;
+            reference: string;
+            referrer: {
+                id: string;
+                display_name: string;
+            };
+            invitee: {
+                id: string;
+                display_name: string;
+            };
+            /** @enum {string} */
+            surface: "client" | "driver" | "other";
+            /** @enum {string} */
+            attribution_status: "recorded" | "blocked" | "disputed";
+            /** @enum {string} */
+            qualification_status: "pending" | "qualified" | "declined" | "human_review";
+            /** @enum {string} */
+            reward_status: "not_requested" | "pending" | "credited" | "reversed" | "unconfirmed";
+            review_required: boolean;
+            programme_version_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ConsoleRewardEntry: {
+            id: string;
+            referral_id: string;
+            kind: string;
+            amount_minor: number;
+            /** @enum {string} */
+            currency: "TZS";
+            reverses_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ConsoleProgrammeStatus: {
+            id: string;
+            version: number;
+            revision: number;
+            /** @enum {string} */
+            recorded_status: "not_approved" | "draft" | "pending" | "approved" | "published" | "retired" | "rejected";
+            /** @enum {string} */
+            terms_status: "not_approved";
+            reward_amount_minor: null;
+            eligibility: null;
+            max_rewards_per_referrer: null;
+            expiry: null;
+            /** @enum {string} */
+            currency: "TZS";
+            /** @enum {boolean} */
+            publication_available: false;
+        };
+        ConsoleReferralListResponse: {
+            data: components["schemas"]["ConsoleReferral"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                writes_available: false;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+                summary: {
+                    invitations: number;
+                    awaiting_qualification: number;
+                    confirmed_rewards: number;
+                    review_required: number;
+                };
+                filters: {
+                    /** @enum {string} */
+                    view: "all" | "needs_review";
+                    /** @enum {string} */
+                    audience: "all" | "client" | "driver";
+                };
+                /** @enum {string} */
+                counts_scope: "permitted_referrals_for_audience";
+            };
+        };
+        ConsoleReferralDetailResponse: {
+            data: components["schemas"]["ConsoleReferral"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                writes_available: false;
+            };
+        };
+        ConsoleRewardLedgerResponse: {
+            data: components["schemas"]["ConsoleRewardEntry"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                writes_available: false;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+                /** @enum {boolean} */
+                append_only: true;
+                /** @enum {boolean} */
+                cash_balance: false;
+            };
+        };
+        ConsoleProgrammeStatusResponse: {
+            data: components["schemas"]["ConsoleProgrammeStatus"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                writes_available: false;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+            };
+        };
     };
     responses: {
         /** @description Unauthenticated or session expired. */
@@ -9509,12 +9653,8 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                view?: "all" | "needs_review";
+                audience?: "all" | "client" | "driver";
             };
             header?: never;
             path?: never;
@@ -9528,7 +9668,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_referralsResponse"];
+                    "application/json": components["schemas"]["ConsoleReferralListResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -9558,7 +9698,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["get_referralResponse"];
+                    "application/json": components["schemas"]["ConsoleReferralDetailResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -9614,12 +9754,6 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
             };
             header?: never;
             path?: never;
@@ -9633,7 +9767,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_programmesResponse"];
+                    "application/json": components["schemas"]["ConsoleProgrammeStatusResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -13416,6 +13550,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ManagedUserCreatedResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_reward_ledger: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                audience?: "all" | "client" | "driver";
+                referral_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleRewardLedgerResponse"];
                 };
             };
             401: components["responses"]["Error401"];
