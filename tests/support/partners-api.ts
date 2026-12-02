@@ -4,6 +4,26 @@ import { mockStaffApi } from './staff-api';
 
 type Partner = components['schemas']['Partner'];
 type Shop = components['schemas']['ConsoleShop'];
+type Offer = components['schemas']['ConsoleOffer'];
+type Redemption = components['schemas']['ConsoleRedemption'];
+const stamp = { version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: '1', updated_by: '1' };
+
+export const offerFixtures = (): Offer[] => [
+  { ...stamp, id: '51', partner_id: '7', partner_name: 'Example Café', title: { en: 'Free coffee with breakfast', sw: 'Kahawa bure na kifungua kinywa' }, audience: 'clients',
+    status: 'published', starts_at: '2026-11-20T00:00:00Z', ends_at: '2026-12-31T21:00:00Z', redemption_limit: 100, redemptions: { confirmed: 12, pending: 3 },
+    confirmed_savings: { currency: 'TZS', amount_minor: 3600000 } },
+  { ...stamp, id: '52', partner_id: '8', partner_name: 'Mafundi Garage', title: { en: 'Oil change discount', sw: 'Punguzo la kubadilisha oili' }, audience: 'drivers',
+    status: 'expired', starts_at: '2026-10-01T00:00:00Z', ends_at: '2026-11-01T00:00:00Z', redemption_limit: null, redemptions: { confirmed: 4, pending: 0 },
+    confirmed_savings: { currency: 'TZS', amount_minor: 6000000 } },
+];
+export const redemptionFixtures = (): Redemption[] => [
+  { ...stamp, id: '81', offer_id: '51', offer_title: offerFixtures()[0]!.title, partner_id: '7', partner_name: 'Example Café',
+    member: { account_id: '21', kind: 'client', label: 'Client 21' }, status: 'confirmed', claimed_savings: { currency: 'TZS', amount_minor: 300000 },
+    confirmed_savings: { currency: 'TZS', amount_minor: 300000 }, has_evidence: true },
+  { ...stamp, id: '82', offer_id: '52', offer_title: offerFixtures()[1]!.title, partner_id: '8', partner_name: 'Mafundi Garage',
+    member: { account_id: '7', kind: 'driver', label: 'Driver 7' }, status: 'pending', claimed_savings: { currency: 'TZS', amount_minor: 1500000 },
+    confirmed_savings: null, has_evidence: false },
+];
 
 export const partnerFixture = (id = '7'): Partner => ({
   id, version: 3, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: '1', updated_by: '1',
@@ -34,9 +54,10 @@ export const shopFixture = (id = '31'): Shop => ({
 
 export async function mockPartners(page: Page, permissions: components['schemas']['Bootstrap']['permissions'] = ['marketplace.read', 'marketplace.manage']) {
   await mockStaffApi(page, { authenticated: true, enabledFeatures: ['partners'], permissions });
-  const state = { partner: partnerFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[] };
-  await page.route(/\/api\/v1\/admin\/console\/(partners|shops|partner-categories)/, async route => {
+  const state = { partner: partnerFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[], queries: [] as string[] };
+  await page.route(/\/api\/v1\/admin\/console\/(partners|shops|partner-categories|offers|redemptions)/, async route => {
     const url = new URL(route.request().url());
+    if (route.request().method() === 'GET') state.queries.push(url.pathname.replace('/api/v1/admin/console', '') + url.search);
     const headers = { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true',
       'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key,accept' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
@@ -55,6 +76,11 @@ export async function mockPartners(page: Page, permissions: components['schemas'
     }
     if (url.pathname.endsWith('/partner-categories')) return json([
       { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa' }]);
+    if (url.pathname.endsWith('/offers')) {
+      const audience = url.searchParams.get('audience');
+      return json(offerFixtures().filter(offer => !audience || offer.audience === audience || offer.audience === 'all'));
+    }
+    if (url.pathname.endsWith('/redemptions')) return json(redemptionFixtures());
     if (url.pathname.endsWith('/shops')) return json([shopFixture()]);
     if (/\/shops\/\d+$/.test(url.pathname)) return json(shopFixture());
     if (url.pathname.endsWith('/partners')) return json([state.partner]);

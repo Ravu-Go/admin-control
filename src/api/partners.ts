@@ -12,6 +12,9 @@ export type PartnerCategory = components['schemas']['PartnerCategory'];
 export type PartnerCategoryCreate = components['schemas']['PartnerCategoryCreate'];
 export type PartnerStatus = Partner['status'];
 export type ShopStatus = ConsoleShop['status'];
+export type ConsoleOffer = components['schemas']['ConsoleOffer'];
+export type ConsoleRedemption = components['schemas']['ConsoleRedemption'];
+export type Audience = ConsoleOffer['audience'];
 
 const timestamp = z.iso.datetime({ offset: true });
 const date = z.iso.date();
@@ -57,7 +60,7 @@ const oneShop = (value: unknown) => parse(z.object({ data: shop }), value).data;
 
 export interface Confirmation { version: number; confirmed: true; reason: string }
 
-export async function loadPartners(filters: { page: number; status?: PartnerStatus; q?: string }, signal?: AbortSignal) {
+export async function loadPartners(filters: { page: number; status?: PartnerStatus | 'onboarding'; q?: string }, signal?: AbortSignal) {
   const params = new URLSearchParams({ page: String(filters.page) });
   if (filters.status) params.set('status', filters.status);
   if (filters.q) params.set('q', filters.q);
@@ -116,4 +119,32 @@ export async function readLicence(kind: 'partners' | 'shops', recordId: string, 
   const blob = await staffRequest(`${base}/${kind}/${encodeURIComponent(recordId)}/business-licence/evidence`, command, undefined, false, crypto.randomUUID(), 'POST', 'blob');
   if (!(blob instanceof Blob)) throw new StaffAuthError(0, 'unavailable');
   return blob;
+}
+
+const money = z.object({ currency: z.literal('TZS'), amount_minor: z.number().int().nonnegative() });
+const copy = z.object({ en: z.string(), sw: z.string() });
+const offer: z.ZodType<ConsoleOffer> = z.object({
+  ...metadata, partner_id: id, partner_name: z.string(), title: copy, audience: z.enum(['all', 'clients', 'drivers']),
+  status: z.enum(['draft', 'published', 'suspended', 'expired']), starts_at: timestamp, ends_at: timestamp,
+  redemption_limit: z.number().int().positive().nullable(),
+  redemptions: z.object({ confirmed: z.number().int().nonnegative(), pending: z.number().int().nonnegative() }), confirmed_savings: money,
+});
+const redemption: z.ZodType<ConsoleRedemption> = z.object({
+  ...metadata, offer_id: id, offer_title: copy, partner_id: id, partner_name: z.string(),
+  member: z.object({ account_id: id, kind: z.enum(['client', 'driver', 'other']), label: z.string() }),
+  status: z.enum(['pending', 'confirmed', 'rejected', 'disputed']), claimed_savings: money, confirmed_savings: money.nullable(), has_evidence: z.boolean(),
+});
+type ListFilters = { page: number; q?: string; audience?: Audience; status?: string; partner_id?: string };
+function listQuery(filters: ListFilters) {
+  const params = new URLSearchParams({ page: String(filters.page) });
+  for (const key of ['q', 'audience', 'status', 'partner_id'] as const) { const value = filters[key]; if (value && !(key === 'audience' && value === 'all')) params.set(key, value); }
+  return params;
+}
+/** Offers by partner. Audience clients/drivers includes offers for everyone; it is left out of the request for "all". */
+export async function loadOffers(filters: ListFilters, signal?: AbortSignal) {
+  return parse(z.object({ data: z.array(offer), meta: z.object({ pagination, server_time: timestamp }) }), await staffRequest(`${base}/offers?${listQuery(filters)}`, undefined, signal));
+}
+/** Offers redeemed by members; members appear only by type and account ID. */
+export async function loadRedemptions(filters: ListFilters, signal?: AbortSignal) {
+  return parse(z.object({ data: z.array(redemption), meta: z.object({ pagination, server_time: timestamp }) }), await staffRequest(`${base}/redemptions?${listQuery(filters)}`, undefined, signal));
 }
