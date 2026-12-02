@@ -70,8 +70,8 @@ export function KeyboardHints({ hints }: { hints: { keys: string; action: string
 }
 
 export interface ConfirmedCommand { version: number; reason: string; confirmed: true; idempotencyKey: string }
-export function ConfirmDialog({ title, version, currentVersion, canConfirm = false, reasonLimit = 2000, confirmKind = 'primary', onCancel, onConfirm }: {
-  title: string; version: number; currentVersion: number; canConfirm?: boolean; reasonLimit?: number; confirmKind?: ButtonKind; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
+export function ConfirmDialog({ title, version, currentVersion, canConfirm = false, reasonLimit = 2000, initialReason = '', confirmKind = 'primary', onCancel, onConfirm }: {
+  title: string; version: number; currentVersion: number; canConfirm?: boolean; reasonLimit?: number; initialReason?: string; confirmKind?: ButtonKind; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -81,7 +81,7 @@ export function ConfirmDialog({ title, version, currentVersion, canConfirm = fal
   const inFlight = useRef(false);
   const id = useId();
   const schema = z.object({ reason: z.string().trim().min(10, t('reasonError')).max(reasonLimit), confirmed: z.boolean().refine(value => value, t('confirmedError')) });
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: { reason: '', confirmed: false } });
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: { reason: initialReason, confirmed: false } });
   const stale = currentVersion !== openedVersion;
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
   const confirmValues = async (values: { reason: string; confirmed: boolean }) => {

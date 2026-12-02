@@ -1,4 +1,5 @@
-import { PaymentsScreen, PaymentReview } from '../modules/payments/PaymentsScreen';
+import { PaymentsScreen } from '../modules/payments/PaymentsScreen';
+import { PaymentReview } from '../modules/payments/PaymentEvidence';
 import { MembershipsScreen, MembershipReview } from '../modules/memberships/MembershipsScreen';
 import { MembershipDrafts } from '../modules/memberships/MembershipDrafts';
 import { TripsQueue, TripReview } from '../modules/trips/TripsScreens';

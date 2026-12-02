@@ -9,13 +9,13 @@ for (const width of [1440,390]) for (const sw of [false,true]) test(`A11 ledger 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath(`a11-${width}-${sw ? 'sw' : 'en'}.png`), fullPage: true });
   await page.getByRole('link', { name: sw ? 'Angalia maelezo' : 'View details', exact: true }).click();
-  await expect(page.getByRole('heading', { name: sw ? 'Ushahidi wa malipo' : 'Payment evidence', exact: true })).toBeVisible();
-  await expect(page.getByText(sw ? 'Haijathibitishwa' : 'Unconfirmed', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: sw ? 'Ushahidi wa muamala' : 'Transaction evidence', exact: true })).toBeVisible();
+  await expect(page.getByText(sw ? 'Haijathibitishwa' : 'Unconfirmed', { exact: true }).first()).toBeVisible();
 
 });
 
 for (const width of [1440,390]) for (const sw of [false,true]) for (const path of ['/payments','/payments/101']) test(`A11 accessibility ${path} ${width}px ${sw ? 'sw' : 'en'}`, async ({ page }) => {
-  await mockPaymentsApi(page); await page.setViewportSize({ width, height: 1042 }); await page.goto(path); await expect(page.getByRole('heading', { name: path === '/payments' ? 'Payment ledger' : 'Payment evidence', exact: true })).toBeVisible();
+  await mockPaymentsApi(page); await page.setViewportSize({ width, height: 1042 }); await page.goto(path); await expect(page.getByRole('heading', { name: path === '/payments' ? 'Payment ledger' : 'Transaction evidence', exact: true })).toBeVisible();
   if (sw) await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click();
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze(); expect(axe.violations.filter(value => ['serious','critical'].includes(value.impact ?? ''))).toEqual([]);
 });
@@ -30,7 +30,7 @@ test('list filters narrow the server query and keep pending money distinct', asy
 
 test('read-only access exposes no review or export writes', async ({ page }) => {
   await mockPaymentsApi(page, { readOnly: true }); await page.goto('/payments'); await expect(page.getByRole('table')).toBeVisible(); await expect(page.getByRole('button', { name: 'Export ledger', exact: true })).toHaveCount(0);
-  await page.getByRole('link', { name: 'View details', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Payment evidence', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Review stored evidence', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'View details', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Transaction evidence', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Review stored evidence', exact: true })).toHaveCount(0);
 });
 
 test('failed reads hide financial totals and records', async ({ page }) => {
