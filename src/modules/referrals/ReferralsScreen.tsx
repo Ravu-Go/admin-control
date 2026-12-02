@@ -1,0 +1,73 @@
+import { useEffect } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
+import { loadReferrals, loadReferral, loadRewardLedger, loadProgrammes, referralKeys, type Referral, type RewardEntry, type View, type Audience } from '../../api/referrals';
+import { StaffAuthError } from '../../api/staff-auth';
+import { useStaffSession } from '../../app/StaffSession';
+import { Button, Panel, KpiCard, StatusBadge } from '../../design/components';
+import { Icon } from '../../design/Icon';
+import { PageHeader } from '../../design/PageHeader';
+import { DataTable } from '../../design/DataTable';
+import { Tabs, TabPanel } from '../../design/Tabs';
+import { LoadingState } from '../../design/States';
+import { Pager } from '../administration/ListToolbar';
+import './Referrals.css';
+
+function useCopy() { const { i18n } = useTranslation(); return { locale: i18n.language.startsWith('sw') ? 'sw-TZ' : 'en-TZ', text: (en: string, sw: string) => i18n.language.startsWith('sw') ? sw : en }; }
+function useExpiry(error: unknown) { const { clear } = useStaffSession(); useEffect(() => { if (error instanceof StaffAuthError && [401,419].includes(error.status)) clear(); }, [error,clear]); }
+function Failure({ retry, error }: { retry: () => void; error: unknown }) { const { text } = useCopy(); return <Panel title={text('Referral data unavailable','Taarifa za mwaliko hazipatikani')}><p role="alert">{error instanceof StaffAuthError && error.status === 403 ? text('Your access changed. Current records are hidden.','Ruhusa zako zimebadilika. Rekodi za sasa zimefichwa.') : text('The current records could not be loaded. Check your connection and reload.','Rekodi za sasa hazikuweza kupakiwa. Hakiki muunganisho na upakie tena.')}</p><Button kind="secondary" onClick={retry}>{text('Reload','Pakia tena')}</Button></Panel>; }
+function State({ value }: { value: string }) { const { text } = useCopy(); const labels: Record<string,[string,string]> = { recorded:['Recorded','Imerekodiwa'], blocked:['Blocked','Imezuiwa'], disputed:['Disputed','Inabishaniwa'], pending:['Pending','Inasubiri'], qualified:['Confirmed','Imethibitishwa'], declined:['Declined','Imekataliwa'], human_review:['Manual review','Ukaguzi wa mtu'], not_requested:['Not awarded','Haijatolewa'], credited:['Confirmed','Imethibitishwa'], reversed:['Reversed','Imerejeshwa'], unconfirmed:['Unconfirmed','Haijathibitishwa'] }; return <StatusBadge status={['qualified','credited'].includes(value) ? 'success' : ['declined','blocked','unconfirmed'].includes(value) ? 'danger' : ['pending','human_review','disputed'].includes(value) ? 'pending' : 'neutral'} label={labels[value] ? text(...labels[value]) : value}/>; }
+function Guardrail() { const { text } = useCopy(); return <Panel title={text('No automatic reward promise','Hakuna ahadi ya zawadi ya moja kwa moja')} className="referral-guardrail"><Icon name="shield" size={22}/><p>{text('Amounts, eligibility, reward type and limits require independent approval before enabling awards. Existing earned rewards remain unchanged.','Kiasi, ustahiki, aina ya zawadi na vikomo vinahitaji idhini huru kabla ya kuwezesha zawadi. Zawadi zilizopatikana hazibadilishwi.')}</p></Panel>; }
+function useColumns(): ColumnDef<Referral>[] { const { text } = useCopy(); return [
+  { id:'case', header:text('Case / referrer','Kesi / mwalikaji'), cell:({row}) => <strong>{row.original.reference} / {row.original.referrer.display_name}</strong> },
+  { accessorKey:'surface', header:text('Surface','Aina'), cell:({row}) => row.original.surface === 'driver' ? text('Driver','Dereva') : row.original.surface === 'client' ? text('Client','Mteja') : text('Other','Nyingine') },
+  { id:'invitee', header:text('Invitee','Mwalikwa'), cell:({row}) => row.original.invitee.display_name },
+  { id:'qualification', header:text('Qualification','Ustahiki'), cell:({row}) => <State value={row.original.qualification_status}/> },
+  { id:'reward', header:text('Reward','Zawadi'), cell:({row}) => <State value={row.original.reward_status}/> },
+  { id:'action', header:text('Action','Hatua'), cell:({row}) => <Link to={`/referrals/${row.original.id}`} aria-label={text(`Open case ${row.original.reference}`,`Fungua kesi ${row.original.reference}`)}>{text('Open case','Fungua kesi')}</Link> },
+]; }
+function Ledger({ rows, fetching }: { rows: RewardEntry[]; fetching: boolean }) { const { text,locale } = useCopy(); const columns: ColumnDef<RewardEntry>[] = [
+  { id:'case',header:text('Case','Kesi'),cell:({row}) => <Link to={`/referrals/${row.original.referral_id}`}>REF-{row.original.referral_id}</Link> },
+  { accessorKey:'id',header:text('Entry','Ingizo') },
+  { id:'kind',header:text('Recorded event','Tukio lililorekodiwa'),cell:({row}) => row.original.kind === 'credit' ? text('Credit','Salio') : row.original.kind === 'reversal' ? text('Reversal','Marejesho') : row.original.kind },
+  { id:'amount',header:text('Amount','Kiasi'),cell:({row}) => `TZS ${new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(row.original.amount_minor/100)}` },
+  { id:'reverse',header:text('Reverses entry','Hurejesha ingizo'),cell:({row}) => row.original.reverses_id ?? text('None','Hakuna') },
+  { id:'date',header:text('Recorded at','Ilirekodiwa'),cell:({row}) => `${new Intl.DateTimeFormat(locale,{timeZone:'Africa/Dar_es_Salaam',dateStyle:'medium'}).format(new Date(row.original.created_at))} EAT` },
+]; return <Panel title={text('Reward ledger','Daftari la zawadi')} className="referral-table"><p className="referral-caption">{text('Recorded credits and reversals are separate append-only entries. These are not a cash balance or a payout confirmation.','Salio na marejesho ni maingizo tofauti yasiyobadilishwa. Hii si salio la fedha wala uthibitisho wa malipo.')}</p><DataTable rows={rows} columns={columns.map(c=>({...c,enableSorting:false}))} externalPagination filterable={false} loading={fetching} previousTimestamp={null} scrollLabel={text('Reward ledger table','Jedwali la daftari la zawadi')} emptyMessage={text('No reward entries match this selection.','Hakuna maingizo ya zawadi yanayolingana.')}/></Panel>; }
+const queryOptions = { retry:false, refetchInterval:30_000, gcTime:0 } as const;
+export function ReferralsScreen() {
+  const { text,locale } = useCopy(); const [params,setParams] = useSearchParams(); const columns = useColumns();
+  const raw=params.get('view') ?? 'all'; const view: View = ['all','needs_review','ledger','programme'].includes(raw) ? raw as View : 'all';
+  const rawAudience=params.get('audience') ?? 'all'; const audience: Audience = ['all','client','driver'].includes(rawAudience) ? rawAudience as Audience : 'all';
+  const rawPage=Number(params.get('page') ?? 1); const page=Number.isSafeInteger(rawPage) && rawPage>0 ? rawPage : 1;
+  const change=(key:string,value:string) => setParams(old=>{const next=new URLSearchParams(old); next.set(key,value); if(key!=='page') next.delete('page'); return next;});
+  const list=useQuery({queryKey:referralKeys.list(view==='needs_review'?'needs_review':'all',audience,['all','needs_review'].includes(view)?page:1),queryFn:({signal})=>loadReferrals(view==='needs_review'?'needs_review':'all',audience,['all','needs_review'].includes(view)?page:1,signal),...queryOptions});
+  const ledger=useQuery({queryKey:referralKeys.ledger(audience,page,''),queryFn:({signal})=>loadRewardLedger(audience,page,'',signal),enabled:view==='ledger',...queryOptions});
+  const programmes=useQuery({queryKey:referralKeys.programmes(page),queryFn:({signal})=>loadProgrammes(page,signal),enabled:view==='programme',...queryOptions});
+  const active=view==='ledger'?ledger:view==='programme'?programmes:list; const error=list.error ?? active.error; useExpiry(error);
+  const blocked=list.isError || active.isError; const summary=blocked?null:list.data?.meta.summary; const pagination=active.data?.meta.pagination;
+  return <div className="referrals-screen"><PageHeader title={text('Refer & Earn','Alika na upate')} subtitle={text('One programme for client and driver referrals · Reward terms remain provisional','Mpango mmoja kwa mialiko ya wateja na madereva · Masharti ya zawadi yanasubiri idhini')}/>
+    <div className="referrals-toolbar"><Tabs idPrefix="referrals" label={text('Referral views','Mitazamo ya mialiko')} value={view} onChange={value=>change('view',value)} items={[{id:'all',label:text('All referrals','Mialiko yote')},{id:'needs_review',label:text('Needs review','Inahitaji ukaguzi')},{id:'ledger',label:text('Reward ledger','Daftari la zawadi')},{id:'programme',label:text('Programme','Mpango')}]}/><Button kind="secondary" onClick={()=>change('view','programme')}>{text('View programme status','Angalia hali ya mpango')}</Button></div>
+    <div className="referral-metrics">{[
+      [text('Invitations','Mialiko'),summary?.invitations,text('Recorded referral cases','Kesi za mwaliko zilizorekodiwa')],
+      [text('Awaiting qualification','Zinasubiri ustahiki'),summary?.awaiting_qualification,text('No confirmed qualification yet','Ustahiki bado haujathibitishwa')],
+      [text('Confirmed rewards','Zawadi zilizothibitishwa'),summary?.confirmed_rewards,text('Count, not a cash balance','Idadi, si salio la fedha')],
+      [text('Review required','Ukaguzi unahitajika'),summary?.review_required,text('Recorded holds, disputes or requests','Kesi zilizoshikiliwa, migogoro au maombi')],
+    ].map(([label,value,detail])=><KpiCard key={String(label)} label={String(label)} value={typeof value==='number'?new Intl.NumberFormat(locale).format(value):null} detail={String(detail)} context=""/>)}</div>
+    <TabPanel id={view} idPrefix="referrals"><div className="referral-filters">{view!=='programme' && <label>{text('Referral audience','Walengwa wa mwaliko')}<select value={audience} onChange={e=>change('audience',e.target.value)}><option value="all">{text('Clients and drivers','Wateja na madereva')}</option><option value="client">{text('Clients','Wateja')}</option><option value="driver">{text('Drivers','Madereva')}</option></select></label>}<p className="referral-caption" role="status">{list.isFetching || active.isFetching ? text('Refreshing current records…','Inapakia rekodi za sasa…') : text('Counts reflect your permitted audience · Refreshes every 30 seconds','Idadi inahusu walengwa wenye ruhusa · Hupakia kila sekunde 30')}</p></div>
+    {blocked?<Failure error={error} retry={()=>{void list.refetch(); if(view==='ledger') void ledger.refetch(); if(view==='programme') void programmes.refetch();}}/>:list.isPending || active.isPending?<LoadingState previousTimestamp={null}/>:view==='ledger'?<Ledger rows={ledger.data?.data ?? []} fetching={ledger.isFetching}/>:view==='programme'?<Panel title={text('Programme approval status','Hali ya idhini ya mpango')}><StatusBadge status="pending" label={text('Not approved','Haijaidhinishwa')}/><p>{text('Reward value, eligibility, limits and expiry are not approved. Awards and programme publication are unavailable.','Thamani ya zawadi, ustahiki, vikomo na muda wa mwisho havijaidhinishwa. Utoaji wa zawadi na uchapishaji wa mpango havipatikani.')}</p>{programmes.data?.data.length ? <ul>{programmes.data.data.map(item=><li key={item.id}>{text('Recorded version','Toleo lililorekodiwa')} {item.revision} · {text('Terms not approved','Masharti hayajaidhinishwa')}</li>)}</ul>:<p>{text('No programme versions have been recorded.','Hakuna matoleo ya mpango yaliyorekodiwa.')}</p>}</Panel>:<Panel title={text('Referral cases','Kesi za mwaliko')} className="referral-table"><DataTable rows={list.data?.data ?? []} columns={columns.map(c=>({...c,enableSorting:false}))} externalPagination filterable={false} loading={list.isFetching} previousTimestamp={null} scrollLabel={text('Referral cases table','Jedwali la kesi za mwaliko')} emptyMessage={text('No referral cases match this selection.','Hakuna kesi za mwaliko zinazolingana.')}/><p className="referral-caption">{text('Invitations, qualification and reward status are separate. Duplicate/self-referral checks require evidence.','Mialiko, ustahiki na hali ya zawadi ni tofauti. Ukaguzi wa urudufu au kujialika unahitaji ushahidi.')}</p></Panel>}
+    {!blocked && pagination && <Pager page={page} last={pagination.last_page} onPage={value=>change('page',String(value))} labels={{previous:text('Previous','Iliyotangulia'),next:text('Next','Inayofuata'),page:text('Page','Ukurasa'),of:text('of','kati ya')}}/>}</TabPanel><Guardrail/>
+  </div>;
+}
+export function ReferralRecord() {
+  const { referralId='' } = useParams(); const { text } = useCopy();
+  const record=useQuery({queryKey:referralKeys.detail(referralId),queryFn:({signal})=>loadReferral(referralId,signal),...queryOptions});
+  const ledger=useQuery({queryKey:referralKeys.ledger('all',1,referralId),queryFn:({signal})=>loadRewardLedger('all',1,referralId,signal),...queryOptions});
+  useExpiry(record.error ?? ledger.error);
+  if(record.isError || ledger.isError) return <Failure error={record.error ?? ledger.error} retry={()=>{void record.refetch();void ledger.refetch();}}/>;
+  if(record.isPending || ledger.isPending) return <LoadingState previousTimestamp={null}/>;
+  const item=record.data.data;
+  return <div className="referrals-screen"><PageHeader title={item.reference} subtitle={text('Recorded attribution, qualification and reward evidence','Uhusiano, ustahiki na ushahidi wa zawadi uliorekodiwa')} above={<Link to="/referrals">{text('Back to referrals','Rudi kwenye mialiko')}</Link>}/><Panel title={text('Referral record','Rekodi ya mwaliko')}><dl className="referral-facts"><dt>{text('Referrer','Mwalikaji')}</dt><dd>{item.referrer.display_name}</dd><dt>{text('Invitee','Mwalikwa')}</dt><dd>{item.invitee.display_name}</dd><dt>{text('Invitation','Mwaliko')}</dt><dd><State value={item.attribution_status}/></dd><dt>{text('Qualification','Ustahiki')}</dt><dd><State value={item.qualification_status}/></dd><dt>{text('Reward','Zawadi')}</dt><dd><State value={item.reward_status}/></dd></dl>{item.review_required && <p>{text('Human review is required. Viewing this record makes no decision and issues no reward.','Ukaguzi wa mtu unahitajika. Kutazama rekodi hii hakufanyi uamuzi wala kutoa zawadi.')}</p>}</Panel><Ledger rows={ledger.data.data} fetching={ledger.isFetching}/>{ledger.data.meta.pagination.last_page>1 && <Link to={`/referrals?view=ledger`}>{text('View the full reward ledger','Angalia daftari lote la zawadi')}</Link>}<Guardrail/></div>;
+}

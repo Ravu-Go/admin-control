@@ -1,0 +1,39 @@
+.page-body-referrals { margin-top: 0; }
+.referrals-screen { display: grid; gap: 24px; min-width: 0; }
+.referrals-screen > *, .referrals-toolbar > * { min-width: 0; }
+.referrals-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.referrals-toolbar .tabs { margin: 0; }
+.referral-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+.referral-metrics .kpi-card { padding: 18px; }
+.referral-metrics .kpi-card > small:empty { display: none; }
+.referral-metrics .kpi-card > strong { margin: 8px 0; font-variant-numeric: tabular-nums; }
+.referral-metrics .kpi-card > p { font-size: 12px; margin-bottom: 0; }
+.referral-table .data-table { margin-top: 20px; }
+.referral-table table { min-width: 900px; }
+.referral-table tbody tr:nth-child(even) { background: var(--color-light); }
+.referral-table td { vertical-align: middle; }
+.referral-table td strong { overflow-wrap: anywhere; }
+.referral-table .table-scroll:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+.referral-filters { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.referral-filters label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
+.referral-filters select { min-height: 40px; max-width: 100%; }
+.referral-caption { color: var(--color-slate-accessible,#626E84); font-size: 12px; line-height: 1.6; }
+.referral-guardrail { position: relative; padding-left: 56px; }
+.referral-guardrail > svg { position: absolute; left: 20px; top: 22px; }
+.referral-guardrail p { color: var(--color-slate-accessible,#626E84); margin-bottom: 0; }
+.referral-facts { display: grid; grid-template-columns: minmax(120px,1fr) minmax(0,2fr); gap: 16px; }
+.referral-facts dd { margin: 0; }
+@media(max-width:1000px) { .referral-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .referral-metrics { grid-template-columns: minmax(0,1fr); } .referrals-toolbar > *, .referral-filters, .referral-filters label { width: 100%; } .referral-facts { grid-template-columns: minmax(0,1fr); gap: 6px; } .referral-facts dd { margin-bottom: 12px; } }
+
+/* A13 native composition: outlined tab controls, a navy selected tab and compact metrics. */
+.referrals-screen > .page-header { margin-bottom: 12px; }
+.referrals-toolbar .tabs { gap: 12px; box-shadow: none; max-width: 100%; }
+.referrals-toolbar .tabs [role=tab] { width: 178px; justify-content: center; border: 2px solid var(--color-line); border-radius: 12px; background: var(--color-white); color: var(--color-ink); font-weight: 700; }
+.referrals-toolbar .tabs [role=tab][aria-selected=true] { background: var(--color-navy); color: var(--color-white); border-color: var(--color-navy); }
+.referrals-toolbar .tabs [role=tab]:hover:not([aria-selected=true]) { background: var(--color-light); }
+.referral-metrics .kpi-card { padding: 16px 18px; }
+.referral-metrics .kpi-card > span { color: var(--color-mutedAccessible); line-height: 20px; }
+.referral-metrics .kpi-card > strong { line-height: 38px; margin: 4px 0; font-size: 34px; }
+.referral-metrics .kpi-card > p { color: var(--color-mutedAccessible); line-height: 18px; margin: 0; }
+.referral-table th { color: var(--color-mutedAccessible); }
