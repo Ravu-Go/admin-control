@@ -1,3 +1,4 @@
+import { testOrigin } from './test-origin';
 import type { Page } from '@playwright/test';
 import { mockStaffApi } from './staff-api';
 import { accountFixture } from './accounts-fixture';
@@ -7,7 +8,7 @@ export async function mockAccounts(page: Page, options: { readOnly?: boolean; ex
   const state = { account: accountFixture(), status: 200, listStatus: 200, delay: 0, readDelay: 0, empty: false, calls: [] as { body: Record<string, unknown>; key: string }[], queries: [] as URL[] };
   await page.route('**/api/v1/admin/console/accounts**', async route => {
     const url = new URL(route.request().url());
-    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key' };
+    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     const json = (status: number, data: unknown) => route.fulfill({ status, headers, body: JSON.stringify(status === 200 ? { data, meta: { server_time: '2026-11-27T08:00:00Z', pagination: { page: 1, per_page: 25, total: state.empty ? 0 : 6, last_page: 1 } } } : { error: status === 409 ? 'version_conflict' : 'unavailable' }) });
     if (route.request().method() === 'POST') {

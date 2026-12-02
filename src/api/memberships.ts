@@ -1,0 +1,31 @@
+import { z } from 'zod';
+import type { components } from './generated/admin';
+import { staffRequest, StaffAuthError } from './staff-auth';
+
+export type Membership = components['schemas']['ConsoleMembership'];
+export type MembershipPlan = components['schemas']['ConsoleMembershipPlan'];
+export type Proposal = components['schemas']['ConsolePlanProposal'];
+const id = z.string().min(1), date = z.iso.datetime({ offset: true }), integer = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER), version = integer.positive();
+const copy = z.object({ en: z.string(), sw: z.string() });
+const fields = { id, version, account_id: id, display_name: z.string(), account_status: z.string(), plan_id: id, plan_code: z.string().nullable(), status: z.string(), period_status: z.enum(['active', 'due_soon', 'grace', 'upcoming', 'inactive']), starts_at: date, ends_at: date, auto_debit: z.literal(false), area_code: z.string().nullable(), dispatch_blockers: z.array(z.string()) };
+const membership: z.ZodType<Membership> = z.object(fields);
+const policy = z.enum(['not_approved', 'pending', 'approved']);
+const plan: z.ZodType<MembershipPlan> = z.object({ id, version, code: z.enum(['BASIC', 'PRO', 'ELITE']), active: z.boolean(), annual_price_minor: integer, currency: z.literal('TZS'), benefits: z.record(z.string(), z.unknown()).nullable(), benefits_status: policy, grace_days: integer.max(365).nullable(), grace_status: policy });
+const proposal: z.ZodType<Proposal> = z.object({ id, version, code: z.enum(['BASIC', 'PRO', 'ELITE']), status: z.enum(['draft', 'pending', 'approved', 'rejected', 'published']), requested_by: id, reviewed_by: id.nullable(), annual_price_minor: integer, currency: z.literal('TZS'), benefits: copy.nullable(), grace_days: integer.max(365).nullable(), request_hash: z.string().regex(/^[a-f0-9]{64}$/), created_at: date, updated_at: date });
+const pagination = z.object({ page: version, last_page: version, per_page: version.max(100), total: integer });
+function parse<T>(schema: z.ZodType<T>, value: unknown): T { const result = schema.safeParse(value); if (!result.success) throw new StaffAuthError(0, 'unavailable'); return result.data; }
+const base = '/api/v1/admin/console';
+export const membershipKeys = { all: ['memberships'] as const, plans: ['memberships', 'plans'] as const, list: (status: string, page: number, area: string) => ['memberships', 'list', status, page, area] as const, detail: (id: string) => ['memberships', 'detail', id] as const, proposals: (page: number) => ['memberships', 'proposals', page] as const };
+export async function loadPlans(signal?: AbortSignal) { return parse(z.object({ data: z.array(plan), meta: z.object({ server_time: date, auto_debit: z.literal(false), billing_period: z.literal('annual') }) }), await staffRequest(`${base}/membership-plans`, undefined, signal)); }
+export async function loadMemberships(status: string, page: number, area: string, signal?: AbortSignal) { return parse(z.object({ data: z.array(membership), meta: z.object({ server_time: date, areas: z.array(z.string()), pagination }) }), await staffRequest(`${base}/memberships?status=${encodeURIComponent(status)}&page=${page}${area ? `&area_code=${encodeURIComponent(area)}` : ''}`, undefined, signal)); }
+export async function loadMembership(membershipId: string, signal?: AbortSignal) { return parse(z.object({ data: z.object({ ...fields, renewals: z.array(z.object({ id, payment_id: id, plan_id: id, starts_at: date, ends_at: date, annual_price_minor: integer, currency: z.literal('TZS') })).max(50) }) }), await staffRequest(`${base}/memberships/${encodeURIComponent(membershipId)}`, undefined, signal)); }
+const commandBody = (command: components['schemas']['ConfirmedVersion']) => ({ version: command.version, reason: command.reason, confirmed: command.confirmed });
+export async function remindMembership(id: string, command: components['schemas']['ConfirmedVersion'], key: string) { return parse(z.object({ data: z.object({ id: z.string(), version, notification_id: z.string().nullable(), delivery: z.enum(['in_app', 'suppressed_by_preference']) }) }), await staffRequest(`${base}/memberships/${encodeURIComponent(id)}/reminders`, commandBody(command), undefined, false, key)).data; }
+export async function loadProposals(page: number, signal?: AbortSignal) { return parse(z.object({ data: z.array(proposal), meta: z.object({ server_time: date, pagination }) }), await staffRequest(`${base}/membership-plan-drafts?page=${page}`, undefined, signal)); }
+export type ProposalFields = Pick<components['schemas']['PlanDraft'], 'code' | 'annual_price_minor' | 'benefits' | 'grace_days'>;
+export async function saveProposal(id: string | null, fields: ProposalFields, command: components['schemas']['ConfirmedVersion'], key: string) {
+  const body = id ? { version: command.version, reason: command.reason, confirmed: command.confirmed, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days } : { ...fields, reason: command.reason, confirmed: command.confirmed };
+  return parse(z.object({ data: proposal }), await staffRequest(`${base}/membership-plan-drafts${id ? `/${encodeURIComponent(id)}` : ''}`, body, undefined, false, key, id ? 'PATCH' : 'POST')).data;
+}
+export type ProposalAction = 'submit' | 'review' | 'publish';
+export async function actOnProposal(record: Proposal, action: ProposalAction, command: components['schemas']['ConfirmedVersion'], key: string, decision: 'approve' | 'reject' = 'approve') { return parse(z.object({ data: proposal }), await staffRequest(`${base}/membership-plan-drafts/${encodeURIComponent(record.id)}/${action}`, action === 'review' ? { ...commandBody(command), decision, request_hash: record.request_hash } : commandBody(command), undefined, false, key)).data; }

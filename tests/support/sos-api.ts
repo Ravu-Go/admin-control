@@ -1,3 +1,4 @@
+import { testOrigin } from './test-origin';
 import type { Page, WebSocketRoute } from '@playwright/test';
 import type { SosDetail } from '../../src/api/sos';
 import { mockStaffApi } from './staff-api';
@@ -8,7 +9,7 @@ export async function mockSosApi(page:Page, options:{readOnly?:boolean;assigned?
   const record:SosDetail={id:'82',version:1,trip_id:'402',person:{id:'14',kind:'driver',display_name:'Amina M.'},status:options.assigned?'contacting':'received',assigned_to:options.assigned?'STAFF-TEST-001':null,received_at:new Date(Date.now()-84000).toISOString(),updated_at:now,acknowledged_at:options.assigned?now:null,resolved_at:null,position_at:new Date(Date.now()-360000).toISOString(),accuracy_meters:25,location_stale_after_seconds:120,location:null,outcome:null,follow_up_owner_id:null,
     events:[{id:'91',actor_id:'14',event:options.assigned?'contacting':'received',note:null,created_at:now}]};
   const state={record,readCount:0,listCount:0,commands:[] as Record<string,unknown>[],status:200,disclosures:0,authCalls:0,socket:null as WebSocketRoute|null};
-  const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-credentials':'true','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,x-xsrf-token,idempotency-key','content-type':'application/json'};
+  const headers={'access-control-allow-origin':testOrigin,'access-control-allow-credentials':'true','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,x-xsrf-token,idempotency-key','content-type':'application/json'};
   await page.route('**/api/v1/admin/console/auth/step-up',route=>route.fulfill({headers,json:{data:{action:'pii.disclose',expires_at:new Date(Date.now()+300000).toISOString()}}}));
   await page.route('**/api/v1/admin/console/sos**',async route=>{
     const path=new URL(route.request().url()).pathname;

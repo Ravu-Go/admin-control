@@ -1,3 +1,4 @@
+import { testOrigin } from './test-origin';
 import type { Page, WebSocketRoute } from '@playwright/test';
 import type { TripDetail } from '../../src/api/trips';
 import { mockStaffApi } from './staff-api';
@@ -8,7 +9,7 @@ export async function mockTripsApi(page:Page,options:{completed?:boolean;readOnl
     receipt:options.completed?{fare_amount:600000,commission_amount:0,driver_gross_amount:600000,currency:'TZS',payment_method:'cash_direct_to_driver',fare_collected_at:now,ended_at:now,estimated_distance_meters:6400,estimated_duration_seconds:1080,trip_duration_seconds:1080,latra_levy_basis_points:100,latra_levy_amount:null,digital_payout_status:'not_applicable'}:null,
     events:[{id:'81',event:options.completed?'ride.completed':'ride.accepted',created_at:now}],disputes:[],safety_incident_ids:[],driver_eligibility_blockers:[]};
   const state={record,readCount:0,listCount:0,commands:[] as {body:Record<string,unknown>;key:string;path:string}[],status:200,commandStatus:200,empty:false,disclosures:0,authCalls:0,socket:null as WebSocketRoute|null,receiptSnapshot:null as TripDetail['receipt']};
-  const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-credentials':'true','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,x-xsrf-token,idempotency-key','content-type':'application/json'};
+  const headers={'access-control-allow-origin':testOrigin,'access-control-allow-credentials':'true','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,x-xsrf-token,idempotency-key','content-type':'application/json'};
   await page.route('**/api/v1/admin/console/auth/step-up',route=>route.fulfill({headers,json:{data:{action:'pii.disclose',expires_at:new Date(Date.now()+300000).toISOString()}}}));
   await page.route('**/api/v1/admin/console/dispatch-stream**',route=>{
     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});

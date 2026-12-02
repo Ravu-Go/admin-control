@@ -1,3 +1,4 @@
+import { testOrigin } from './support/test-origin';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mockStaffApi } from './support/staff-api';
@@ -8,7 +9,7 @@ async function setup(page: import('@playwright/test').Page) {
   const state = { status: 200, requests: [] as URL[] };
   await page.route('**/api/v1/admin/console/overview?*', async route => {
     state.requests.push(new URL(route.request().url()));
-    return route.fulfill({ status: state.status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true' },
+    return route.fulfill({ status: state.status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true' },
       body: JSON.stringify(state.status === 200 ? { data: overviewFixture(), meta: { server_time: '2026-11-26T09:00:00Z', request_id: 'fixture-overview' } } : { error: 'unavailable' }) });
   });
   return state;

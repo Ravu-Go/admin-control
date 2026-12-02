@@ -1,3 +1,4 @@
+import { testOrigin } from './test-origin';
 import type { Page } from '@playwright/test';
 import type { components } from '../../src/api/generated/admin';
 import { mockStaffApi } from './staff-api';
@@ -37,7 +38,7 @@ export async function mockPartners(page: Page, permissions: components['schemas'
   const state = { partner: partnerFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[] };
   await page.route(/\/api\/v1\/admin\/console\/(partners|shops|partner-categories)/, async route => {
     const url = new URL(route.request().url());
-    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true',
+    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true',
       'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key,accept' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     const meta = { server_time: '2026-12-01T10:00:00Z', request_id: 'fixture-request', pagination: { page: 1, per_page: 25, total: 1, last_page: 1 } };

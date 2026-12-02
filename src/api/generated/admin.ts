@@ -1070,7 +1070,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List console commercial proposals; global plans.manage or plans.approve scope required. */
+        get: operations["list_plan_drafts"];
         put?: never;
         /** create plan draft */
         post: operations["create_plan_draft"];
@@ -2914,6 +2915,175 @@ export interface components {
         staff_password_changeResponse: {
             data: components["schemas"]["AuthState"];
         };
+        ConsoleMembership: {
+            id: string;
+            version: number;
+            account_id: string;
+            display_name: string;
+            account_status: string;
+            plan_id: string;
+            plan_code: string | null;
+            status: string;
+            /** @enum {string} */
+            period_status: "active" | "due_soon" | "grace" | "upcoming" | "inactive";
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @enum {boolean} */
+            auto_debit: false;
+            area_code: string | null;
+            dispatch_blockers: string[];
+        };
+        ConsoleMembershipPlan: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            code: "BASIC" | "PRO" | "ELITE";
+            active: boolean;
+            annual_price_minor: number;
+            /** @enum {string} */
+            currency: "TZS";
+            benefits: {
+                [key: string]: unknown;
+            } | null;
+            /** @enum {string} */
+            benefits_status: "not_approved" | "pending" | "approved";
+            grace_days: number | null;
+            /** @enum {string} */
+            grace_status: "not_approved" | "pending" | "approved";
+        };
+        ConsoleRenewal: {
+            id: string;
+            payment_id: string;
+            plan_id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            annual_price_minor: number;
+            /** @enum {string} */
+            currency: "TZS";
+        };
+        ConsoleMembershipDetail: {
+            id: string;
+            version: number;
+            account_id: string;
+            display_name: string;
+            account_status: string;
+            plan_id: string;
+            plan_code: string | null;
+            status: string;
+            /** @enum {string} */
+            period_status: "active" | "due_soon" | "grace" | "upcoming" | "inactive";
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @enum {boolean} */
+            auto_debit: false;
+            area_code: string | null;
+            dispatch_blockers: string[];
+            renewals: components["schemas"]["ConsoleRenewal"][];
+        };
+        ConsoleMembershipReminder: {
+            id: string;
+            version: number;
+            notification_id: string | null;
+            /** @enum {string} */
+            delivery: "in_app" | "suppressed_by_preference";
+        };
+        ConsolePlanProposal: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            code: "BASIC" | "PRO" | "ELITE";
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "rejected" | "published";
+            requested_by: string;
+            reviewed_by: string | null;
+            annual_price_minor: number;
+            /** @enum {string} */
+            currency: "TZS";
+            benefits: components["schemas"]["BilingualCopy"] | null;
+            grace_days: number | null;
+            request_hash: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ConsoleMembershipListResponse: {
+            data: components["schemas"]["ConsoleMembership"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {string} */
+                billing_period: "annual";
+                /** @enum {boolean} */
+                auto_debit: false;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+                areas: string[];
+            };
+        };
+        ConsoleMembershipPlansResponse: {
+            data: components["schemas"]["ConsoleMembershipPlan"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {string} */
+                billing_period: "annual";
+                /** @enum {boolean} */
+                auto_debit: false;
+            };
+        };
+        ConsoleMembershipDetailResponse: {
+            data: components["schemas"]["ConsoleMembershipDetail"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {string} */
+                billing_period: "annual";
+                /** @enum {boolean} */
+                auto_debit: false;
+            };
+        };
+        ConsoleMembershipReminderResponse: {
+            data: components["schemas"]["ConsoleMembershipReminder"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {string} */
+                billing_period: "annual";
+                /** @enum {boolean} */
+                auto_debit: false;
+            };
+        };
+        ConsolePlanProposalResponse: {
+            data: components["schemas"]["ConsolePlanProposal"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ConsolePlanProposalsResponse: {
+            data: components["schemas"]["ConsolePlanProposal"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+            };
+        };
         /** @description TZS minor units at scale 100; unknown monetary amounts are nullable fields, never invented zeros. */
         Money: {
             /** @enum {string} */
@@ -3964,22 +4134,21 @@ export interface components {
             status: "draft" | "pending" | "approved" | "published" | "retired";
         };
         PlanDraft: {
+            reason: string;
             /** @enum {boolean} */
             confirmed: true;
-            reason: string;
             /** @enum {string} */
             code: "BASIC" | "PRO" | "ELITE";
-            annual_price: components["schemas"]["Money"];
+            annual_price_minor: number;
             benefits: components["schemas"]["BilingualCopy"] | null;
             grace_days: number | null;
         };
         PlanEdit: {
-            /** Format: int64 */
-            version: number;
+            reason: string;
             /** @enum {boolean} */
             confirmed: true;
-            reason: string;
-            annual_price: components["schemas"]["Money"];
+            version: number;
+            annual_price_minor: number;
             benefits: components["schemas"]["BilingualCopy"] | null;
             grace_days: number | null;
         };
@@ -7989,14 +8158,10 @@ export interface operations {
     list_memberships: {
         parameters: {
             query?: {
+                status?: "all" | "active" | "renewing" | "expired" | "grace";
+                area_code?: string;
                 page?: number;
                 per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
             };
             header?: never;
             path?: never;
@@ -8010,7 +8175,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_membershipsResponse"];
+                    "application/json": components["schemas"]["ConsoleMembershipListResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8040,7 +8205,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["get_membershipResponse"];
+                    "application/json": components["schemas"]["ConsoleMembershipDetailResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8072,13 +8237,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Accepted for processing; poll operation status. */
-            202: {
+            /** @description Successful response. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["remind_membershipResponse"];
+                    "application/json": components["schemas"]["ConsoleMembershipReminderResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8093,15 +8258,37 @@ export interface operations {
     };
     list_membership_plans: {
         parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleMembershipPlansResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_plan_drafts: {
+        parameters: {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
             };
             header?: never;
             path?: never;
@@ -8115,7 +8302,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_membership_plansResponse"];
+                    "application/json": components["schemas"]["ConsolePlanProposalsResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8151,7 +8338,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["create_plan_draftResponse"];
+                    "application/json": components["schemas"]["ConsolePlanProposalResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8189,7 +8376,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["edit_plan_draftResponse"];
+                    "application/json": components["schemas"]["ConsolePlanProposalResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8227,7 +8414,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["submit_planResponse"];
+                    "application/json": components["schemas"]["ConsolePlanProposalResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8265,7 +8452,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["review_planResponse"];
+                    "application/json": components["schemas"]["ConsolePlanProposalResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -8303,7 +8490,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["publish_planResponse"];
+                    "application/json": components["schemas"]["ConsolePlanProposalResponse"];
                 };
             };
             401: components["responses"]["Error401"];

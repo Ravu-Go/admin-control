@@ -1,8 +1,9 @@
+import { testOrigin } from './support/test-origin';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mockStaffApi } from './support/staff-api';
 
-const headers = { 'content-type': 'application/json', 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true' };
+const headers = { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true' };
 const entry = (id: number, action: string, extra: Record<string, unknown> = {}) => ({
   id: String(id), occurred_at: `2026-11-30T09:${String(10 + id).padStart(2, '0')}:00Z`, action, actor: { id: '21', kind: 'rider', label: 'Rider 21' },
   subject: { type: 'User', id: '21', label: 'Rider 21' }, subject_version: null, reason: null, request_id: 'req-' + id, changes: null, old_values: null, new_values: null, ...extra,

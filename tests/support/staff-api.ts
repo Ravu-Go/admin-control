@@ -1,3 +1,4 @@
+import { testOrigin } from './test-origin';
 import type { Page } from '@playwright/test';
 import type { components } from '../../src/api/generated/admin';
 
@@ -12,7 +13,7 @@ export async function mockStaffApi(page: Page, options: { authenticated?: boolea
   await page.context().addCookies([{ name: 'XSRF-TOKEN', value: 'fixture-csrf-proof', domain: '127.0.0.1', path: '/' }]);
   await page.route('https://staging-api.ravultd.com/**', async route => {
     const path = new URL(route.request().url()).pathname;
-    const headers = { 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-xsrf-token', 'content-type': 'application/json' };
+    const headers = { 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, x-xsrf-token', 'content-type': 'application/json' };
     const json = (status: number, data: unknown) => route.fulfill({ status, headers, body: JSON.stringify({ data, meta: { request_id: 'fixture-request' } }) });
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (path === '/sanctum/csrf-cookie') {
