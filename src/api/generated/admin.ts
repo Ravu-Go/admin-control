@@ -3194,6 +3194,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/partners/{partner}/offer-governance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read bounded partner offer proposals, current partner proof and available membership tiers */
+        get: operations["get_offer_governance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/offer-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create independently governed offer terms
+         * @description Ordinary staff require independent bilingual and policy approval. A current canonical Super Administrator can explicitly attest and publish complete current offer terms without another approver or typed internal note. Publication never confirms redemptions or credits savings. Required evidence, scope, confirmation, step-up, idempotency and versions remain enforced.
+         */
+        post: operations["create_governed_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/offer-drafts/{draft}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit independently governed offer terms
+         * @description Ordinary staff require independent bilingual and policy approval. A current canonical Super Administrator can explicitly attest and publish complete current offer terms without another approver or typed internal note. Publication never confirms redemptions or credits savings. Required evidence, scope, confirmation, step-up, idempotency and versions remain enforced.
+         */
+        patch: operations["edit_governed_offer"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/offer-drafts/{draft}/language-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review language independently governed offer terms
+         * @description Ordinary staff require independent bilingual and policy approval. A current canonical Super Administrator can explicitly attest and publish complete current offer terms without another approver or typed internal note. Publication never confirms redemptions or credits savings. Required evidence, scope, confirmation, step-up, idempotency and versions remain enforced.
+         */
+        post: operations["review_language_governed_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/offer-drafts/{draft}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit independently governed offer terms
+         * @description Ordinary staff require independent bilingual and policy approval. A current canonical Super Administrator can explicitly attest and publish complete current offer terms without another approver or typed internal note. Publication never confirms redemptions or credits savings. Required evidence, scope, confirmation, step-up, idempotency and versions remain enforced.
+         */
+        post: operations["submit_governed_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/offer-drafts/{draft}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review independently governed offer terms
+         * @description Ordinary staff require independent bilingual and policy approval. A current canonical Super Administrator can explicitly attest and publish complete current offer terms without another approver or typed internal note. Publication never confirms redemptions or credits savings. Required evidence, scope, confirmation, step-up, idempotency and versions remain enforced.
+         */
+        post: operations["review_governed_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/offer-drafts/{draft}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish independently governed offer terms
+         * @description Ordinary staff require independent bilingual and policy approval. A current canonical Super Administrator can explicitly attest and publish complete current offer terms without another approver or typed internal note. Publication never confirms redemptions or credits savings. Required evidence, scope, confirmation, step-up, idempotency and versions remain enforced.
+         */
+        post: operations["publish_governed_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/offers/{offer}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause independently governed offer terms
+         * @description Pause the published offer with a required internal reason, confirmation, fresh password proof and current version. Already issued terms and confirmed savings remain unchanged.
+         */
+        post: operations["pause_governed_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3797,6 +3954,10 @@ export interface components {
             claimed_savings: components["schemas"]["Money"];
             confirmed_savings: components["schemas"]["Money"] | null;
             has_evidence: boolean;
+            /** @description Member-claimed amount in integer TZS minor units; null when historical source evidence is unavailable. This does not verify a purchase or confirm savings. */
+            quoted_amount_minor?: number | null;
+            /** @description Member-claimed amount in integer TZS minor units; null when historical source evidence is unavailable. This does not verify a purchase or confirm savings. */
+            paid_amount_minor?: number | null;
         };
         /** @description Notification Center item. Points at a source record and carries no personal data; the console words it from kind and context. */
         StaffNotification: {
@@ -3979,7 +4140,7 @@ export interface components {
              */
             code?: string;
             /** @enum {string} */
-            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage";
+            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage" | "marketplace.manage" | "marketplace.approve";
         };
         StepUp: {
             action: string;
@@ -7365,6 +7526,147 @@ export interface components {
             /** @enum {boolean} */
             confirmed: true;
             version: number;
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            request_hash: string;
+        };
+        OfferGovernanceFields: {
+            title: {
+                en: string;
+                sw: string;
+            };
+            terms: {
+                en: string;
+                sw: string;
+            };
+            audience: ("all" | "clients" | "drivers") | null;
+            eligible_plans: string[] | null;
+            redemption_limit: number | null;
+            starts_at: string | null;
+            ends_at: string | null;
+        };
+        ConsoleOfferProposal: {
+            id: string;
+            partner_id: string;
+            version: number;
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "rejected" | "published";
+            fields: components["schemas"]["OfferGovernanceFields"];
+            requested_by: string;
+            reviewed_by: string | null;
+            request_hash: string;
+            source_current: boolean;
+            missing_fields: string[];
+            language_reviews: {
+                /** @enum {string} */
+                language: "en" | "sw";
+                /** @enum {string} */
+                status: "approved" | "rejected" | "not_reviewed";
+                reviewed_by: string | null;
+            }[];
+            can_edit: boolean;
+            can_review_copy: boolean;
+            can_submit: boolean;
+            can_review: boolean;
+            can_approve: boolean;
+            can_publish: boolean;
+            publication: {
+                id: string;
+                version: number;
+                /** @enum {string} */
+                status: "published" | "paused";
+            } | null;
+        };
+        ConsoleOfferGovernanceContextResponse: {
+            data: {
+                partner: {
+                    id: string;
+                    version: number;
+                    name: string;
+                    category: string;
+                    source_hash: string;
+                    blockers: string[];
+                };
+                drafts: components["schemas"]["ConsoleOfferProposal"][];
+                plans: {
+                    code: string;
+                    name: string;
+                }[];
+                pagination: {
+                    page: number;
+                    per_page: number;
+                    last_page: number;
+                    total: number;
+                };
+            };
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                savings_changed: false;
+            };
+        };
+        ConsoleOfferProposalResponse: {
+            data: components["schemas"]["ConsoleOfferProposal"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                savings_changed: false;
+            };
+        };
+        ConsoleOfferPauseResponse: {
+            data: {
+                id: string;
+                version: number;
+                /** @enum {string} */
+                status: "paused";
+            };
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                savings_changed: false;
+            };
+        };
+        OwnerOptionalOfferGovernanceCreate: {
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description An internal note is optional only for the current canonical Super Administrator. Ordinary staff and rejection decisions require at least 10 characters. Confirmation, applicable password proof, scope, current versions, complete terms and evidence remain required. */
+            reason?: string;
+            partner_version: number;
+            fields: components["schemas"]["OfferGovernanceFields"];
+        };
+        OwnerOptionalOfferGovernanceEdit: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description An internal note is optional only for the current canonical Super Administrator. Ordinary staff and rejection decisions require at least 10 characters. Confirmation, applicable password proof, scope, current versions, complete terms and evidence remain required. */
+            reason?: string;
+            partner_version: number;
+            fields: components["schemas"]["OfferGovernanceFields"];
+        };
+        OwnerOptionalOfferGovernanceLanguageReview: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description An internal note is optional only for the current canonical Super Administrator. Ordinary staff and rejection decisions require at least 10 characters. Confirmation, applicable password proof, scope, current versions, complete terms and evidence remain required. */
+            reason?: string;
+            /** @enum {string} */
+            language: "en" | "sw";
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            request_hash: string;
+        };
+        OwnerOptionalOfferGovernanceReview: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description An internal note is optional only for the current canonical Super Administrator. Ordinary staff and rejection decisions require at least 10 characters. Confirmation, applicable password proof, scope, current versions, complete terms and evidence remain required. */
+            reason?: string;
             /** @enum {string} */
             decision: "approve" | "reject";
             request_hash: string;
@@ -14441,6 +14743,310 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleProgrammeDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_offer_governance: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                partner: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferGovernanceContextResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_governed_offer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerOptionalOfferGovernanceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    edit_governed_offer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerOptionalOfferGovernanceEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    review_language_governed_offer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerOptionalOfferGovernanceLanguageReview"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    submit_governed_offer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerOptionalConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    review_governed_offer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerOptionalOfferGovernanceReview"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    publish_governed_offer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerOptionalConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    pause_governed_offer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                offer: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferPauseResponse"];
                 };
             };
             401: components["responses"]["Error401"];

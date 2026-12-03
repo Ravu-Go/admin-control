@@ -11,7 +11,7 @@ import { blockerLabel, eatDate, statusLabel, useCopy, useExpiry, type Text } fro
 import { Failure } from './PartnersScreen';
 
 const pagerLabels = (text: Text) => ({ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') });
-const money = (minor: number) => `TZS ${Math.round(minor / 100).toLocaleString('en-GB')}`;
+const money = (minor: number) => { const value = BigInt(minor); const cents = value % 100n; return `TZS ${(value / 100n).toLocaleString('en-GB')}${cents ? '.' + String(cents).padStart(2, '0') : ''}`; };
 const partnerLink = (id: string, name: string) => <Link to={`/partners/${encodeURIComponent(id)}`}>{name}</Link>;
 
 /** Waits until typing pauses before the search reaches the server. */
@@ -51,7 +51,7 @@ export function OfferDirectory() {
   const tone = (status: ConsoleOffer['status']) => status === 'published' ? 'success' : status === 'suspended' ? 'danger' : 'neutral';
   const columns: ColumnDef<ConsoleOffer>[] = [
     { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row }) => <strong>{sw ? row.original.title.sw : row.original.title.en}</strong> },
-    { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => partnerLink(row.original.partner_id, row.original.partner_name) },
+    { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <Link to={`/partners/${encodeURIComponent(row.original.partner_id)}/offers`}>{row.original.partner_name}</Link> },
     { id: 'audience', header: text('Audience', 'Walengwa'), cell: ({ row }) => audienceLabel(row.original.audience, text) },
     { id: 'runs', header: text('Runs', 'Muda'), cell: ({ row }) => `${eatDate(row.original.starts_at)} – ${eatDate(row.original.ends_at)}` },
     { id: 'redemptions', header: text('Redemptions', 'Matumizi'), cell: ({ row }) => {
@@ -75,11 +75,11 @@ export function OfferDirectory() {
   </Panel>;
 }
 
-export function RedemptionList() {
+export function RedemptionList({ partnerId, evidence = false }: { partnerId?: string; evidence?: boolean } = {}) {
   const { text, sw } = useCopy();
   const controls = useListControls(text, text('Offer or partner', 'Ofa au mshirika'));
-  const result = useQuery({ queryKey: ['redemptions', controls.page, controls.q, controls.audience], placeholderData: keepPreviousData, retry: false,
-    queryFn: ({ signal }) => loadRedemptions({ page: controls.page, q: controls.q, audience: controls.audience }, signal) });
+  const result = useQuery({ queryKey: ['redemptions', partnerId ?? 'all', controls.page, controls.q, controls.audience], placeholderData: keepPreviousData, retry: false,
+    queryFn: ({ signal }) => loadRedemptions({ page: controls.page, q: controls.q, audience: controls.audience, ...(partnerId ? { partner_id: partnerId } : {}) }, signal) });
   useExpiry(result.error);
   const status = (value: ConsoleRedemption['status']) => ({
     pending: { tone: 'pending', label: text('Awaiting confirmation', 'Inasubiri uthibitisho') },
@@ -100,15 +100,24 @@ export function RedemptionList() {
       : <span className="muted">{money(row.original.claimed_savings.amount_minor)} {text('claimed', 'imedaiwa')}</span> },
     { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => { const value = status(row.original.status); return <StatusBadge status={value.tone} label={value.label}/>; } },
   ];
+  const evidenceColumns: ColumnDef<ConsoleRedemption>[] = [
+    { id: 'reference', header: text('Reference', 'Kumbukumbu'), cell: ({ row }) => <span className="redemption-reference"><strong>#{row.original.id}</strong><small>{eatDate(row.original.created_at)}</small></span> },
+    { id: 'member', header: text('Member', 'Mwanachama'), cell: ({ row }) => member(row.original.member) },
+    { id: 'amounts', header: text('Quoted / paid · claimed', 'Bei / malipo · madai'), cell: ({ row }) => row.original.quoted_amount_minor == null || row.original.paid_amount_minor == null ? text('Not recorded', 'Haijarekodiwa') : `${money(row.original.quoted_amount_minor)} / ${money(row.original.paid_amount_minor)}` },
+    { id: 'saving', header: text('Saving', 'Akiba'), cell: ({ row }) => row.original.confirmed_savings ? money(row.original.confirmed_savings.amount_minor) : <span className="muted">{text('Not counted', 'Haihesabiwi')}</span> },
+    { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => <StatusBadge status={status(row.original.status).tone} label={status(row.original.status).label}/> },
+    { id: 'evidence', header: text('Evidence', 'Ushahidi'), cell: ({ row }) => row.original.has_evidence ? text('File reference recorded', 'Kumbukumbu ya faili imerekodiwa') : text('No file reference', 'Hakuna kumbukumbu ya faili') },
+  ];
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
   const { total, last_page } = result.data.meta.pagination;
-  return <Panel title={text('Redemptions', 'Matumizi ya ofa')}
+  return <Panel title={evidence ? text('Redemption evidence and savings', 'Ushahidi wa matumizi na akiba') : text('Redemptions', 'Matumizi ya ofa')}
     info={<><p>{text('Offers members redeemed at partners, newest first. Members appear only by type and account number; receipts stay private.', 'Ofa ambazo wanachama walitumia kwa washirika, mpya kwanza. Wanachama huonyeshwa kwa aina na namba ya akaunti pekee; risiti hubaki siri.')}</p>
       <p>{text('A saving counts once the redemption is confirmed; until then it shows as claimed.', 'Akiba huhesabiwa matumizi yakithibitishwa; hadi hapo huonyeshwa kama imedaiwa.')}</p></>}>
     {controls.toolbar(`${total} ${text('redemptions', 'matumizi')}`)}
-    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
+    <DataTable rows={result.data.data} columns={evidence ? evidenceColumns : columns} scrollLabel={text('Redemption evidence table', 'Jedwali la ushahidi wa matumizi')} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
     <Pager page={controls.page} last={last_page} onPage={controls.setPage} labels={pagerLabels(text)}/>
+    {evidence && <p className="offer-caption">{text('Only confirmed savings enter the value tracker. Pending claims do not increase totals. Evidence documents stay private; this table does not approve claims.', 'Akiba iliyothibitishwa pekee huingia kwenye jumla. Madai yanayosubiri hayaongezi jumla. Hati za ushahidi hubaki siri; jedwali hili haliidhinishi madai.')}</p>}
   </Panel>;
 }
 
