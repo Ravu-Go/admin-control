@@ -3060,6 +3060,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/referral-programme-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read global programme governance drafts and retained versions */
+        get: operations["list_programme_drafts"];
+        put?: never;
+        /** Create bound referral programme terms */
+        post: operations["create_programme_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/referral-programme-drafts/{programme}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit bound referral programme terms */
+        patch: operations["edit_programme_draft"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/referral-programme-drafts/{programme}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit bound referral programme terms */
+        post: operations["submit_programme_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/referral-programme-drafts/{programme}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review bound referral programme terms */
+        post: operations["review_programme_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/referral-programme-drafts/{programme}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish bound referral programme terms */
+        post: operations["publish_programme_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6766,11 +6852,11 @@ export interface components {
             /** @enum {string} */
             recorded_status: "not_approved" | "draft" | "pending" | "approved" | "published" | "retired" | "rejected";
             /** @enum {string} */
-            terms_status: "not_approved";
-            reward_amount_minor: null;
-            eligibility: null;
-            max_rewards_per_referrer: null;
-            expiry: null;
+            terms_status: "not_approved" | "approved";
+            reward_amount_minor: number | null;
+            eligibility: ("first_completed_ride" | "first_membership_payment") | null;
+            max_rewards_per_referrer: number | null;
+            expiry: string | null;
             /** @enum {string} */
             currency: "TZS";
             /** @enum {boolean} */
@@ -6908,6 +6994,117 @@ export interface components {
             /** @enum {boolean} */
             confirmed: true;
             reason: string;
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            request_hash: string;
+        };
+        ConsoleProgrammeDraft: {
+            id: string;
+            version: number;
+            revision: number;
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "rejected" | "published" | "retired";
+            terms: {
+                en: string;
+                sw: string;
+            };
+            audience: ("all" | "client" | "driver") | null;
+            qualification_rule: ("first_completed_ride" | "first_membership_payment") | null;
+            reward_type: ("credit" | "benefit") | null;
+            reward_amount_minor: number | null;
+            benefit: {
+                en: string;
+                sw: string;
+            };
+            max_rewards_per_referrer: number | null;
+            effective_at: string | null;
+            ends_at: string | null;
+            /** @enum {string} */
+            currency: "TZS";
+            requested_by: string;
+            reviewed_by: string | null;
+            request_hash: string;
+            missing_terms: string[];
+            baseline_current: boolean;
+            /** @enum {string} */
+            terms_status: "not_approved" | "approved";
+            can_edit: boolean;
+            can_submit: boolean;
+            can_review: boolean;
+            can_approve: boolean;
+            can_publish: boolean;
+            published_at: string | null;
+        };
+        ConsoleProgrammeDraftResponse: {
+            data: components["schemas"]["ConsoleProgrammeDraft"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                reward_issuance_available: false;
+            };
+        };
+        ConsoleProgrammeDraftListResponse: {
+            data: components["schemas"]["ConsoleProgrammeDraft"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                reward_issuance_available: false;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+            };
+        };
+        ProgrammeDraftCreate: {
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            terms: {
+                en: string;
+                sw: string;
+            };
+            audience: ("all" | "client" | "driver") | null;
+            qualification_rule: ("first_completed_ride" | "first_membership_payment") | null;
+            reward_type: ("credit" | "benefit") | null;
+            reward_amount_minor: number | null;
+            benefit: {
+                en: string;
+                sw: string;
+            };
+            max_rewards_per_referrer: number | null;
+            effective_at: string | null;
+            ends_at: string | null;
+        };
+        ProgrammeDraftEdit: {
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
+            terms: {
+                en: string;
+                sw: string;
+            };
+            audience: ("all" | "client" | "driver") | null;
+            qualification_rule: ("first_completed_ride" | "first_membership_payment") | null;
+            reward_type: ("credit" | "benefit") | null;
+            reward_amount_minor: number | null;
+            benefit: {
+                en: string;
+                sw: string;
+            };
+            max_rewards_per_referrer: number | null;
+            effective_at: string | null;
+            ends_at: string | null;
+        };
+        ProgrammeDraftReview: {
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
             /** @enum {string} */
             decision: "approve" | "reject";
             request_hash: string;
@@ -13765,6 +13962,225 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleReferralInvestigationResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_programme_drafts: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleProgrammeDraftListResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_programme_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeDraftCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleProgrammeDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    edit_programme_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeDraftEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleProgrammeDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    submit_programme_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleProgrammeDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    review_programme_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeDraftReview"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleProgrammeDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    publish_programme_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleProgrammeDraftResponse"];
                 };
             };
             401: components["responses"]["Error401"];
