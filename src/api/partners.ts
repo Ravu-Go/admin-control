@@ -102,9 +102,10 @@ export async function createPartnerCategory(command: PartnerCategoryCreate, key:
   return parse(z.object({ data: category }), await staffRequest(`${base}/partner-categories`, command, undefined, false, key)).data;
 }
 
-export async function loadShops(filters: { page: number; status?: ShopStatus }, signal?: AbortSignal) {
+export async function loadShops(filters: { page: number; status?: ShopStatus; q?: string }, signal?: AbortSignal) {
   const params = new URLSearchParams({ page: String(filters.page) });
   if (filters.status) params.set('status', filters.status);
+  if (filters.q) params.set('q', filters.q);
   return parse(z.object({ data: z.array(shop), meta: z.object({ pagination, server_time: timestamp }) }), await staffRequest(`${base}/shops?${params}`, undefined, signal));
 }
 export async function loadShop(shopId: string, signal?: AbortSignal) {

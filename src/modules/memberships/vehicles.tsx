@@ -1,0 +1,33 @@
+import type { components } from '../../api/generated/admin';
+import { useMembershipCopy } from './MembershipsScreen';
+
+export type VehicleType = components['schemas']['VehicleType'];
+
+/** Registered vehicle categories in display order. "Car" includes taxis and private hire (private transport). */
+export const VEHICLES: { id: VehicleType; name: [string, string]; hint: [string, string] }[] = [
+  { id: 'motorcycle', name: ['Bodaboda', 'Bodaboda'], hint: ['Motorcycle', 'Pikipiki'] },
+  { id: 'tuktuk', name: ['Bajaji', 'Bajaji'], hint: ['Three-wheeler', 'Magurudumu matatu'] },
+  { id: 'car', name: ['Car', 'Gari'], hint: ['Taxis and private hire', 'Teksi na usafiri binafsi'] },
+];
+
+/** Side-view line icons, one stroke weight, drawn for this console. */
+export function VehicleIcon({ type, size = 20 }: { type: VehicleType; size?: number }) {
+  const paths = {
+    motorcycle: <><circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5 9 10h5l4.5 6.5M9 10 7.5 7H5.5M14 10l1.5-3h2.5"/></>,
+    tuktuk: <><circle cx="6.5" cy="17.5" r="2"/><circle cx="18" cy="17.5" r="2"/><path d="M4.5 17.5H3V10a4 4 0 0 1 4-4h6.5l4 5.5H21v6h-1M8.5 17.5H16M3 11.5h14.5M10.5 6v5.5"/></>,
+    car: <><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H3v-4l2-5h12l3 5h1v4h-2M9 17h6M4 13h16M11 8v5"/></>,
+  };
+  return <svg className="vehicle-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{paths[type]}</svg>;
+}
+
+/** The categories a plan covers; plans published before coverage existed are open to every vehicle. */
+export function VehicleCoverage({ types }: { types: readonly VehicleType[] | null }) {
+  const { text } = useMembershipCopy();
+  if (types === null) return <p className="vehicle-coverage is-open"><span>{text('All vehicles', 'Vyombo vyote')}</span><small>{text('Coverage not set yet', 'Bado haijawekwa')}</small></p>;
+  return <ul className="vehicle-coverage" aria-label={text('Vehicles covered', 'Vyombo vinavyohusika')}>
+    {VEHICLES.filter(vehicle => types.includes(vehicle.id)).map(vehicle => <li key={vehicle.id}><VehicleIcon type={vehicle.id} size={18}/>{text(...vehicle.name)}</li>)}
+  </ul>;
+}
+
+/** Whether a plan is offered to drivers of this vehicle category. */
+export const covers = (types: readonly VehicleType[] | null, vehicle: VehicleType) => types === null || types.includes(vehicle);

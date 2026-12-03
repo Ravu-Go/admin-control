@@ -55,7 +55,12 @@ export const shopFixture = (id = '31'): Shop => ({
 
 export async function mockPartners(page: Page, permissions: components['schemas']['Bootstrap']['permissions'] = ['marketplace.read', 'marketplace.manage']) {
   await mockStaffApi(page, { authenticated: true, enabledFeatures: ['partners'], permissions });
-  const state = { partner: partnerFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[], queries: [] as string[] };
+  const state = { partner: partnerFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[], queries: [] as string[],
+    categories: [
+      { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa' },
+      { id: '2', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Fuel stations', name_sw: 'Vituo vya mafuta' },
+      { id: '3', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Spare parts', name_sw: 'Vipuri' },
+      { id: '4', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Car wash', name_sw: null }] as { id: string; version: number; created_at: string; updated_at: string; created_by: string | null; updated_by: string | null; name: string; name_sw: string | null }[] };
   await page.route(/\/api\/v1\/admin\/console\/(partners|shops|partner-categories|offers|redemptions)/, async route => {
     const url = new URL(route.request().url());
     if (route.request().method() === 'GET') state.queries.push(url.pathname.replace('/api/v1/admin/console', '') + url.search);
@@ -66,6 +71,12 @@ export async function mockPartners(page: Page, permissions: components['schemas'
     const json = (data: unknown) => route.fulfill({ status: 200, headers, body: JSON.stringify({ data, meta }) });
     if (route.request().method() === 'POST') {
       state.calls.push({ path: url.pathname, body: route.request().postDataJSON(), key: route.request().headers()['idempotency-key'] ?? '' });
+      if (url.pathname.endsWith('/partner-categories')) {
+        const body = route.request().postDataJSON() as { name: string; name_sw: string };
+        const created = { id: String(state.categories.length + 1), version: 1, created_at: '2026-12-03T08:00:00Z', updated_at: '2026-12-03T08:00:00Z', created_by: '1', updated_by: '1', name: body.name, name_sw: body.name_sw };
+        state.categories = [...state.categories, created].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+        return route.fulfill({ status: 201, headers, body: JSON.stringify({ data: created, meta }) });
+      }
       const lifecycle = /\/(suspend|reinstate|archive)$/.exec(url.pathname)?.[1];
       if (lifecycle) {
         state.partner = { ...state.partner, status: ({ suspend: 'suspended', reinstate: 'draft', archive: 'archived' } as const)[lifecycle as 'suspend' | 'reinstate' | 'archive'], version: state.partner.version + 1 };
@@ -75,11 +86,7 @@ export async function mockPartners(page: Page, permissions: components['schemas'
         policy_approval: { status: 'pending', request_hash: 'c'.repeat(64), requested_by: '1', approved_by: null, approved_at: null } };
       return json(state.partner);
     }
-    if (url.pathname.endsWith('/partner-categories')) return json([
-      { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa' },
-      { id: '2', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Fuel stations', name_sw: 'Vituo vya mafuta' },
-      { id: '3', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Spare parts', name_sw: 'Vipuri' },
-      { id: '4', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Car wash', name_sw: null }]);
+    if (url.pathname.endsWith('/partner-categories')) return json(state.categories);
     if (url.pathname.endsWith('/offers')) {
       const audience = url.searchParams.get('audience');
       return json(offerFixtures().filter(offer => !audience || offer.audience === audience || offer.audience === 'all'));

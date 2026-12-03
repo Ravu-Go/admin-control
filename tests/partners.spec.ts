@@ -138,3 +138,38 @@ test('A17 offers show partner, audience and confirmed redemptions; redemptions a
   await page.getByRole('tab', { name: 'Ofa' }).click();
   await expect(page.getByRole('row', { name: /Kahawa bure na kifungua kinywa/ })).toContainText('Wateja');
 });
+
+test('Categories tab lists, searches and adds partner categories', async ({ page }) => {
+  test.slow(); // Two accessibility scans and an audited add.
+  const state = await mockPartners(page);
+  await page.goto('/partners?view=categories');
+  const table = page.getByRole('table');
+  await expect(table.getByRole('row')).toHaveCount(5);
+  await expect(table.getByRole('row', { name: /Car wash/ })).toContainText('Not translated');
+  await page.getByRole('searchbox', { name: 'Search categories' }).fill('mafuta');
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(page.getByText('1 of 4 categories')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search categories' }).fill('Pharmacies');
+  await expect(page.getByText('No category matches “Pharmacies”.')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Add category', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add partner category' });
+  await expect(dialog.getByLabel(/^Name in English/)).toHaveValue('Pharmacies');
+  await dialog.getByLabel(/^Name in Swahili/).fill('Maduka ya dawa');
+  await dialog.getByLabel(/^Reason · audited/).fill('Fictional category for pharmacy partners.');
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Add category', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: '“Pharmacies” was added.' })).toBeVisible();
+  await expect(table.getByRole('row', { name: /Pharmacies/ })).toContainText('Maduka ya dawa');
+  expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partner-categories', body: { name: 'Pharmacies', name_sw: 'Maduka ya dawa', confirmed: true } });
+  if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-tab.png', fullPage: true });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('read-only staff see partner categories without Add category', async ({ page }) => {
+  await mockPartners(page, ['marketplace.read']);
+  await page.goto('/partners?view=categories');
+  await expect(page.getByRole('table').getByRole('row', { name: /Restaurants/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Add/ })).toHaveCount(0);
+});
