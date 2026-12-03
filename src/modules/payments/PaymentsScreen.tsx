@@ -60,7 +60,7 @@ export function PaymentsScreen() {
   </div>;
 }
 
-function ProtectedPaymentAction({ title, action, contextKey, version, currentVersion, valid, onCancel, execute, initialReason = '' }: { title: string; action: 'payments.reconcile' | 'exports.create' | 'refunds.request' | 'refunds.approve'; initialReason?: string; contextKey: string; version: number; currentVersion: number; valid: boolean; onCancel: () => void; execute: (command: ConfirmedCommand) => Promise<void> }) {
+function ProtectedPaymentAction({ title, action, contextKey, version, currentVersion, valid, onCancel, execute, initialReason = '' }: { title: string; action: 'referrals.manage' | 'payments.reconcile' | 'exports.create' | 'refunds.request' | 'refunds.approve'; initialReason?: string; contextKey: string; version: number; currentVersion: number; valid: boolean; onCancel: () => void; execute: (command: ConfirmedCommand) => Promise<void> }) {
   const { text } = useCopy(); const [command, setCommand] = useState<ConfirmedCommand | null>(null); const [failed, setFailed] = useState(false); const [error, setError] = useState<unknown>(null); const inFlight = useRef(false); useExpiry(error);
   const failureTarget = useRef<HTMLDivElement>(null);
   useEffect(() => { if (failed) failureTarget.current?.focus(); }, [failed]);

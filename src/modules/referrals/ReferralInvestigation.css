@@ -1,0 +1,29 @@
+.referral-investigation-grid { display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start; }
+.referral-investigation-left { display:grid;gap:24px;min-width:0; }
+.referral-investigation-grid > * { min-width:0; }
+.referral-investigation-status,.referral-decision-actions { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap; }
+.referral-investigation-facts { display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,3fr);gap:18px 16px;margin:28px 0; }
+.referral-investigation-facts dt { color:var(--color-mutedAccessible); }
+.referral-investigation-facts dd { margin:0;overflow-wrap:anywhere; }
+.referral-investigation-facts dd a { display:block;margin-top:6px; }
+.referral-decision-panel form { display:grid;gap:24px;margin-top:28px; }
+.referral-decision-panel form > label { display:grid;gap:8px;font-size:14px;font-weight:700; }
+.referral-decision-panel select,.referral-decision-panel textarea { width:100%;border:2px solid var(--color-line);border-radius:12px;min-height:48px;padding:12px;font:inherit;background:var(--color-white);color:var(--color-ink); }
+.referral-decision-panel textarea { min-height:100px;resize:vertical; }
+.referral-decision-panel fieldset { min-width:0;border:1px solid var(--color-line);border-radius:12px;padding:16px; }
+.referral-decision-panel legend { font-size:14px;font-weight:700; }
+.referral-evidence-choice { display:flex;gap:10px;align-items:center;margin:10px 0; }
+.referral-decision-panel form > .button { width:100%;margin-top:16px; }
+.referral-decision-panel section { margin-top:24px;overflow-wrap:anywhere; }
+.referral-review-history { display:grid;gap:20px;padding-left:22px; }
+.referral-review-history p { margin:6px 0;overflow-wrap:anywhere; }
+.referral-review-history time { color:var(--color-mutedAccessible);font-size:12px; }
+.referral-investigation-left .referral-table table { min-width:600px; }
+@media(max-width:1000px){.referral-investigation-grid {grid-template-columns:minmax(0,1fr);}}
+@media(max-width:600px){.referral-investigation-facts {grid-template-columns:minmax(0,1fr);gap:8px;}.referral-investigation-facts dd {margin-bottom:12px;}}
+
+.referral-investigation-left { grid-template-columns: minmax(0,1fr); }
+.referral-investigation-left > * { min-width:0;max-width:100%; }
+.referral-decision-panel form { grid-template-columns:minmax(0,1fr);min-width:0; }
+.referral-decision-panel form > label,.referral-decision-panel select,.referral-decision-panel textarea { min-width:0;max-width:100%; }
+.referral-decision-panel legend { max-width:100%; }
