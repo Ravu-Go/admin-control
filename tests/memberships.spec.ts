@@ -178,3 +178,29 @@ test('an existing plan can be proposed for retirement, and the proposal says so'
   expect(state.commands[0]?.body).toMatchObject({ code: 'PRO', active: false });
   await expect(page.locator('.membership-proposal')).toContainText('Retires plan');
 });
+
+test('a category with benefit lists gets a tier comparison table and compact cards', async ({ page }) => {
+  test.slow();
+  const state = await mockMembershipsApi(page);
+  const all = ['RAVU verification', 'Digital RAVU ID', 'Standard dispatch', 'Priority dispatch', 'Peak-hour opportunities', 'Premium trips', 'Airport opportunities', 'Corporate customers', 'Maintenance discounts', 'Spare-parts discounts', 'Insurance benefits', 'Legal assistance', 'Health benefits', 'Training', 'Financial opportunities', 'Vehicle protection / GPS', 'Fuel benefits'];
+  const entry = all.filter(line => !['Priority dispatch', 'Peak-hour opportunities', 'Premium trips', 'Airport opportunities', 'Corporate customers', 'Legal assistance', 'Financial opportunities', 'Vehicle protection / GPS'].includes(line));
+  const pro = all.filter(line => !['Corporate customers', 'Vehicle protection / GPS'].includes(line));
+  const benefits = (lines: string[]) => ({ en: lines.join('\n'), sw: lines.map(line => `SW ${line}`).join('\n'), items: lines.map(line => ({ en: line, sw: `SW ${line}` })) });
+  state.plans.push(...([['BODA_ENTRY', 'Boda boda Entry', 6000000, entry], ['BODA_PRO', 'Boda boda Professional', 7500000, pro], ['BODA_PREMIUM', 'Boda boda Premium', 11000000, all]] as const)
+    .map(([code, name, price, lines], index) => ({ ...state.plans[0]!, id: String(20 + index), code, name, annual_price_minor: price, vehicle_types: ['motorcycle' as const], benefits_status: 'approved' as const, benefits: benefits([...lines]) })));
+  await page.goto('/memberships?vehicle=motorcycle');
+  const table = page.getByRole('table', { name: 'Boda boda benefits by tier' });
+  await expect(table.getByRole('columnheader')).toHaveText(['Member benefit', 'Entry', 'Professional', 'Premium']);
+  await expect(table.getByRole('row')).toHaveCount(18);
+  const row = (name: string) => table.getByRole('row', { name: new RegExp(`^${name.replace('/', '\\/')}`) });
+  await expect(row('Priority dispatch').getByRole('cell')).toHaveText([/Not included/, 'Included', 'Included']);
+  await expect(row('Vehicle protection / GPS').getByRole('cell')).toHaveText([/Not included/, /Not included/, 'Included']);
+  await expect(row('RAVU verification').getByRole('cell')).toHaveText(['Included', 'Included', 'Included']);
+  const premium = page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'Boda boda Premium', exact: true }) });
+  await expect(premium.locator('.membership-benefits li')).toHaveCount(4);
+  await expect(premium).toContainText('+13 more · 17 benefits in the comparison below');
+  if (process.env.BENEFIT_SHOTS) await page.screenshot({ path: '/tmp/benefit-matrix.png', fullPage: true });
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
+  await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click();
+  await expect(page.getByRole('table', { name: 'Manufaa ya Bodaboda kwa daraja' }).getByRole('rowheader').first()).toHaveText('SW RAVU verification');
+});

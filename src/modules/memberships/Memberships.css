@@ -90,3 +90,18 @@
 .plan-selling strong{display:block;font-size:14px;color:var(--color-ink)}
 .plan-selling small{display:block;font-size:12px;color:var(--color-mutedAccessible);line-height:1.5}
 .membership-plan-filter>*{min-width:0;max-width:100%}
+
+/* Benefit comparison: one row per benefit, one column per tier, scrolls inside itself on narrow screens. */
+.benefit-comparison{overflow-x:auto;border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white)}
+.benefit-comparison:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px}
+.benefit-comparison table{width:100%;min-width:520px;border-collapse:collapse;font-size:13px}
+.benefit-comparison th,.benefit-comparison td{padding:10px 16px;border-bottom:1px solid var(--color-line);text-align:left}
+.benefit-comparison thead th{position:sticky;top:0;background:var(--color-light);font-size:12px;font-weight:700;color:var(--color-ink)}
+.benefit-comparison thead th:not(:first-child),.benefit-comparison td{text-align:center;width:18%}
+.benefit-comparison tbody th{font-weight:500;color:var(--color-ink)}
+.benefit-comparison tbody tr:last-child>*{border-bottom:0}
+.benefit-comparison tbody tr:hover{background:color-mix(in srgb,var(--color-navy) 3%,var(--color-white))}
+.benefit-comparison td.is-included{color:var(--color-success)}
+.benefit-comparison td.is-included .icon{vertical-align:middle}
+.benefit-comparison td.is-excluded{color:var(--color-mutedAccessible)}
+.membership-benefit-more{margin:-8px 0 20px}
