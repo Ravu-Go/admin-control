@@ -105,3 +105,46 @@
 .benefit-comparison td.is-included .icon{vertical-align:middle}
 .benefit-comparison td.is-excluded{color:var(--color-mutedAccessible)}
 .membership-benefit-more{margin:-8px 0 20px}
+
+/* Fleets: directory, fleet page (billing summary, vehicles, periods, forms) and the pricing calculator. */
+.fleet-name,.fleet-vehicle>span{display:grid;gap:2px}
+.fleet-name small,.fleet-vehicle small{font-size:12px;color:var(--color-mutedAccessible);font-weight:400}
+.fleet-vehicle{display:inline-flex;align-items:center;gap:10px;color:var(--color-navy)}
+.fleet-vehicle strong{color:var(--color-ink);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.fleet-ravu-id{font-size:12px;letter-spacing:.04em;color:var(--color-ink)}
+.fleet-vehicles .membership-row-actions{flex-direction:row;flex-wrap:wrap;gap:4px}
+.fleet-vehicles>.button{margin-top:16px}
+.fleet-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:16px 0 0}
+.fleet-facts>div{display:grid;gap:4px}
+.fleet-facts dt{font-size:12px;color:var(--color-mutedAccessible)}
+.fleet-facts dd{margin:0;font-size:18px;font-weight:700;color:var(--color-ink);font-variant-numeric:tabular-nums}
+.fleet-formula{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;margin:20px 0;padding:16px 20px;border-radius:var(--radius-card);background:color-mix(in srgb,var(--color-navy) 5%,var(--color-white));font-size:15px;font-variant-numeric:tabular-nums}
+.fleet-formula>span[aria-hidden]{color:var(--color-mutedAccessible)}
+.fleet-formula strong{font-size:20px;color:var(--color-navy)}
+.fleet-formula small{flex-basis:100%;font-size:12px;color:var(--color-mutedAccessible)}
+.fleet-unavailable{margin:20px 0;padding:14px 18px;border:2px dashed var(--color-line);border-radius:var(--radius-card);color:var(--color-mutedAccessible);font-size:13px;line-height:1.6}
+.fleet-form,.fleet-inline-form{display:grid;gap:16px}
+.fleet-inline-form{margin:16px 0;padding:16px;border:2px solid var(--color-line);border-radius:var(--radius-card)}
+.fleet-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.fleet-form label,.fleet-inline-form label{display:grid;gap:6px;align-content:start;font-size:13px;font-weight:600}
+.fleet-form input,.fleet-form select,.fleet-inline-form input,.fleet-inline-form select,.fleet-calculator input,.fleet-driver-form input{height:44px;padding:0 12px;border:2px solid var(--color-line);border-radius:var(--radius-button);font:inherit;font-weight:400;background:var(--color-white);color:var(--color-ink);min-width:0}
+.fleet-form input:focus-visible,.fleet-inline-form input:focus-visible,.fleet-calculator input:focus-visible,.fleet-driver-form input:focus-visible,.fleet-form select:focus-visible,.fleet-inline-form select:focus-visible{outline:3px solid var(--color-blue);outline-offset:1px}
+.fleet-inline-form>.membership-editor-actions,.fleet-inline-form>[role=alert],.fleet-inline-form>.membership-caption{grid-column:1/-1}
+.fleet-driver-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fleet-driver-form input{width:140px}
+.fleet-benefit-list{columns:2 240px;margin:12px 0 0;padding-left:18px;font-size:13px;line-height:1.9}
+.fleet-table tr.is-current>*{background:color-mix(in srgb,var(--color-navy) 6%,var(--color-white))}
+.fleet-calculator{display:grid;grid-template-columns:auto 120px minmax(0,1fr);align-items:center;gap:12px 16px;margin-top:20px;padding:16px 20px;border-radius:var(--radius-card);background:var(--color-light)}
+.fleet-calculator label{font-size:13px;font-weight:700}
+.fleet-calculator output{display:grid;gap:2px;font-variant-numeric:tabular-nums}
+.fleet-calculator output strong{font-size:16px;color:var(--color-navy)}
+.fleet-calculator output span{font-size:12px;color:var(--color-mutedAccessible)}
+.fleet-benefits{display:grid;gap:8px;margin-top:20px}
+.fleet-benefits summary{cursor:pointer;font-size:14px;font-weight:600}
+.fleet-benefits summary small{font-weight:400;color:var(--color-mutedAccessible)}
+.fleet-benefits summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:3px;border-radius:4px}
+.fleet-benefits ul{columns:2 240px;margin:8px 0 4px;padding-left:18px;font-size:13px;line-height:1.8}
+@media (max-width:700px){.fleet-calculator{grid-template-columns:1fr}}
+.fleet-table-scroll{overflow-x:auto;margin-top:16px}
+.fleet-table-scroll:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px}
+.fleet-table-scroll>.fleet-table{margin-top:0;min-width:560px}

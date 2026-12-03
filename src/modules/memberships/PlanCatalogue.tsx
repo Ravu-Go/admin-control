@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { planBenefits, type FleetDiscount, type MembershipPlan } from '../../api/memberships';
+import { planBenefits, type FleetTier, type MembershipPlan } from '../../api/memberships';
+import { FleetPricingPanel } from './FleetPricing';
 import { Button, Panel, StatusBadge } from '../../design/components';
 import { SegmentedFilter } from '../../design/SegmentedFilter';
 import { BenefitList } from './MembershipDrafts';
@@ -60,12 +61,12 @@ function BenefitComparison({ plans, category }: { plans: MembershipPlan[]; categ
   </div>;
 }
 
-/** Plans grouped into one pricing table per vehicle category, with retired plans folded away and the fleet discount policy. */
+/** Plans grouped into one pricing table per vehicle category, with retired plans folded away and the fleet membership pricing. */
 export function PlanCatalogue({ plans, fleet, canManage, selected, onSelect, vehicle, onVehicle, fees, onFees }: {
-  plans: MembershipPlan[]; fleet: FleetDiscount[]; canManage: boolean; selected: string | null; onSelect: (id: string | null) => void;
+  plans: MembershipPlan[]; fleet: FleetTier[]; canManage: boolean; selected: string | null; onSelect: (id: string | null) => void;
   vehicle: VehicleType | 'all'; onVehicle: (vehicle: VehicleType | 'all') => void; fees: FeeView; onFees: (fees: FeeView) => void;
 }) {
-  const { text, locale } = useMembershipCopy();
+  const { text } = useMembershipCopy();
   const selling = plans.filter(plan => plan.active).sort(byPrice);
   const retired = plans.filter(plan => !plan.active).sort(byPrice);
   const open = selling.filter(plan => plan.vehicle_types === null);
@@ -75,9 +76,6 @@ export function PlanCatalogue({ plans, fleet, canManage, selected, onSelect, veh
   const card = (plan: MembershipPlan, compared = false) => <PlanCard key={plan.id} plan={plan} fees={fees} compared={compared} open={selected === plan.id} onToggle={() => onSelect(selected === plan.id ? null : plan.id)} canEdit={canManage}/>;
   // A comparison table earns its place once two or more plans in a category list benefits.
   const compare = (group: MembershipPlan[]) => group.filter(plan => planBenefits(plan.benefits).length > 0).length >= 2;
-  // The example uses the cheapest plan of the chosen (or first priced) category, so staff see what a fleet would pay per vehicle.
-  const example = categories.map(item => selling.find(plan => plan.vehicle_types?.includes(item.id))).find(Boolean);
-  const money = (annualMinor: number) => membershipMoney(fees === 'annual' ? annualMinor : monthlyMinor(annualMinor), locale) + (fees === 'annual' ? ` / ${text('year', 'mwaka')}` : ` / ${text('month', 'mwezi')}`);
   return <div className="plan-catalogue">
     <div className="membership-plan-filter">
       <SegmentedFilter label={text('Vehicle category', 'Aina ya chombo')} value={vehicle} onChange={id => onVehicle(id as VehicleType | 'all')}
@@ -109,18 +107,6 @@ export function PlanCatalogue({ plans, fleet, canManage, selected, onSelect, veh
     </section>}
     {retired.length > 0 && <details className="plan-retired"><summary>{text(`Retired plans (${retired.length})`, `Mipango iliyostaafishwa (${retired.length})`)}<small>{text('No longer sold. Members keep the period they paid for.', 'Haiuzwi tena. Wanachama hubaki na kipindi walicholipia.')}</small></summary>
       <div className="membership-plan-grid">{retired.map(plan => card(plan))}</div></details>}
-    {fleet.length > 0 && <Panel title={text('Fleet membership discounts', 'Punguzo la uanachama wa makampuni')} className="fleet-discounts"
-      info={<p>{text('Fleet owners pay each vehicle’s category price less a discount that grows with fleet size. This is recorded policy: fleet accounts and checkout are not available yet.', 'Wamiliki wa makampuni hulipa bei ya kila chombo kulingana na aina yake ukiondoa punguzo linaloongezeka kadiri idadi ya vyombo inavyoongezeka. Hii ni sera iliyorekodiwa: akaunti za makampuni na malipo bado hayapatikani.')}</p>}>
-      <p className="membership-caption">{text('Recorded policy · fleet billing not available yet', 'Sera iliyorekodiwa · malipo ya makampuni bado hayapatikani')}</p>
-      <table className="fleet-table"><caption className="visually-hidden">{text('Fleet discount per vehicle by fleet size', 'Punguzo kwa kila chombo kulingana na idadi ya vyombo')}</caption>
-        <thead><tr><th scope="col">{text('Fleet size', 'Idadi ya vyombo')}</th><th scope="col">{text('Discount per vehicle', 'Punguzo kwa kila chombo')}</th>
-          {example && <th scope="col">{text(`Per vehicle on ${example.name}`, `Kwa kila chombo kwenye ${example.name}`)}</th>}</tr></thead>
-        <tbody>{fleet.map(row => <tr key={row.min_vehicles}>
-          <th scope="row">{row.max_vehicles === null ? text(`${row.min_vehicles - 1}+ vehicles`, `Vyombo ${row.min_vehicles - 1}+`) : text(`${row.min_vehicles}–${row.max_vehicles} vehicles`, `Vyombo ${row.min_vehicles}–${row.max_vehicles}`)}</th>
-          <td>{row.discount_percent === null ? text('Negotiated corporate rate', 'Bei ya makubaliano ya kampuni') : `${row.discount_percent}%`}</td>
-          {example && <td>{row.discount_percent === null ? '—' : money(Math.round(example.annual_price_minor * (100 - row.discount_percent) / 10000) * 100)}</td>}
-        </tr>)}</tbody>
-      </table>
-    </Panel>}
+    {fleet.length > 0 && <FleetPricingPanel tiers={fleet}/>}
   </div>;
 }

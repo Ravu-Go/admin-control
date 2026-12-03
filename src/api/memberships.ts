@@ -6,8 +6,9 @@ export type Membership = components['schemas']['ConsoleMembership'];
 export type MembershipPlan = components['schemas']['ConsoleMembershipPlan'];
 export type Proposal = components['schemas']['ConsolePlanProposal'];
 const id = z.string().min(1), date = z.iso.datetime({ offset: true }), integer = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER), version = integer.positive();
-export type FleetDiscount = components['schemas']['FleetDiscount'];
-const fleetDiscount: z.ZodType<FleetDiscount> = z.object({ min_vehicles: z.number().int().min(2), max_vehicles: z.number().int().min(2).nullable(), discount_percent: z.number().int().min(1).max(100).nullable() });
+export type FleetTier = components['schemas']['FleetTier'];
+const fleetTier: z.ZodType<FleetTier> = z.object({ code: z.enum(['ENTRY', 'PROFESSIONAL', 'PREMIUM', 'ENTERPRISE']), min_vehicles: z.number().int().min(2), max_vehicles: z.number().int().min(2).nullable(),
+  account_fee_minor: z.number().int().nonnegative().nullable(), vehicle_fee_minor: z.number().int().nonnegative().nullable(), benefits: z.array(z.object({ en: z.string(), sw: z.string() })) });
 const planCode = z.string().regex(/^[A-Z][A-Z0-9_]{1,19}$/);
 const vehicleTypes = z.array(z.enum(['motorcycle', 'tuktuk', 'car', 'private_car'])).min(1).max(4).nullable();
 const benefitItem = z.object({ en: z.string().min(1).max(200), sw: z.string().min(1).max(200) });
@@ -21,7 +22,7 @@ const pagination = z.object({ page: version, last_page: version, per_page: versi
 function parse<T>(schema: z.ZodType<T>, value: unknown): T { const result = schema.safeParse(value); if (!result.success) throw new StaffAuthError(0, 'unavailable'); return result.data; }
 const base = '/api/v1/admin/console';
 export const membershipKeys = { all: ['memberships'] as const, plans: ['memberships', 'plans'] as const, list: (status: string, page: number, area: string) => ['memberships', 'list', status, page, area] as const, detail: (id: string) => ['memberships', 'detail', id] as const, proposals: (page: number) => ['memberships', 'proposals', page] as const };
-export async function loadPlans(signal?: AbortSignal) { return parse(z.object({ data: z.array(plan), meta: z.object({ server_time: date, auto_debit: z.literal(false), billing_period: z.literal('annual'), fleet_billing_available: z.literal(false), fleet_discounts: z.array(fleetDiscount) }) }), await staffRequest(`${base}/membership-plans`, undefined, signal)); }
+export async function loadPlans(signal?: AbortSignal) { return parse(z.object({ data: z.array(plan), meta: z.object({ server_time: date, auto_debit: z.literal(false), billing_period: z.literal('annual'), fleet_tiers: z.array(fleetTier) }) }), await staffRequest(`${base}/membership-plans`, undefined, signal)); }
 export async function loadMemberships(status: string, page: number, area: string, signal?: AbortSignal) { return parse(z.object({ data: z.array(membership), meta: z.object({ server_time: date, areas: z.array(z.string()), pagination }) }), await staffRequest(`${base}/memberships?status=${encodeURIComponent(status)}&page=${page}${area ? `&area_code=${encodeURIComponent(area)}` : ''}`, undefined, signal)); }
 export async function loadMembership(membershipId: string, signal?: AbortSignal) { return parse(z.object({ data: z.object({ ...fields, renewals: z.array(z.object({ id, payment_id: id, plan_id: id, starts_at: date, ends_at: date, annual_price_minor: integer, currency: z.literal('TZS') })).max(50) }) }), await staffRequest(`${base}/memberships/${encodeURIComponent(membershipId)}`, undefined, signal)); }
 const commandBody = (command: components['schemas']['ConfirmedVersion']) => ({ version: command.version, reason: command.reason, confirmed: command.confirmed });

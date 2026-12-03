@@ -1046,6 +1046,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/fleets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List fleet (business) memberships; global memberships.read scope. */
+        get: operations["list_fleets"];
+        put?: never;
+        /** Create a fleet account; global memberships.manage scope. */
+        post: operations["create_fleet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/fleets/{fleet}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fleet detail: quote, tier benefits, vehicles and paid periods. */
+        get: operations["get_fleet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit fleet details, status and Enterprise negotiated fees. */
+        patch: operations["update_fleet"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/fleets/{fleet}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a vehicle (gets its own RAVU vehicle ID), optionally linking its driver. */
+        post: operations["add_fleet_vehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/fleets/{fleet}/vehicles/{vehicle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Activate or deactivate a fleet vehicle, or change its driver. */
+        patch: operations["update_fleet_vehicle"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/fleets/{fleet}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a fleet's annual payment for exactly its current total; step-up required. */
+        post: operations["record_fleet_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/membership-plans": {
         parameters: {
             query?: never;
@@ -3405,11 +3492,169 @@ export interface components {
             area_code: string | null;
             dispatch_blockers: string[];
         };
-        /** @description Per-vehicle discount on the matching category's individual price for a fleet of this size. A null discount means a negotiated corporate rate. */
-        FleetDiscount: {
+        /** @description Fleet membership tier: annual account fee plus a fee per active vehicle. Null fees mean negotiated (Enterprise). Benefits include the tiers below. */
+        FleetTier: {
+            /** @enum {string} */
+            code: "ENTRY" | "PROFESSIONAL" | "PREMIUM" | "ENTERPRISE";
             min_vehicles: number;
             max_vehicles: number | null;
-            discount_percent: number | null;
+            account_fee_minor: number | null;
+            vehicle_fee_minor: number | null;
+            benefits: components["schemas"]["PlanBenefitItem"][];
+        };
+        ConsoleFleet: {
+            id: string;
+            version: number;
+            name: string;
+            owner_name: string;
+            area_code: string | null;
+            /** @enum {string} */
+            status: "active" | "suspended" | "closed";
+            active_vehicles: number;
+            tier: ("ENTRY" | "PROFESSIONAL" | "PREMIUM" | "ENTERPRISE") | null;
+            annual_total_minor: number | null;
+            paid_through: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description What the fleet would pay now: account fee + active vehicles x vehicle fee. */
+        FleetQuote: {
+            active_vehicles: number;
+            tier: ("ENTRY" | "PROFESSIONAL" | "PREMIUM" | "ENTERPRISE") | null;
+            account_fee_minor: number | null;
+            vehicle_fee_minor: number | null;
+            total_minor: number | null;
+            negotiated: boolean;
+            unavailable_reason: ("below_fleet_minimum" | "negotiation_required") | null;
+        };
+        ConsoleFleetVehicle: {
+            id: string;
+            version: number;
+            ravu_id: string;
+            /** @enum {string} */
+            vehicle_type: "motorcycle" | "tuktuk" | "car" | "private_car" | "bus" | "truck";
+            plate: string;
+            make: string | null;
+            model: string | null;
+            driver: {
+                id: string;
+                display_name: string;
+            } | null;
+            /** @enum {string} */
+            status: "active" | "inactive";
+            /** @description Included in the fleet's current paid period. */
+            covered: boolean;
+        };
+        ConsoleFleetPeriod: {
+            id: string;
+            /** @enum {string} */
+            tier: "ENTRY" | "PROFESSIONAL" | "PREMIUM" | "ENTERPRISE";
+            vehicle_count: number;
+            account_fee_minor: number;
+            vehicle_fee_minor: number;
+            total_minor: number;
+            payment_reference: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            recorded_by: string;
+        };
+        FleetCreate: {
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            name: string;
+            owner_name: string;
+            owner_phone?: string | null;
+            owner_account_id?: number | null;
+            area_code?: string | null;
+            negotiated_account_fee_minor?: number | null;
+            negotiated_vehicle_fee_minor?: number | null;
+        };
+        FleetEdit: {
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
+            name: string;
+            owner_name: string;
+            owner_phone?: string | null;
+            owner_account_id?: number | null;
+            area_code?: string | null;
+            negotiated_account_fee_minor?: number | null;
+            negotiated_vehicle_fee_minor?: number | null;
+            /** @enum {string} */
+            status: "active" | "suspended" | "closed";
+        };
+        FleetVehicleCreate: {
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
+            /** @enum {string} */
+            vehicle_type: "motorcycle" | "tuktuk" | "car" | "private_car" | "bus" | "truck";
+            plate: string;
+            make?: string | null;
+            model?: string | null;
+            driver_account_id?: number | null;
+        };
+        FleetVehicleEdit: {
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
+            /** @enum {string} */
+            status: "active" | "inactive";
+            driver_account_id: number | null;
+        };
+        /** @description Record a fleet's annual payment received outside the app. Starts when the latest period ends (or now) and covers the vehicles active now. */
+        FleetPaymentRecord: {
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
+            payment_reference: string;
+            /** @description Must equal the fleet's current annual total. */
+            amount_minor: number;
+        };
+        ConsoleFleetDetail: {
+            id: string;
+            version: number;
+            name: string;
+            owner_name: string;
+            area_code: string | null;
+            /** @enum {string} */
+            status: "active" | "suspended" | "closed";
+            active_vehicles: number;
+            tier: ("ENTRY" | "PROFESSIONAL" | "PREMIUM" | "ENTERPRISE") | null;
+            annual_total_minor: number | null;
+            paid_through: string | null;
+            /** Format: date-time */
+            created_at: string;
+            owner_phone_masked: string | null;
+            owner_account_id: string | null;
+            negotiated_account_fee_minor: number | null;
+            negotiated_vehicle_fee_minor: number | null;
+            quote: components["schemas"]["FleetQuote"];
+            benefits: components["schemas"]["PlanBenefitItem"][];
+            vehicles: components["schemas"]["ConsoleFleetVehicle"][];
+            periods: components["schemas"]["ConsoleFleetPeriod"][];
+        };
+        ConsoleFleetListResponse: {
+            data: components["schemas"]["ConsoleFleet"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                pagination: components["schemas"]["Pagination"];
+            };
+        };
+        ConsoleFleetResponse: {
+            data: components["schemas"]["ConsoleFleetDetail"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
         };
         /**
          * @description motorcycle = bodaboda, tuktuk = bajaji, car = taxi; private_car = owner-driven cars not for hire (memberships only, never dispatched).
@@ -3542,12 +3787,7 @@ export interface components {
                 billing_period: "annual";
                 /** @enum {boolean} */
                 auto_debit: false;
-                /**
-                 * @description Fleet accounts and discounted checkout are not built yet; the discounts are recorded policy.
-                 * @enum {boolean}
-                 */
-                fleet_billing_available: false;
-                fleet_discounts: components["schemas"]["FleetDiscount"][];
+                fleet_tiers: components["schemas"]["FleetTier"][];
             };
         };
         ConsoleMembershipDetailResponse: {
@@ -9794,6 +10034,258 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleMembershipReminderResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_fleets: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                q?: string;
+                status?: "active" | "suspended" | "closed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleFleetListResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_fleet: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleFleetResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_fleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleFleetResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    update_fleet: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                fleet: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleFleetResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    add_fleet_vehicle: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                fleet: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetVehicleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleFleetResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    update_fleet_vehicle: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                fleet: string;
+                vehicle: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetVehicleEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleFleetResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    record_fleet_payment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                fleet: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetPaymentRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleFleetResponse"];
                 };
             };
             401: components["responses"]["Error401"];
