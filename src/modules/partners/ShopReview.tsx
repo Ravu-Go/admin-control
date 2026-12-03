@@ -53,7 +53,7 @@ export function ShopReviewScreen() {
 
 function ReviewForm({ shop, onSaved }: { shop: ConsoleShop; onSaved: (shop: ConsoleShop) => Promise<void> }) {
   const { text } = useCopy();
-  const { clear } = useStaffSession();
+  const { clear, session } = useStaffSession();
   const [decision, setDecision] = useState<Decision>(shop.approval_blockers.length ? 'reject' : 'approve');
   const [reason, setReason] = useState('');
   const [evidence, setEvidence] = useState('');
@@ -63,7 +63,7 @@ function ReviewForm({ shop, onSaved }: { shop: ConsoleShop; onSaved: (shop: Cons
   const command = useRef<{ json: string; key: string } | null>(null);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (reason.trim().length < 10) { setError(text('Enter a reason of at least 10 characters.', 'Weka sababu ya angalau herufi 10.')); return; }
+    if (!(session?.is_super_admin && decision === 'approve') && reason.trim().length < 10) { setError(text('Enter a reason of at least 10 characters.', 'Weka sababu ya angalau herufi 10.')); return; }
     if (decision === 'approve' && evidence.trim().length < 10) { setError(text('Describe the evidence checked (at least 10 characters).', 'Eleza ushahidi uliokaguliwa (angalau herufi 10).')); return; }
     if (!confirmed) { setError(text('Confirm before continuing.', 'Thibitisha kabla ya kuendelea.')); return; }
     const payload = { version: shop.version, confirmed: true as const, reason: reason.trim(), decision, evidence: evidence.trim() || null };
@@ -83,7 +83,7 @@ function ReviewForm({ shop, onSaved }: { shop: ConsoleShop; onSaved: (shop: Cons
         <input type="radio" name="shop-decision" checked={decision === value} disabled={value === 'approve' && shop.approval_blockers.length > 0} onChange={() => setDecision(value)}/>{labels[value]}</label>)}
     </fieldset>
     {decision === 'approve' && <label htmlFor="shop-evidence">{text('Evidence checked · kept private', 'Ushahidi uliokaguliwa · ni siri')}<textarea id="shop-evidence" value={evidence} onChange={event => setEvidence(event.target.value)} maxLength={4000}/></label>}
-    <label htmlFor="shop-reason">{text('Reason · shown to the merchant and audited', 'Sababu · huonyeshwa kwa mfanyabiashara na hukaguliwa')}<textarea id="shop-reason" value={reason} onChange={event => setReason(event.target.value)} maxLength={2000}/></label>
+    <label htmlFor="shop-reason">{session?.is_super_admin && decision === 'approve' ? text('Note · optional and audited', 'Maelezo · hiari na yanarekodiwa') : text('Reason · shown to the merchant and audited', 'Sababu · huonyeshwa kwa mfanyabiashara na hukaguliwa')}<textarea id="shop-reason" value={reason} onChange={event => setReason(event.target.value)} maxLength={2000}/></label>
     <label className="partner-check"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)}/>{text('I confirm this decision.', 'Nathibitisha uamuzi huu.')}</label>
     {error && <p role="alert">{error}</p>}
     <Button type="submit" kind={decision === 'approve' ? 'primary' : 'danger'} disabled={busy}>{busy ? text('Saving…', 'Inahifadhi…') : `${labels[decision]} ${text('shop', 'duka')}`}</Button>

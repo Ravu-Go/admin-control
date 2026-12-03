@@ -1,4 +1,5 @@
 import { test,expect } from '@playwright/test';
+import { testOrigin } from './support/test-origin';
 import AxeBuilder from '@axe-core/playwright';
 import { mockProgrammesApi } from './support/programmes-api';
 for(const width of [1440,390])for(const sw of [false,true])test(`A15 programme layout and accessibility ${width} ${sw?'sw':'en'}`,async({page},info)=>{
@@ -18,3 +19,21 @@ test('stale programme preserves unsaved copy and blocks confirmation until expli
 test('approved programme still needs explicit protected publication',async({page})=>{const state=await mockProgrammesApi(page,{approved:true});await page.goto('/referrals/programme?draft=51');await expect(page.getByRole('heading',{name:'Ready for publication',exact:true})).toBeVisible();await page.getByRole('button',{name:'Publish programme',exact:true}).click();expect(state.commands).toHaveLength(0);await confirm(page);await password(page);await expect(page.getByRole('heading',{name:'Approved version published',exact:true})).toBeVisible();expect(state.commands[0]!.path).toContain('/51/publish');expect(state.commands[0]!.body).not.toHaveProperty('reward_amount_minor');});
 
 test('temporary read failure retains unsaved terms but blocks actions until current records reload',async({page})=>{const state=await mockProgrammesApi(page);await page.goto('/referrals/programme?draft=51');await page.getByLabel('Value · TZS',{exact:true}).fill('250');state.status=503;await page.getByRole('button',{name:'Reload programme versions',exact:true}).click();await expect(page.getByRole('alert')).toBeVisible();await expect(page.getByLabel('Value · TZS',{exact:true})).toHaveValue('250');await expect(page.getByRole('button',{name:'Save draft',exact:true})).toBeDisabled();state.status=200;await page.getByRole('button',{name:'Reload programme versions',exact:true}).click();await expect(page.getByRole('button',{name:'Save draft',exact:true})).toBeEnabled();await expect(page.getByLabel('Value · TZS',{exact:true})).toHaveValue('250');expect(state.commands).toHaveLength(0);});
+
+test('owner publication accepts an empty note but still needs confirmation and a fresh password',async({page})=>{
+ const state=await mockProgrammesApi(page); state.rows[0]!.can_publish=true;
+ await page.route('**/api/v1/admin/console/bootstrap',async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':testOrigin,'access-control-allow-credentials':'true'}});
+  const {bootstrapFixture}=await import('./support/staff-api'); const data=bootstrapFixture(); data.is_super_admin=true; data.permissions=['referrals.read','programmes.manage','programmes.approve']; await route.fulfill({headers:{'content-type':'application/json','access-control-allow-origin':testOrigin,'access-control-allow-credentials':'true'},json:{data}});
+ });
+ await page.goto('/referrals/programme?draft=51');
+ await page.getByLabel('Value · TZS',{exact:true}).fill('250');
+ await expect(page.getByRole('button',{name:'Publish programme',exact:true})).toBeDisabled();
+ await page.getByLabel('Value · TZS',{exact:true}).fill('100');
+ await page.getByRole('button',{name:'Publish programme',exact:true}).click();
+ const dialog=page.getByRole('dialog');await expect(dialog.getByLabel('Note · optional',{exact:true})).toBeVisible();
+ await dialog.getByRole('button',{name:'Confirm',exact:true}).click();expect(state.commands).toHaveLength(0);
+ await dialog.getByRole('checkbox').check();await dialog.getByRole('button',{name:'Confirm',exact:true}).click();expect(state.commands).toHaveLength(0);
+ await password(page);await expect(page.getByRole('heading',{name:'Approved version published',exact:true})).toBeVisible();
+ expect(state.commands[0]!.body.reason).toBe('');expect(state.commands[0]!.body.confirmed).toBe(true);expect(state.stepCalls).toBe(1);
+});

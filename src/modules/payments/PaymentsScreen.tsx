@@ -66,7 +66,7 @@ function ProtectedPaymentAction({ title, action, contextKey, version, currentVer
   useEffect(() => { if (failed) failureTarget.current?.focus(); }, [failed]);
   if (failed) return <div ref={failureTarget} tabIndex={-1}><Panel title={text('Action was not confirmed', 'Hatua haijathibitishwa')}><p role="alert">{text('Reload current records before retrying. The same request key is retained.', 'Pakia rekodi za sasa kabla ya kurudia. Ufunguo uleule wa ombi umehifadhiwa.')}</p><div className="payments-actions"><Button disabled={!valid || version !== currentVersion} onClick={() => setFailed(false)}>{text('Verify and retry', 'Thibitisha na ujaribu tena')}</Button><Button kind="secondary" onClick={onCancel}>{text('Close', 'Funga')}</Button></div></Panel></div>;
   if (command) return <CriticalActionDialog action={action} actionLabel={title} contextKey={contextKey} onCancel={onCancel} onVerified={() => { if (inFlight.current || !valid || version !== currentVersion) { setFailed(true); return; } inFlight.current = true; void execute(command).catch(value => { setError(value); setFailed(true); }).finally(() => { inFlight.current = false; }); }}/ >;
-  return <ConfirmDialog title={title} initialReason={initialReason} version={version} currentVersion={currentVersion} canConfirm={valid} onCancel={onCancel} onConfirm={async value => setCommand(value)}/>;
+  return <ConfirmDialog reasonOptional={action === 'programmes.manage' || action === 'programmes.approve' && !contextKey.includes('reject')} title={title} initialReason={initialReason} version={version} currentVersion={currentVersion} canConfirm={valid} onCancel={onCancel} onConfirm={async value => setCommand(value)}/>;
 }
 
 

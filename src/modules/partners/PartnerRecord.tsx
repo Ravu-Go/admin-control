@@ -15,7 +15,7 @@ import './Partners.css';
 
 type StepKind = 'verification' | 'copy-en' | 'copy-sw' | 'submit' | 'review' | 'publish';
 
-function availableSteps(partner: Partner, permissions: string[]): StepKind[] {
+function availableSteps(partner: Partner, permissions: string[], owner = false): StepKind[] {
   const manage = permissions.includes('marketplace.manage');
   const approve = permissions.includes('marketplace.approve');
   const steps: StepKind[] = [];
@@ -25,7 +25,7 @@ function availableSteps(partner: Partner, permissions: string[]): StepKind[] {
   for (const review of partner.reviews) if (approve && partner.copy && review.status !== 'approved') steps.push(review.language === 'en' ? 'copy-en' : 'copy-sw');
   if (manage && partner.status === 'draft') steps.push('submit');
   if (approve && partner.status === 'pending') steps.push('review');
-  if (approve && partner.status === 'approved') steps.push('publish');
+  if (approve && (partner.status === 'approved' || owner && ['draft', 'pending'].includes(partner.status) && partner.publish_blockers.length === 0)) steps.push('publish');
   return steps;
 }
 
@@ -79,7 +79,7 @@ export function PartnerRecordScreen() {
         </Panel>
       </div>
       <div className="partner-column">
-        <Panel title={text('Listing controls', 'Masharti ya uorodheshaji')} description={text('Verification, bilingual review and independent approval before publishing', 'Uthibitisho, ukaguzi wa lugha mbili na idhini huru kabla ya kuchapisha')}>
+        <Panel title={text('Listing controls', 'Masharti ya uorodheshaji')} description={session?.is_super_admin ? text('Complete verification and both languages; your owner approval is audited when you publish','Kamilisha uthibitisho na lugha zote mbili; idhini yako inarekodiwa unapochapisha') : text('Verification, bilingual review and independent approval before publishing', 'Uthibitisho, ukaguzi wa lugha mbili na idhini huru kabla ya kuchapisha')}>
           <Blockers title={text('Still required', 'Bado inahitajika')} done={partner.status === 'published' ? text('Published', 'Imechapishwa') : text('Ready to publish', 'Tayari kuchapishwa')}
             items={partner.publish_blockers.map(item => blockerLabel(item, text))}/>
           <dl className="partner-facts">
@@ -88,7 +88,7 @@ export function PartnerRecordScreen() {
             <dt>{text('Approval', 'Idhini')}</dt><dd>{({ not_approved: text('Not approved', 'Haijaidhinishwa'), pending: text('Awaiting independent review', 'Inasubiri ukaguzi huru'), approved: text('Approved', 'Imeidhinishwa'), rejected: text('Rejected', 'Imekataliwa') })[partner.policy_approval.status]}</dd>
           </dl>
           {step && step !== 'licence' ? <StepForm key={step} partner={partner} step={step} onCancel={() => setStep(null)} onSaved={updated => void saved(updated, text('Recorded. The partner record is up to date.', 'Imerekodiwa. Rekodi ya mshirika iko sasa.'))}/>
-            : <div className="partner-actions">{availableSteps(partner, permissions).map(kind => <Button key={kind} kind={kind === 'publish' || kind === 'submit' ? 'primary' : 'secondary'} onClick={() => { setNotice(''); setStep(kind); }}>{stepTitle(kind, text)}</Button>)}</div>}
+            : <div className="partner-actions">{availableSteps(partner, permissions, session?.is_super_admin === true).map(kind => <Button key={kind} kind={kind === 'publish' || kind === 'submit' ? 'primary' : 'secondary'} onClick={() => { setNotice(''); setStep(kind); }}>{stepTitle(kind, text)}</Button>)}</div>}
         </Panel>
       </div>
     </div>
@@ -98,7 +98,7 @@ export function PartnerRecordScreen() {
 /** One workflow step: extra inputs for the step, an audited reason and explicit confirmation. */
 function StepForm({ partner, step, onCancel, onSaved }: { partner: Partner; step: StepKind; onCancel: () => void; onSaved: (partner: Partner) => void }) {
   const { text } = useCopy();
-  const { clear } = useStaffSession();
+  const { clear, session } = useStaffSession();
   const [reason, setReason] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [decision, setDecision] = useState<'approve' | 'reject'>('approve');
@@ -109,7 +109,7 @@ function StepForm({ partner, step, onCancel, onSaved }: { partner: Partner; step
   const [busy, setBusy] = useState(false);
   const command = useRef<{ json: string; key: string } | null>(null);
   const build = (): PartnerStep | string => {
-    if (reason.trim().length < 10) return text('Enter a reason of at least 10 characters.', 'Weka sababu ya angalau herufi 10.');
+    if ((!session?.is_super_admin || step === 'review' && decision === 'reject') && reason.trim().length < 10) return text('Enter a reason of at least 10 characters.', 'Weka sababu ya angalau herufi 10.');
     if (!confirmed) return text('Confirm before continuing.', 'Thibitisha kabla ya kuendelea.');
     const base = { version: partner.version, confirmed: true as const, reason: reason.trim() };
     switch (step) {
@@ -151,7 +151,7 @@ function StepForm({ partner, step, onCancel, onSaved }: { partner: Partner; step
     {decides && <fieldset><legend>{text('Decision', 'Uamuzi')}</legend>
       {(['approve', 'reject'] as const).map(value => <label key={value} className="partner-check"><input type="radio" name="decision" checked={decision === value} onChange={() => setDecision(value)}/>{value === 'approve' ? text('Approve', 'Idhinisha') : text('Reject', 'Kataa')}</label>)}
     </fieldset>}
-    <label htmlFor="step-reason">{text('Reason · audited', 'Sababu · inakaguliwa')}<textarea id="step-reason" value={reason} onChange={event => setReason(event.target.value)} maxLength={2000}/></label>
+    <label htmlFor="step-reason">{session?.is_super_admin && !(step === 'review' && decision === 'reject') ? text('Note · optional and audited', 'Maelezo · hiari na yanarekodiwa') : text('Reason · audited', 'Sababu · inakaguliwa')}<textarea id="step-reason" value={reason} onChange={event => setReason(event.target.value)} maxLength={2000}/></label>
     <label className="partner-check"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)}/>{text('I confirm this decision.', 'Nathibitisha uamuzi huu.')}</label>
     {error && <p role="alert">{error}</p>}
     <div className="two-buttons"><Button type="button" kind="secondary" disabled={busy} onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button>
@@ -161,7 +161,7 @@ function StepForm({ partner, step, onCancel, onSaved }: { partner: Partner; step
 
 function LicenceUpload({ partner, onCancel, onSaved }: { partner: Partner; onCancel: () => void; onSaved: (partner: Partner) => void }) {
   const { text } = useCopy();
-  const { clear } = useStaffSession();
+  const { clear, session } = useStaffSession();
   const [file, setFile] = useState<File | null>(null);
   const [reason, setReason] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -172,7 +172,7 @@ function LicenceUpload({ partner, onCancel, onSaved }: { partner: Partner; onCan
     event.preventDefault();
     if (!file) { setError(text('Choose a PDF or image file.', 'Chagua faili la PDF au picha.')); return; }
     if (file.size > 5 * 1024 * 1024) { setError(text('The file must be at most 5 MB.', 'Faili lisizidi MB 5.')); return; }
-    if (reason.trim().length < 10 || !confirmed) { setError(text('Enter a reason of at least 10 characters and confirm.', 'Weka sababu ya angalau herufi 10 na uthibitishe.')); return; }
+    if ((!session?.is_super_admin && reason.trim().length < 10) || !confirmed) { setError(text('Enter a reason of at least 10 characters and confirm.', 'Weka sababu ya angalau herufi 10 na uthibitishe.')); return; }
     setBusy(true); setError('');
     try { onSaved(await uploadPartnerLicence(partner.id, { version: partner.version, confirmed: true, reason: reason.trim() }, file, key.current)); }
     catch (failure) {
@@ -184,7 +184,7 @@ function LicenceUpload({ partner, onCancel, onSaved }: { partner: Partner; onCan
   return <form className="partner-step" noValidate onSubmit={event => void submit(event)} aria-label={text('Upload licence document', 'Pakia hati ya leseni')}>
     <label htmlFor="licence-file">{text('Licence document · PDF, JPEG, PNG or WebP, up to 5 MB', 'Hati ya leseni · PDF, JPEG, PNG au WebP, hadi MB 5')}
       <input id="licence-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={event => { setFile(event.target.files?.[0] ?? null); key.current = crypto.randomUUID(); }}/></label>
-    <label htmlFor="licence-reason">{text('Reason · audited', 'Sababu · inakaguliwa')}<textarea id="licence-reason" value={reason} onChange={event => setReason(event.target.value)} maxLength={2000}/></label>
+    <label htmlFor="licence-reason">{session?.is_super_admin ? text('Note · optional and audited', 'Maelezo · hiari na yanarekodiwa') : text('Reason · audited', 'Sababu · inakaguliwa')}<textarea id="licence-reason" value={reason} onChange={event => setReason(event.target.value)} maxLength={2000}/></label>
     <label className="partner-check"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)}/>{text('This is the partner’s current business licence.', 'Hii ni leseni ya sasa ya biashara ya mshirika.')}</label>
     {error && <p role="alert">{error}</p>}
     <div className="two-buttons"><Button type="button" kind="secondary" disabled={busy} onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button>
@@ -193,11 +193,12 @@ function LicenceUpload({ partner, onCancel, onSaved }: { partner: Partner; onCan
 }
 
 export function PartnerCreateScreen() {
+  const { session } = useStaffSession();
   const { text } = useCopy();
   const navigate = useNavigate();
   const client = useQueryClient();
   return <div className="partners-screen">
-    <PageHeader title={text('Add partner', 'Ongeza mshirika')} subtitle={text('Saved as a draft. Verification, copy review and independent approval follow before publishing.', 'Huhifadhiwa kama rasimu. Uthibitisho, ukaguzi wa maandishi na idhini huru hufuata kabla ya kuchapisha.')}
+    <PageHeader title={text('Add partner', 'Ongeza mshirika')} subtitle={session?.is_super_admin ? text('Save a draft, complete verification and publish with your audited owner approval.','Hifadhi rasimu, kamilisha uthibitisho na uchapishe kwa idhini yako inayorekodiwa.') : text('Saved as a draft. Verification, copy review and independent approval follow before publishing.', 'Huhifadhiwa kama rasimu. Uthibitisho, ukaguzi wa maandishi na idhini huru hufuata kabla ya kuchapisha.')}
       above={<Link to="/partners">← {text('Partner directory', 'Orodha ya washirika')}</Link>}/>
     <PartnerForm onCancel={() => navigate('/partners')} onSaved={partner => { client.setQueryData(['partner', partner.id], partner); void client.invalidateQueries({ queryKey: ['partners'] }); navigate(`/partners/${encodeURIComponent(partner.id)}`); }}/>
   </div>;

@@ -1,10 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StaffAuthority } from '../app/StaffAuthority';
 import { ConfirmDialog, MaskedField, type ConfirmedCommand } from './components';
 import { LoadingState } from './States';
 
 describe('controlled actions', () => {
+  it('allows an optional owner note only for an explicitly eligible administrative dialog', async () => {
+    const user = userEvent.setup(); const handler = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(<StaffAuthority.Provider value={true}><ConfirmDialog reasonOptional title="Publish programme" version={1} currentVersion={1} canConfirm onConfirm={handler} onCancel={vi.fn()}/></StaffAuthority.Provider>);
+    await user.click(screen.getByRole('button', { name: 'Confirm' })); expect(handler).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(handler).toHaveBeenCalledTimes(1));
+    expect(handler.mock.calls[0]?.[0]).toMatchObject({ reason: '', confirmed: true });
+    handler.mockClear();
+    rerender(<StaffAuthority.Provider value={true}><ConfirmDialog title="Approve refund" version={1} currentVersion={1} canConfirm onConfirm={handler} onCancel={vi.fn()}/></StaffAuthority.Provider>);
+    await user.click(screen.getByRole('button', { name: 'Confirm' })); expect(handler).not.toHaveBeenCalled();
+    rerender(<StaffAuthority.Provider value={false}><ConfirmDialog reasonOptional title="Publish programme" version={1} currentVersion={1} canConfirm onConfirm={handler} onCancel={vi.fn()}/></StaffAuthority.Provider>);
+    await user.click(screen.getByRole('button', { name: 'Confirm' })); expect(handler).not.toHaveBeenCalled();
+  });
   it('blocks stale versions and permission loss', async () => {
     const handler = vi.fn();
     const { rerender } = render(<ConfirmDialog title="Review" version={3} currentVersion={4} canConfirm onConfirm={handler} onCancel={vi.fn()}/>);

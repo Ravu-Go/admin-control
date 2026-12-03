@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useOwnerAuthority } from '../app/StaffAuthority';
 import { Icon } from './Icon';
 
 export type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -70,17 +71,18 @@ export function KeyboardHints({ hints }: { hints: { keys: string; action: string
 }
 
 export interface ConfirmedCommand { version: number; reason: string; confirmed: true; idempotencyKey: string }
-export function ConfirmDialog({ title, version, currentVersion, canConfirm = false, reasonLimit = 2000, initialReason = '', confirmKind = 'primary', onCancel, onConfirm }: {
-  title: string; version: number; currentVersion: number; canConfirm?: boolean; reasonLimit?: number; initialReason?: string; confirmKind?: ButtonKind; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
+export function ConfirmDialog({ title, version, currentVersion, canConfirm = false, reasonOptional = false, reasonLimit = 2000, initialReason = '', confirmKind = 'primary', onCancel, onConfirm }: {
+  title: string; version: number; currentVersion: number; canConfirm?: boolean; reasonOptional?: boolean; reasonLimit?: number; initialReason?: string; confirmKind?: ButtonKind; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const optional = useOwnerAuthority() && reasonOptional;
   const dialog = useRef<HTMLDialogElement>(null);
   const [openedVersion] = useState(version);
   const [failure, setFailure] = useState(false);
   const submission = useRef<{ fingerprint: string; id: string } | null>(null);
   const inFlight = useRef(false);
   const id = useId();
-  const schema = z.object({ reason: z.string().trim().min(10, t('reasonError')).max(reasonLimit), confirmed: z.boolean().refine(value => value, t('confirmedError')) });
+  const schema = z.object({ reason: z.string().trim().min(optional ? 0 : 10, t('reasonError')).max(reasonLimit), confirmed: z.boolean().refine(value => value, t('confirmedError')) });
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { reason: initialReason, confirmed: false } });
   const stale = currentVersion !== openedVersion;
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
@@ -96,7 +98,7 @@ export function ConfirmDialog({ title, version, currentVersion, canConfirm = fal
     <form noValidate onSubmit={event => void form.handleSubmit(confirmValues)(event)} onKeyDown={event => { if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); event.currentTarget.requestSubmit(); } }}>
       <h2 id={`${id}-title`}>{title}</h2>
       {!canConfirm && <p role="alert">{t('permissionDenied')}</p>}{stale && <p role="alert">{t('stale')}</p>}
-      <label htmlFor={`${id}-reason`}>{t('reason')}</label><textarea className="resize-none" disabled={form.formState.isSubmitting} id={`${id}-reason`} maxLength={reasonLimit} {...form.register('reason')} aria-invalid={!!form.formState.errors.reason} aria-describedby={form.formState.errors.reason ? `${id}-reason-error` : undefined}/>
+      <label htmlFor={`${id}-reason`}>{optional ? (i18n.resolvedLanguage?.startsWith('sw') ? 'Maelezo · hiari' : 'Note · optional') : t('reason')}</label><textarea className="resize-none" disabled={form.formState.isSubmitting} id={`${id}-reason`} maxLength={reasonLimit} {...form.register('reason')} aria-invalid={!!form.formState.errors.reason} aria-describedby={form.formState.errors.reason ? `${id}-reason-error` : undefined}/>
       {form.formState.errors.reason && <p id={`${id}-reason-error`} role="alert">{form.formState.errors.reason.message}</p>}
       <label className="checkbox"><input type="checkbox" disabled={form.formState.isSubmitting} {...form.register('confirmed')}/>{t('confirmCheck')}</label>
       {form.formState.errors.confirmed && <p role="alert">{form.formState.errors.confirmed.message}</p>}

@@ -1073,7 +1073,10 @@ export interface paths {
         /** List console commercial proposals; global plans.manage or plans.approve scope required. */
         get: operations["list_plan_drafts"];
         put?: never;
-        /** create plan draft */
+        /**
+         * create plan draft
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["create_plan_draft"];
         delete?: never;
         options?: never;
@@ -1094,7 +1097,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** edit plan draft */
+        /**
+         * edit plan draft
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         patch: operations["edit_plan_draft"];
         trace?: never;
     };
@@ -1107,7 +1113,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** submit plan */
+        /**
+         * submit plan
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["submit_plan"];
         delete?: never;
         options?: never;
@@ -1124,7 +1133,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** review plan */
+        /**
+         * review plan
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["review_plan"];
         delete?: never;
         options?: never;
@@ -1141,7 +1153,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** publish plan */
+        /**
+         * publish plan
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["publish_plan"];
         delete?: never;
         options?: never;
@@ -1598,7 +1613,10 @@ export interface paths {
         /** list partners */
         get: operations["list_partners"];
         put?: never;
-        /** create partner */
+        /**
+         * create partner
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["create_partner"];
         delete?: never;
         options?: never;
@@ -1620,7 +1638,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** edit partner */
+        /**
+         * edit partner
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         patch: operations["edit_partner"];
         trace?: never;
     };
@@ -1633,7 +1654,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** verify partner */
+        /**
+         * verify partner
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["verify_partner"];
         delete?: never;
         options?: never;
@@ -1650,7 +1674,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** review partner copy */
+        /**
+         * review partner copy
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["review_partner_copy"];
         delete?: never;
         options?: never;
@@ -1667,7 +1694,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** submit partner */
+        /**
+         * submit partner
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["submit_partner"];
         delete?: never;
         options?: never;
@@ -1684,7 +1714,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** review partner */
+        /**
+         * review partner
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["review_partner"];
         delete?: never;
         options?: never;
@@ -1703,7 +1736,7 @@ export interface paths {
         put?: never;
         /**
          * publish partner
-         * @description Require verified contact/address, consent/evidence, reviewed bilingual copy and manager approval of this exact version.
+         * @description Require verified contact/address, consent/evidence, reviewed bilingual copy and manager approval of this exact version. Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
          */
         post: operations["publish_partner"];
         delete?: never;
@@ -1807,7 +1840,7 @@ export interface paths {
         put?: never;
         /**
          * upload partner business licence
-         * @description Replaces the current licence document; earlier files are retained as evidence. Any pending or granted approval is withdrawn.
+         * @description Replaces the current licence document; earlier files are retained as evidence. Any pending or granted approval is withdrawn. Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
          */
         post: operations["upload_partner_licence"];
         delete?: never;
@@ -1884,7 +1917,7 @@ export interface paths {
         put?: never;
         /**
          * review merchant shop
-         * @description Approval requires TIN, a current business licence with its document, listing consent and an active merchant owner.
+         * @description Approval requires TIN, a current business licence with its document, listing consent and an active merchant owner. Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
          */
         post: operations["review_shop"];
         delete?: never;
@@ -3070,7 +3103,10 @@ export interface paths {
         /** Read global programme governance drafts and retained versions */
         get: operations["list_programme_drafts"];
         put?: never;
-        /** Create bound referral programme terms */
+        /**
+         * Create bound referral programme terms
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["create_programme_draft"];
         delete?: never;
         options?: never;
@@ -3091,7 +3127,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit bound referral programme terms */
+        /**
+         * Edit bound referral programme terms
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         patch: operations["edit_programme_draft"];
         trace?: never;
     };
@@ -3104,7 +3143,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit bound referral programme terms */
+        /**
+         * Submit bound referral programme terms
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["submit_programme_draft"];
         delete?: never;
         options?: never;
@@ -3121,7 +3163,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Review bound referral programme terms */
+        /**
+         * Review bound referral programme terms
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["review_programme_draft"];
         delete?: never;
         options?: never;
@@ -3138,7 +3183,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish bound referral programme terms */
+        /**
+         * Publish bound referral programme terms
+         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         */
         post: operations["publish_programme_draft"];
         delete?: never;
         options?: never;
@@ -7127,6 +7175,200 @@ export interface components {
             decision: "approve" | "reject";
             request_hash: string;
         };
+        OwnerOptionalPlanDraft: {
+            /** @description Set false to retire an existing plan on publication; a new plan cannot start retired. Omit to leave selling unchanged. */
+            active?: boolean;
+            /** @description Vehicle categories the plan will cover: drivers can only buy or renew a plan covering their vehicle. */
+            vehicle_types: components["schemas"]["VehicleType"][];
+            /** @description Required when the code is not yet published; publishing then adds the plan. */
+            name?: string;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            code: string;
+            annual_price_minor: number;
+            benefits: components["schemas"]["PlanBenefitsInput"] | null;
+            grace_days: number | null;
+        };
+        OwnerOptionalPlanEdit: {
+            /** @description Set false to retire an existing plan on publication; a new plan cannot start retired. Omit to leave selling unchanged. */
+            active?: boolean;
+            /** @description Vehicle categories the plan will cover: drivers can only buy or renew a plan covering their vehicle. */
+            vehicle_types: components["schemas"]["VehicleType"][];
+            name?: string;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
+            annual_price_minor: number;
+            benefits: components["schemas"]["PlanBenefitsInput"] | null;
+            grace_days: number | null;
+        };
+        OwnerOptionalConfirmedVersion: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+        };
+        OwnerOptionalReviewDecision: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            request_hash: string;
+        };
+        OwnerOptionalPartnerCreate: {
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            name: string;
+            contact: string;
+            address: string;
+            consent_evidence_id: string | null;
+            copy: components["schemas"]["BilingualCopy"];
+            /** @description Name of a category from list_partner_categories. */
+            category: string;
+            /** @description Nine digits; spaces and hyphens (123-456-789) are stripped. */
+            tin: string;
+            business_licence_number: string;
+            /** Format: date */
+            business_licence_expires_on: string;
+            /** @description Full replacement list. Exactly one primary location; when none is marked the first becomes primary. */
+            locations: components["schemas"]["BusinessLocationInput"][];
+        };
+        OwnerOptionalPartnerEdit: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            name: string;
+            address: string;
+            consent_evidence_id: string | null;
+            copy: components["schemas"]["BilingualCopy"];
+            /** @description Name of a category from list_partner_categories. */
+            category: string;
+            /** @description Omit to keep the current contact, which staff only see masked. */
+            contact?: string;
+            /** @description Nine digits; spaces and hyphens (123-456-789) are stripped. */
+            tin: string;
+            business_licence_number: string;
+            /** Format: date */
+            business_licence_expires_on: string;
+            /** @description Full replacement list. Exactly one primary location; when none is marked the first becomes primary. */
+            locations: components["schemas"]["BusinessLocationInput"][];
+        };
+        OwnerOptionalPartnerVerification: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            contact_verified: boolean;
+            address_verified: boolean;
+            evidence_ids: string[];
+        };
+        OwnerOptionalCopyReview: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /** @enum {string} */
+            language: "en" | "sw";
+            copy_hash: string;
+            /** @enum {string} */
+            decision: "approve" | "reject";
+        };
+        OwnerOptionalBusinessLicenceUpload: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /**
+             * Format: binary
+             * @description JPEG, PNG, WebP or PDF, at most 5 MiB.
+             */
+            file: string;
+        };
+        OwnerOptionalShopReviewDecision: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /** @enum {string} */
+            decision: "approve" | "reject" | "suspend";
+            evidence?: string | null;
+        };
+        OwnerOptionalProgrammeDraftCreate: {
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            terms: {
+                en: string;
+                sw: string;
+            };
+            audience: ("all" | "client" | "driver") | null;
+            qualification_rule: ("first_completed_ride" | "first_membership_payment") | null;
+            reward_type: ("credit" | "benefit") | null;
+            reward_amount_minor: number | null;
+            benefit: {
+                en: string;
+                sw: string;
+            };
+            max_rewards_per_referrer: number | null;
+            effective_at: string | null;
+            ends_at: string | null;
+        };
+        OwnerOptionalProgrammeDraftEdit: {
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
+            terms: {
+                en: string;
+                sw: string;
+            };
+            audience: ("all" | "client" | "driver") | null;
+            qualification_rule: ("first_completed_ride" | "first_membership_payment") | null;
+            reward_type: ("credit" | "benefit") | null;
+            reward_amount_minor: number | null;
+            benefit: {
+                en: string;
+                sw: string;
+            };
+            max_rewards_per_referrer: number | null;
+            effective_at: string | null;
+            ends_at: string | null;
+        };
+        OwnerOptionalProgrammeDraftReview: {
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            request_hash: string;
+        };
     };
     responses: {
         /** @description Unauthenticated or session expired. */
@@ -9334,7 +9576,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlanDraft"];
+                "application/json": components["schemas"]["OwnerOptionalPlanDraft"];
             };
         };
         responses: {
@@ -9372,7 +9614,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlanEdit"];
+                "application/json": components["schemas"]["OwnerOptionalPlanEdit"];
             };
         };
         responses: {
@@ -9410,7 +9652,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["OwnerOptionalConfirmedVersion"];
             };
         };
         responses: {
@@ -9448,7 +9690,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReviewDecision"];
+                "application/json": components["schemas"]["OwnerOptionalReviewDecision"];
             };
         };
         responses: {
@@ -9486,7 +9728,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["OwnerOptionalConfirmedVersion"];
             };
         };
         responses: {
@@ -10516,7 +10758,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PartnerCreate"];
+                "application/json": components["schemas"]["OwnerOptionalPartnerCreate"];
             };
         };
         responses: {
@@ -10584,7 +10826,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PartnerEdit"];
+                "application/json": components["schemas"]["OwnerOptionalPartnerEdit"];
             };
         };
         responses: {
@@ -10622,7 +10864,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PartnerVerification"];
+                "application/json": components["schemas"]["OwnerOptionalPartnerVerification"];
             };
         };
         responses: {
@@ -10660,7 +10902,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CopyReview"];
+                "application/json": components["schemas"]["OwnerOptionalCopyReview"];
             };
         };
         responses: {
@@ -10698,7 +10940,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["OwnerOptionalConfirmedVersion"];
             };
         };
         responses: {
@@ -10736,7 +10978,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReviewDecision"];
+                "application/json": components["schemas"]["OwnerOptionalReviewDecision"];
             };
         };
         responses: {
@@ -10774,7 +11016,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["OwnerOptionalConfirmedVersion"];
             };
         };
         responses: {
@@ -10990,7 +11232,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["BusinessLicenceUpload"];
+                "multipart/form-data": components["schemas"]["OwnerOptionalBusinessLicenceUpload"];
             };
         };
         responses: {
@@ -11129,7 +11371,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ShopReviewDecision"];
+                "application/json": components["schemas"]["OwnerOptionalShopReviewDecision"];
             };
         };
         responses: {
@@ -14036,7 +14278,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProgrammeDraftCreate"];
+                "application/json": components["schemas"]["OwnerOptionalProgrammeDraftCreate"];
             };
         };
         responses: {
@@ -14074,7 +14316,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProgrammeDraftEdit"];
+                "application/json": components["schemas"]["OwnerOptionalProgrammeDraftEdit"];
             };
         };
         responses: {
@@ -14112,7 +14354,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["OwnerOptionalConfirmedVersion"];
             };
         };
         responses: {
@@ -14150,7 +14392,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProgrammeDraftReview"];
+                "application/json": components["schemas"]["OwnerOptionalProgrammeDraftReview"];
             };
         };
         responses: {
@@ -14188,7 +14430,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["OwnerOptionalConfirmedVersion"];
             };
         };
         responses: {
