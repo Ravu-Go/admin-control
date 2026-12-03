@@ -13,7 +13,7 @@ import { failureMessage, useCopy, type Text } from './partner-copy';
 const digits = (value: string) => value.replace(/[\s-]/g, '');
 const phone = /^\+255[67][0-9]{8}$/;
 
-function schema(text: Text, editing: boolean) {
+function schema(text: Text, editing: boolean, owner = false) {
   const required = text('Required.', 'Inahitajika.');
   const tin = text('Enter the nine-digit TIN.', 'Weka TIN yenye tarakimu tisa.');
   const location = z.object({
@@ -35,7 +35,7 @@ function schema(text: Text, editing: boolean) {
     business_licence_number: z.string().trim().min(1, required).max(50), business_licence_expires_on: z.string().min(1, required),
     primary: z.number().int().min(0),
     locations: z.array(location).min(1, text('Add at least one location.', 'Ongeza angalau eneo moja.')).max(50),
-    reason: z.string().trim().min(10, text('Enter at least 10 characters.', 'Weka angalau herufi 10.')).max(2000),
+    reason: z.string().trim().min(owner ? 0 : 10, text('Enter at least 10 characters.', 'Weka angalau herufi 10.')).max(2000),
     confirmed: z.literal(true, { error: text('Confirm before saving.', 'Thibitisha kabla ya kuhifadhi.') }),
   });
 }
@@ -78,7 +78,7 @@ export function PartnerForm({ partner, onSaved, onCancel }: { partner?: Partner;
   const { clear, session } = useStaffSession();
   const editing = !!partner;
   const canAddCategory = !!session?.permissions.includes('marketplace.manage');
-  const { register, control, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema(text, editing)), defaultValues: defaults(partner) });
+  const { register, control, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema(text, editing, session?.is_super_admin === true)), defaultValues: defaults(partner) });
   const locations = useFieldArray({ control, name: 'locations' });
   const command = useRef<{ json: string; key: string } | null>(null);
   const [error, setError] = useState('');
@@ -136,7 +136,7 @@ export function PartnerForm({ partner, onSaved, onCancel }: { partner?: Partner;
       </div>
     </Panel>
     <Panel title={text('Confirm', 'Thibitisha')} description={editing ? text('Saving withdraws any pending or granted approval; the partner must be approved again before it is listed.', 'Kuhifadhi kunaondoa idhini iliyopo; mshirika lazima aidhinishwe tena kabla ya kuorodheshwa.') : text('The partner is saved as a draft. Nothing is published.', 'Mshirika anahifadhiwa kama rasimu. Hakuna kinachochapishwa.')}>
-      <label htmlFor="partner-reason">{text('Reason · audited', 'Sababu · inakaguliwa')}<textarea id="partner-reason" {...register('reason')} aria-invalid={!!errors.reason} aria-describedby={errors.reason ? 'partner-reason-error' : undefined} disabled={isSubmitting}/>
+      <label htmlFor="partner-reason">{session?.is_super_admin ? text('Note · optional and audited', 'Maelezo · hiari na yanarekodiwa') : text('Reason · audited', 'Sababu · inakaguliwa')}<textarea id="partner-reason" {...register('reason')} aria-invalid={!!errors.reason} aria-describedby={errors.reason ? 'partner-reason-error' : undefined} disabled={isSubmitting}/>
         {errors.reason && <span id="partner-reason-error" role="alert">{errors.reason.message}</span>}</label>
       <label className="partner-check"><input type="checkbox" {...register('confirmed')} disabled={isSubmitting}/>{text('I checked these details against the evidence.', 'Nimekagua taarifa hizi dhidi ya ushahidi.')}</label>
       {errors.confirmed && <span role="alert">{errors.confirmed.message}</span>}

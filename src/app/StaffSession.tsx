@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { loadStaffSession, signOutStaff, StaffAuthError, type StaffBootstrap } from '../api/staff-auth';
+import { StaffAuthority } from './StaffAuthority';
 import { IdleSignOut } from './IdleSignOut';
 import { IDLE_LIMIT_MS, idleFor, markActivity } from './idle';
 
@@ -43,6 +44,6 @@ export function StaffSessionProvider({ children }: { children: ReactNode }) {
     window.addEventListener('focus', checkOnFocus);
     return () => { window.clearTimeout(timer); window.removeEventListener('focus', checkOnFocus); };
   }, [session, clear, refresh, signOutIdle]);
-  return <Context.Provider value={{ session, checking, unavailable, idleSignedOut, refresh, clear }}>{children}{session && <IdleSignOut onIdle={signOutIdle} onKeepAlive={() => { void refresh(); }}/>}</Context.Provider>;
+  return <Context.Provider value={{ session, checking, unavailable, idleSignedOut, refresh, clear }}><StaffAuthority.Provider value={!checking && !unavailable && session?.is_super_admin === true}>{children}</StaffAuthority.Provider>{session && <IdleSignOut onIdle={signOutIdle} onKeepAlive={() => { void refresh(); }}/>}</Context.Provider>;
 }
 export function useStaffSession() { const value = useContext(Context); if (!value) throw new Error('StaffSessionProvider is required'); return value; }
