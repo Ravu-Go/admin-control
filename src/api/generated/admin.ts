@@ -3026,6 +3026,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/referrals/{referral}/decisions/{proposal}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Independently review bound referral evidence */
+        post: operations["review_referral_decision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/referrals/{referral}/investigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get referral */
+        get: operations["get_referral_investigation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3797,7 +3831,7 @@ export interface components {
              */
             code?: string;
             /** @enum {string} */
-            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile";
+            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage";
         };
         StepUp: {
             action: string;
@@ -4814,6 +4848,8 @@ export interface components {
             /** @enum {string} */
             decision: "qualify" | "decline" | "human_review";
             evidence_ids: string[];
+            public_reason: string;
+            source_hash: string;
         };
         Programme: {
             id: string;
@@ -6811,6 +6847,70 @@ export interface components {
                     total: number;
                 };
             };
+        };
+        ConsoleReferralDecisionView: {
+            id: string;
+            version: number;
+            referral_version: number;
+            requested_by: string;
+            /** @enum {string} */
+            decision: "qualify" | "decline" | "human_review";
+            request_hash: string;
+            public_reason: string | null;
+            evidence_ids: string[];
+            /** Format: date-time */
+            created_at: string;
+            review: {
+                /** @enum {string} */
+                decision: "approve" | "reject";
+                reviewed_by: string;
+                /** Format: date-time */
+                created_at: string;
+            } | null;
+        };
+        ConsoleReferralInvestigation: {
+            case: components["schemas"]["ConsoleReferral"];
+            investigation: {
+                evidence: {
+                    id: string;
+                    label: string;
+                    account_id: string;
+                }[];
+                source_hash: string;
+                /** @enum {boolean} */
+                qualify_available: false;
+                /** @enum {boolean} */
+                reward_issuance_available: false;
+                blockers: string[];
+                can_propose: boolean;
+                can_review: boolean;
+                current: boolean;
+                history: components["schemas"]["ConsoleReferralDecisionView"][];
+                can_approve: boolean;
+            };
+        };
+        ConsoleReferralInvestigationResponse: {
+            data: components["schemas"]["ConsoleReferralInvestigation"];
+        };
+        ConsoleReferralDecisionMutationResponse: {
+            data: {
+                id: string;
+                version: number;
+                referral_version: number;
+                request_hash: string;
+                /** @enum {string} */
+                status: "pending" | "approved" | "rejected";
+            };
+        };
+        ReferralDecisionReviewCommand: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            request_hash: string;
         };
     };
     responses: {
@@ -9744,12 +9844,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful response. */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["decide_referralResponse"];
+                    "application/json": components["schemas"]["ConsoleReferralDecisionMutationResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -13596,6 +13696,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleRewardLedgerResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    review_referral_decision: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                referral: string;
+                proposal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralDecisionReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReferralDecisionMutationResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_referral_investigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                referral: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReferralInvestigationResponse"];
                 };
             };
             401: components["responses"]["Error401"];

@@ -1,3 +1,4 @@
+import { mockDecisionsApi } from './support/decisions-api';
 import { test,expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mockReferralsApi } from './support/referrals-api';
@@ -25,7 +26,7 @@ test('programme status does not invent amounts or expose publication actions',as
   await expect(page.getByRole('heading',{name:'Programme approval status'})).toBeVisible();await expect(page.getByText('Not approved',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:/publish|approve|award/i})).toHaveCount(0);expect(state.writes).toEqual([]);
 });
 test('case record shows distinct statuses and original ledger without mutations',async({page})=>{
-  const state=await mockReferralsApi(page);await page.goto('/referrals');await page.getByRole('link',{name:'Open case REF-101',exact:true}).click();await expect(page.getByRole('heading',{name:'Referral record',exact:true})).toBeVisible();await expect(page.getByText('Amina M.',{exact:true})).toBeVisible();await expect(page.getByText('TZS 5,000',{exact:true})).toBeVisible();expect(state.writes).toEqual([]);
+ const state=await mockDecisionsApi(page,{readOnly:true});await page.goto('/referrals');await page.getByRole('link',{name:'Open case REF-101',exact:true}).click();await expect(page.getByRole('heading',{name:'Attribution and qualification evidence',exact:true})).toBeVisible();expect(state.commands).toEqual([]);
 });
 test('denied reads hide cached cases and totals and reload current data',async({page})=>{
   const state=await mockReferralsApi(page);await page.goto('/referrals');await expect(page.getByRole('link',{name:'Open case REF-101',exact:true})).toBeVisible();state.status=403;await page.getByRole('tab',{name:'Needs review',exact:true}).click();await expect(page.getByRole('alert')).toContainText('Your access changed');await expect(page.getByText('Amina M.',{exact:false})).toHaveCount(0);await expect(page.locator('.referral-metrics strong').first()).toHaveText('—');

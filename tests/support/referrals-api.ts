@@ -1,10 +1,11 @@
+import type { StaffBootstrap } from '../../src/api/staff-auth';
 import type { Page, Route } from '@playwright/test';
 import type { Referral, RewardEntry } from '../../src/api/referrals';
 import { mockStaffApi } from './staff-api';
 import { testOrigin } from './test-origin';
 
-export async function mockReferralsApi(page: Page, options: { denied?: boolean } = {}) {
-  await mockStaffApi(page,{authenticated:true,enabledFeatures:['referrals'],permissions:options.denied?['accounts.read']:['referrals.read']});
+export async function mockReferralsApi(page: Page, options: { denied?: boolean; permissions?: StaffBootstrap['permissions'] } = {}) {
+  await mockStaffApi(page,{authenticated:true,enabledFeatures:['referrals'],permissions:options.permissions??(options.denied?['accounts.read']:['referrals.read'])});
   const now=new Date().toISOString();
   const base: Referral={id:'101',version:1,reference:'REF-101',referrer:{id:'14',display_name:'Amina M.'},invitee:{id:'15',display_name:'Driver A.'},surface:'driver',attribution_status:'recorded',qualification_status:'qualified',reward_status:'credited',review_required:false,programme_version_id:null,created_at:now,updated_at:now};
   const rows: Referral[]=[base,{...base,id:'102',reference:'REF-102',surface:'client',invitee:{id:'16',display_name:'Client B.'},qualification_status:'pending',reward_status:'not_requested'}, {...base,id:'103',reference:'REF-103',qualification_status:'human_review',reward_status:'pending',review_required:true}, {...base,id:'104',reference:'REF-104',attribution_status:'disputed',qualification_status:'pending',reward_status:'not_requested',review_required:true}];
