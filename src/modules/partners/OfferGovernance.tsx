@@ -1,0 +1,190 @@
+import { useRef, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
+import { StaffAuthError } from '../../api/staff-auth';
+import { loadOfferContext, offerCommand, offerGovernanceKeys, pauseGovernedOffer, type OfferAction, type OfferContext, type OfferFields, type OfferProposal, type OfferPublication } from '../../api/offer-governance';
+import { useStaffSession } from '../../app/StaffSession';
+import { CriticalActionDialog } from '../../app/CriticalActionDialog';
+import { Button, ConfirmDialog, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
+import { PageHeader } from '../../design/PageHeader';
+import { DataTable } from '../../design/DataTable';
+import { LoadingState } from '../../design/States';
+import { Pager } from '../administration/ListToolbar';
+import { PartnerRecordTabs } from './PartnerRecordTabs';
+import { RedemptionList } from './OffersPanels';
+import { Failure } from './PartnersScreen';
+import { blockerLabel, useCopy, useExpiry, type Text } from './partner-copy';
+import './Partners.css';
+import './OfferGovernance.css';
+
+const blank: OfferFields = { title: { en: '', sw: '' }, terms: { en: '', sw: '' }, audience: null, eligible_plans: null, redemption_limit: null, starts_at: null, ends_at: null };
+type PartnerProof = OfferContext['data']['partner'];
+const localDate = (value: string | null) => value ? new Date(Date.parse(value) + 3 * 3_600_000).toISOString().slice(0, 16) : '';
+const instant = (value: string) => value ? `${value}:00+03:00` : null;
+const languageOf = (sw: boolean): 'en' | 'sw' => sw ? 'sw' : 'en';
+function statusLabel(status: OfferProposal['status'], text: Text) {
+  return { draft: text('Draft · inactive', 'Rasimu · haitumiki'), pending: text('Awaiting review', 'Inasubiri ukaguzi'), approved: text('Approved · not published', 'Imeidhinishwa · haijachapishwa'), rejected: text('Rejected', 'Imekataliwa'), published: text('Published', 'Imechapishwa') }[status];
+}
+function missingLabel(value: string, text: Text) {
+  const labels: Record<string, string> = {
+    'title.en': text('English benefit', 'Faida kwa Kiingereza'), 'title.sw': text('Swahili benefit', 'Faida kwa Kiswahili'),
+    'terms.en': text('English terms', 'Masharti kwa Kiingereza'), 'terms.sw': text('Swahili terms', 'Masharti kwa Kiswahili'),
+    audience: text('Audience', 'Walengwa'), eligible_plans: text('Tier eligibility', 'Ustahiki wa madaraja'), active_membership_plans: text('Choose currently active tiers', 'Chagua madaraja yanayotumika'),
+    redemption_limit: text('Redemption limit', 'Kikomo cha matumizi'), starts_at: text('Start date', 'Tarehe ya kuanza'), ends_at: text('A valid future end date', 'Tarehe halali ya mwisho ijayo'),
+  };
+  return labels[value] ?? value;
+}
+
+export function OfferGovernance() {
+  const { partnerId = '' } = useParams(); const { text } = useCopy(); const { session, clear } = useStaffSession();
+  const [params, setParams] = useSearchParams(); const client = useQueryClient(); const [denied, setDenied] = useState(false);
+  const [pause, setPause] = useState<OfferPublication | null>(null); const [notice, setNotice] = useState('');
+  const onDenied = (status: number) => { if ([401, 419].includes(status)) clear(); setDenied(true); client.removeQueries({ queryKey: offerGovernanceKeys.all(partnerId) }); };
+  const raw = Number(params.get('page') ?? 1); const page = Number.isSafeInteger(raw) && raw > 0 ? raw : 1;
+  const query = useQuery({ queryKey: offerGovernanceKeys.list(partnerId, page), queryFn: async ({ signal }) => { try { return await loadOfferContext(partnerId, page, signal); } catch (error) { if (error instanceof StaffAuthError && [401, 403, 419].includes(error.status)) onDenied(error.status); throw error; } }, retry: false, gcTime: 0, refetchInterval: 30_000, enabled: !denied });
+  useExpiry(query.error);
+  const accessLost = query.error instanceof StaffAuthError && [401, 403, 419].includes(query.error.status);
+  if (denied || accessLost || query.isError && !query.data) return <Failure error={denied ? new StaffAuthError(403, 'forbidden') : query.error} retry={() => { setDenied(false); void query.refetch(); }}/>;
+  if (query.isPending || !query.data) return <LoadingState previousTimestamp={null}/>;
+  const data = query.data.data; const selected = params.get('draft') ?? data.drafts[0]?.id ?? 'new';
+  const row = data.drafts.find(item => item.id === selected) ?? null;
+  const view = params.get('view') === 'history' ? 'history' : params.get('view') === 'redemptions' ? 'redemptions' : 'offers';
+  const manage = session?.permissions.includes('marketplace.manage') ?? false; const approve = session?.permissions.includes('marketplace.approve') ?? false;
+  const choose = (id: string) => setParams(old => { const next = new URLSearchParams(old); next.set('draft', id); next.set('view', 'offers'); return next; });
+  const saved = async (record: OfferProposal) => {
+    await client.invalidateQueries({ queryKey: offerGovernanceKeys.all(partnerId) });
+    await client.invalidateQueries({ queryKey: ['offers'] });
+    setParams(old => { const next = new URLSearchParams(old); next.set('page', '1'); next.set('draft', record.id); next.set('view', 'offers'); return next; });
+  };
+  const publication = pause ? data.drafts.find(item => item.publication?.id === pause.id)?.publication : null;
+  const canPause = !!pause && approve && !query.isError && !query.isFetching && publication?.status === 'published' && publication.version === pause.version;
+  return <div className="partners-screen offer-governance">
+    <PageHeader title={`${data.partner.name} · ${text('Partner record', 'Rekodi ya mshirika')}`} subtitle={data.partner.category}
+      above={<Link to="/partners">← {text('Partner directory', 'Orodha ya washirika')}</Link>}
+      action={approve && row?.publication?.status === 'published' ? <Button kind="secondary" disabled={query.isError || query.isFetching} onClick={() => setPause(row.publication)}>{text('Pause offer…', 'Sitisha ofa…')} #{row.publication.id}</Button> : undefined}/>
+    <div className="offer-navigation"><PartnerRecordTabs partnerId={partnerId} active={view} query={params}/>{view === 'offers' && <div className="offer-toolbar"><label>{text('Offer draft', 'Rasimu ya ofa')}<select value={selected} onChange={event => choose(event.target.value)}>
+        {manage && <option value="new">{text('New draft', 'Rasimu mpya')}</option>}
+        {data.drafts.map(item => <option key={item.id} value={item.id}>#{item.id} · {statusLabel(item.status, text)}</option>)}
+      </select></label><Button kind="secondary" disabled={query.isFetching} onClick={() => { void query.refetch(); }}>{text('Reload', 'Pakia upya')}</Button></div>}</div>
+    {notice && <p role="status">{notice}</p>}
+    {query.isError && <Failure error={query.error} retry={() => { void query.refetch(); }}/>}
+    {view === 'offers' && <>
+
+      {selected !== 'new' && !row ? <Panel title={text('Draft unavailable', 'Rasimu haipatikani')}><p>{text('Choose a draft on this page or load another page.', 'Chagua rasimu kwenye ukurasa huu au pakia ukurasa mwingine.')}</p></Panel>
+        : !row && !manage ? <Panel title={text('No offer draft selected', 'Hakuna rasimu ya ofa iliyochaguliwa')}><p>{text('Choose a submitted draft to review. No offer has been published from this view.', 'Chagua rasimu iliyowasilishwa ili ukague. Hakuna ofa iliyochapishwa kutoka hapa.')}</p></Panel>
+          : <OfferEditor key={row?.id ?? 'new'} partner={data.partner} live={row} plans={data.plans} unavailable={query.isError} canCreate={manage} onSaved={saved} onDenied={onDenied}/>}
+    </>}
+    {view === 'history' && <OfferHistory rows={data.drafts} onOpen={choose}/>}
+    {view !== 'redemptions' && <Pager page={page} last={data.pagination.last_page} onPage={value => setParams(old => { const next = new URLSearchParams(old); next.set('page', String(value)); next.delete('draft'); return next; })}
+      labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/ >}
+    {view !== 'history' && <RedemptionList partnerId={partnerId} evidence/>}
+    {pause && <ProtectedOfferAction title={text(`Pause offer #${pause.id}`, `Sitisha ofa #${pause.id}`)} permission="marketplace.approve" contextKey={`pause:${pause.id}:${pause.version}`} version={pause.version} currentVersion={publication?.version ?? -1} valid={canPause} onCancel={() => setPause(null)} execute={async command => {
+      try { await pauseGovernedOffer(pause, command); setPause(null); setNotice(text('Offer paused. Issued terms and confirmed savings are unchanged.', 'Ofa imesitishwa. Masharti yaliyotolewa na akiba iliyothibitishwa havijabadilika.')); await client.invalidateQueries({ queryKey: offerGovernanceKeys.all(partnerId) }); await client.invalidateQueries({ queryKey: ['offers'] }); }
+      catch (error) { if (error instanceof StaffAuthError && [401, 403, 419].includes(error.status)) onDenied(error.status); throw error; }
+    }}/ >}
+  </div>;
+}
+
+function OfferEditor({ partner, live, plans, unavailable, canCreate, onSaved, onDenied }: {
+  partner: PartnerProof; live: OfferProposal | null; plans: OfferContext['data']['plans']; unavailable: boolean; canCreate: boolean;
+  onSaved: (row: OfferProposal) => Promise<void>; onDenied: (status: number) => void;
+}) {
+  const { text, sw } = useCopy(); const { session } = useStaffSession(); const client = useQueryClient();
+  const [source, setSource] = useState(live); const [openedPartner, setOpenedPartner] = useState(partner.version);
+  const [fields, setFields] = useState<OfferFields>(live?.fields ?? blank); const [language, setLanguage] = useState<'en' | 'sw'>(languageOf(sw));
+  const [limit, setLimit] = useState(live?.fields.redemption_limit == null ? '' : String(live.fields.redemption_limit));
+  const [policy, setPolicy] = useState(live?.fields.eligible_plans == null ? '' : live.fields.eligible_plans.length ? 'selected' : 'all');
+  const [action, setAction] = useState<OfferAction | null>(null); const [notice, setNotice] = useState('');
+  const owner = session?.is_super_admin === true;
+  const stale = source?.version !== live?.version || openedPartner !== partner.version;
+  const editable = (!source && canCreate || !!live?.can_edit) && !stale && !unavailable && !action;
+  const limitValid = limit === '' || /^\d{1,7}$/.test(limit) && Number(limit) >= 1 && Number(limit) <= 1_000_000;
+  const payload: OfferFields = { ...fields, redemption_limit: limit === '' ? null : Number(limit) };
+  const dirty = JSON.stringify(payload) !== JSON.stringify(source?.fields ?? blank);
+  const dateValid = !fields.starts_at || !fields.ends_at || Date.parse(fields.ends_at) > Date.parse(fields.starts_at);
+  const set = <K extends keyof OfferFields>(key: K, value: OfferFields[K]) => setFields(old => ({ ...old, [key]: value }));
+  const reload = () => { setSource(live); setOpenedPartner(partner.version); setFields(live?.fields ?? blank); setLimit(live?.fields.redemption_limit == null ? '' : String(live.fields.redemption_limit)); setPolicy(live?.fields.eligible_plans == null ? '' : live.fields.eligible_plans.length ? 'selected' : 'all'); setAction(null); };
+  const allowed = !stale && !unavailable && limitValid && dateValid && (action === 'create' ? canCreate : action === 'edit' ? !!live?.can_edit : action === 'submit' ? !!live?.can_submit && !dirty : action === 'approve' ? !!live?.can_approve : action === 'reject' ? !!live?.can_review : action === 'publish' ? !!live?.can_publish && !dirty : action?.includes('-') ? !!live?.can_review_copy && !dirty : false);
+  const titles: Record<OfferAction, string> = {
+    create: text('Save inactive offer draft', 'Hifadhi rasimu ya ofa isiyotumika'), edit: text('Save offer draft', 'Hifadhi rasimu ya ofa'),
+    submit: owner ? text('Submit with owner approval', 'Wasilisha kwa idhini yako') : text('Submit offer for review', 'Wasilisha ofa kwa ukaguzi'),
+    approve: text('Approve offer terms', 'Idhinisha masharti ya ofa'), reject: text('Return offer for changes', 'Rudisha ofa kwa marekebisho'), publish: text('Publish offer', 'Chapisha ofa'),
+    'approve-en': text('Approve English copy', 'Idhinisha maandishi ya Kiingereza'), 'approve-sw': text('Approve Swahili copy', 'Idhinisha maandishi ya Kiswahili'),
+    'reject-en': text('Return English copy', 'Rudisha maandishi ya Kiingereza'), 'reject-sw': text('Return Swahili copy', 'Rudisha maandishi ya Kiswahili'),
+  };
+  const execute = async (command: ConfirmedCommand) => {
+    try {
+      const row = await offerCommand(partner.id, action!, source, payload, openedPartner, command);
+      setAction(null); setSource(row); setFields(row.fields); setLimit(row.fields.redemption_limit === null ? '' : String(row.fields.redemption_limit));
+      setNotice(text('Offer change recorded. No redemption was confirmed and no saving was credited.', 'Mabadiliko ya ofa yamerekodiwa. Hakuna matumizi yaliyothibitishwa wala akiba iliyoongezwa.'));
+      await onSaved(row);
+    } catch (error) {
+      if (error instanceof StaffAuthError && [401, 403, 419].includes(error.status)) onDenied(error.status);
+      if (error instanceof StaffAuthError && error.status === 409) void client.invalidateQueries({ queryKey: offerGovernanceKeys.all(partner.id) });
+      throw error;
+    }
+  };
+  const selectTier = (code: string, checked: boolean) => { const next = new Set(fields.eligible_plans ?? []); if (checked) next.add(code); else next.delete(code); set('eligible_plans', next.size ? [...next].sort() : null); };
+  const tierChoices = [...plans, ...(fields.eligible_plans ?? []).filter(code => !plans.some(plan => plan.code === code)).map(code => ({ code, name: text('Unavailable tier', 'Daraja halipatikani') }))];
+  return <>
+    {notice && <p role="status">{notice}</p>}
+    {stale && <Panel title={text('Offer or partner changed', 'Ofa au mshirika amebadilika')}><p>{text('Your unsaved edits are retained. Reload the current record before making another decision.', 'Marekebisho yako ambayo hayajahifadhiwa yamehifadhiwa hapa. Pakia rekodi ya sasa kabla ya kufanya uamuzi mwingine.')}</p><Button onClick={reload}>{text('Reload and discard local edits', 'Pakia na uondoe marekebisho ya hapa')}</Button></Panel>}
+    <div className="offer-governance-grid">
+      <Panel title={text('Offer draft', 'Rasimu ya ofa')} description={text('Preview what members will see', 'Hakiki wanachama watakachoona')}>
+        <div className="offer-editor-heading"><StatusBadge status={source?.status === 'published' || source?.status === 'approved' ? 'success' : source?.status === 'rejected' ? 'danger' : source?.status === 'pending' ? 'pending' : 'neutral'} label={source ? statusLabel(source.status, text) : text('New · inactive', 'Mpya · haitumiki')}/><div className="offer-language" aria-label={text('Copy language', 'Lugha ya maandishi')}>{(['en', 'sw'] as const).map(value => <Button key={value} kind="ghost" aria-pressed={language === value} onClick={() => setLanguage(value)}>{value.toUpperCase()}</Button>)}</div></div>
+        <fieldset className="offer-fields" disabled={!editable}>
+          <label>{text('Benefit and exact saving', 'Faida na akiba kamili')} · {language.toUpperCase()}<input maxLength={255} value={fields.title[language]} placeholder={text('Enter proposed offer terms', 'Weka masharti ya ofa yanayopendekezwa')} onChange={event => set('title', { ...fields.title, [language]: event.target.value })}/></label>
+          <details className="offer-terms" open={!source || source.missing_fields.some(value => value.startsWith('terms.'))}><summary>{text('Member terms · EN / SW', 'Masharti kwa wanachama · EN / SW')}</summary><label>{text('Member terms', 'Masharti kwa wanachama')} · {language.toUpperCase()}<textarea maxLength={4000} value={fields.terms[language]} onChange={event => set('terms', { ...fields.terms, [language]: event.target.value })}/></label></details>
+          <div className="offer-pair"><label>{text('Eligible audience', 'Walengwa wanaostahiki')}<select value={fields.audience ?? ''} onChange={event => set('audience', (event.target.value || null) as OfferFields['audience'])}><option value="">{text('Select audience', 'Chagua walengwa')}</option><option value="all">{text('Clients and drivers', 'Wateja na madereva')}</option><option value="clients">{text('Clients', 'Wateja')}</option><option value="drivers">{text('Drivers', 'Madereva')}</option></select></label>
+            <label>{text('Validity end date · EAT', 'Tarehe ya mwisho · EAT')}<input type="datetime-local" value={localDate(fields.ends_at)} onChange={event => set('ends_at', instant(event.target.value))}/></label></div>
+          <details className="offer-settings" open={!source || source.missing_fields.some(value => ['eligible_plans', 'redemption_limit', 'starts_at'].includes(value))}><summary>{text('Eligibility, capacity and start date', 'Ustahiki, kikomo na tarehe ya kuanza')}</summary>
+            <div className="offer-pair"><label>{text('Start date · EAT', 'Tarehe ya kuanza · EAT')}<input type="datetime-local" value={localDate(fields.starts_at)} onChange={event => set('starts_at', instant(event.target.value))}/></label><label>{text('Redemption limit', 'Kikomo cha matumizi')}<input inputMode="numeric" value={limit} aria-invalid={!limitValid} placeholder={text('Not configured', 'Hakijawekwa')} onChange={event => setLimit(event.target.value)}/></label></div>
+            <label>{text('Tier eligibility', 'Ustahiki wa madaraja')}<select value={policy} onChange={event => { const next = event.target.value; setPolicy(next); set('eligible_plans', next === 'all' ? [] : null); }}><option value="">{text('Not configured', 'Haujawekwa')}</option><option value="all">{text('All eligible members', 'Wanachama wote wanaostahiki')}</option><option value="selected">{text('Selected active tiers', 'Madaraja maalum yanayotumika')}</option></select></label>
+            {policy === 'selected' && <div className="offer-tiers">{tierChoices.length ? tierChoices.map(plan => <label key={plan.code}><input type="checkbox" checked={fields.eligible_plans?.includes(plan.code) ?? false} onChange={event => selectTier(plan.code, event.target.checked)}/>{plan.name} · {plan.code}</label>) : <p>{text('No active tiers are configured.', 'Hakuna madaraja yanayotumika yaliyowekwa.')}</p>}{!fields.eligible_plans?.length && <small>{text('Choose at least one tier. An empty selection stays unconfigured.', 'Chagua angalau daraja moja. Bila chaguo, ustahiki haujawekwa.')}</small>}</div>}
+          </details>
+        </fieldset>
+        {(!limitValid || !dateValid) && <p role="alert">{text('Use a whole limit from 1 to 1,000,000 and an end date after the start date.', 'Tumia kikomo kamili kuanzia 1 hadi 1,000,000 na tarehe ya mwisho baada ya kuanza.')}</p>}
+        {(!source || source.can_edit) && <div className="offer-actions"><Button kind="secondary" disabled={!editable || !limitValid || !dateValid || !!source && !dirty && source.source_current} onClick={() => setAction(source ? 'edit' : 'create')}>{text('Save draft', 'Hifadhi rasimu')}</Button><span className="offer-caption">{text('Saving does not publish an offer.', 'Kuhifadhi hakuchapishi ofa.')}</span></div>}
+      </Panel>
+      <Panel title={text('Listing controls', 'Masharti ya uorodheshaji')} description={text('Verification and approved bilingual terms', 'Uthibitisho na masharti ya lugha mbili yaliyoidhinishwa')}>
+        <ul className="offer-checks"><li>{text('Contact, address and licence verification · required', 'Uthibitisho wa mawasiliano, anwani na leseni · unahitajika')}</li><li>{text('Member consent evidence required', 'Ushahidi wa ridhaa ya mwanachama unahitajika')}</li><li>{text('English and Swahili copy required', 'Maandishi ya Kiingereza na Kiswahili yanahitajika')}</li><li>{owner ? text('Approval · Super Administrator', 'Idhini · Msimamizi mkuu') : text('Approval · independent marketplace reviewer', 'Idhini · mkaguzi huru wa soko')}</li></ul>
+        {partner.blockers.length > 0 && <div className="offer-blockers"><strong>{text('Partner requirements', 'Mahitaji ya mshirika')}</strong><ul>{partner.blockers.map(value => <li key={value}>{blockerLabel(value, text)}</li>)}</ul><Link to={`/partners/${encodeURIComponent(partner.id)}`}>{text('Open business verification', 'Fungua uthibitisho wa biashara')}</Link></div>}
+        {source && !source.source_current && <p role="alert">{source.status === 'draft' ? text('Partner proof changed. Review the current business record, then save the draft again.', 'Ushahidi wa mshirika umebadilika. Kagua rekodi ya sasa ya biashara, kisha hifadhi rasimu tena.') : text('Partner proof changed. Create a new draft against current verification before publishing again.', 'Ushahidi wa mshirika umebadilika. Tengeneza rasimu mpya kwa uthibitisho wa sasa kabla ya kuchapisha tena.')}</p>}
+        {source?.missing_fields.length ? <div className="offer-blockers"><strong>{text('Still required', 'Bado inahitajika')}</strong><ul>{source.missing_fields.map(value => <li key={value}>{missingLabel(value, text)}</li>)}</ul></div> : null}
+        {source && <div className="offer-copy-reviews">{source.language_reviews.map(review => <div key={review.language}><strong>{review.language.toUpperCase()}</strong><StatusBadge status={!dirty && review.status === 'approved' ? 'success' : review.status === 'rejected' ? 'danger' : 'neutral'} label={dirty ? text('Changed · needs review', 'Imebadilika · inahitaji ukaguzi') : review.status === 'approved' ? text('Approved', 'Imeidhinishwa') : review.status === 'rejected' ? text('Changes requested', 'Marekebisho yameombwa') : text('Not reviewed', 'Haijakaguliwa')}/>{live?.can_review_copy && !owner && <div className="offer-actions">{review.status !== 'approved' && <Button kind="secondary" disabled={stale || unavailable || dirty || !!action} onClick={() => setAction(`approve-${review.language}`)}>{text('Approve', 'Idhinisha')} {review.language.toUpperCase()}</Button>}<Button kind="ghost" disabled={stale || unavailable || dirty || !!action} onClick={() => setAction(`reject-${review.language}`)}>{text('Request changes', 'Omba marekebisho')}</Button></div>}</div>)}</div>}
+        <div className="offer-decisions">
+          {source?.status === 'draft' && live?.can_edit && <Button kind={owner && live?.can_publish ? 'secondary' : 'primary'} disabled={!live?.can_submit || dirty || stale || unavailable || !!action} onClick={() => setAction('submit')}>{owner ? text('Submit with owner approval…', 'Wasilisha kwa idhini yako…') : text('Submit offer for review…', 'Wasilisha ofa kwa ukaguzi…')}</Button>}
+          {live?.can_review && <div className="offer-actions"><Button kind="secondary" disabled={stale || unavailable || !!action} onClick={() => setAction('reject')}>{text('Request changes…', 'Omba marekebisho…')}</Button><Button kind={owner && live?.can_publish ? 'secondary' : 'primary'} disabled={!live.can_approve || stale || unavailable || !!action} onClick={() => setAction('approve')}>{text('Approve offer…', 'Idhinisha ofa…')}</Button></div>}
+          {live?.can_publish && <Button disabled={dirty || stale || unavailable || !!action} onClick={() => setAction('publish')}>{text('Publish offer…', 'Chapisha ofa…')}</Button>}
+        </div>
+        <p className="offer-caption">{owner ? text('Your note is optional for publication. Complete terms, verification, confirmation and a fresh password check are still required.', 'Maelezo yako ni ya hiari kwa uchapishaji. Masharti kamili, uthibitisho, ridhaa na uhakiki mpya wa nenosiri bado vinahitajika.') : text('Another staff member reviews both languages and the submitted terms. Publishing is a separate decision.', 'Mfanyakazi mwingine hukagua lugha zote mbili na masharti yaliyowasilishwa. Uchapishaji ni uamuzi tofauti.')}</p>
+        <details className="offer-preview"><summary>{text('Preview both languages', 'Hakiki lugha zote mbili')}</summary>{(['en', 'sw'] as const).map(value => <div key={value} lang={value}><strong>{value.toUpperCase()} · {fields.title[value] || text('No benefit drafted', 'Hakuna faida iliyoandaliwa')}</strong><p>{fields.terms[value] || text('No terms drafted.', 'Hakuna masharti yaliyoandaliwa.')}</p></div>)}</details>
+      </Panel>
+    </div>
+    {action && <ProtectedOfferAction key={JSON.stringify([action, source?.id, source?.version, openedPartner, payload])} title={titles[action]} permission={['create', 'edit', 'submit'].includes(action) ? 'marketplace.manage' : 'marketplace.approve'} reasonOptional={!action.startsWith('reject')} contextKey={JSON.stringify([action, source?.id, source?.request_hash, openedPartner, payload])} version={source?.version ?? openedPartner} currentVersion={source ? live?.version ?? -1 : partner.version} valid={allowed} onCancel={() => setAction(null)} execute={execute}/>}
+  </>;
+}
+
+function OfferHistory({ rows, onOpen }: { rows: OfferProposal[]; onOpen: (id: string) => void }) {
+  const { text } = useCopy();
+  const columns: ColumnDef<OfferProposal>[] = [
+    { id: 'draft', header: text('Draft', 'Rasimu'), cell: ({ row }) => <Button kind="ghost" onClick={() => onOpen(row.original.id)}>#{row.original.id}</Button> },
+    { accessorKey: 'version', header: text('Version', 'Toleo') },
+    { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => statusLabel(row.original.status, text) },
+    { id: 'maker', header: text('Proposer', 'Mpendekezaji'), cell: ({ row }) => `#${row.original.requested_by}` },
+    { id: 'reviewer', header: text('Reviewer', 'Mkaguzi'), cell: ({ row }) => row.original.reviewed_by ? `#${row.original.reviewed_by}` : text('Not reviewed', 'Haijakaguliwa') },
+    { id: 'publication', header: text('Published offer', 'Ofa iliyochapishwa'), cell: ({ row }) => row.original.publication ? `#${row.original.publication.id} · ${row.original.publication.status === 'paused' ? text('Paused', 'Imesitishwa') : text('Published', 'Imechapishwa')}` : text('Not published', 'Haijachapishwa') },
+  ];
+  return <Panel title={text('Offer proposal history', 'Historia ya mapendekezo ya ofa')} description={text('Published terms and earlier decisions are retained', 'Masharti yaliyochapishwa na maamuzi ya awali yanahifadhiwa')}><DataTable rows={rows} columns={columns} scrollLabel={text('Offer proposal history table', 'Jedwali la historia ya mapendekezo ya ofa')} filterable={false} externalPagination previousTimestamp={null}/></Panel>;
+}
+
+function ProtectedOfferAction({ title, permission, contextKey, version, currentVersion, valid, onCancel, execute, reasonOptional = false }: {
+  title: string; permission: 'marketplace.manage' | 'marketplace.approve'; contextKey: string; version: number; currentVersion: number;
+  valid: boolean; onCancel: () => void; execute: (command: ConfirmedCommand) => Promise<void>; reasonOptional?: boolean;
+}) {
+  const { text } = useCopy(); const [command, setCommand] = useState<ConfirmedCommand | null>(null); const [failed, setFailed] = useState(false); const inFlight = useRef(false);
+  if (failed) return <Panel title={text('Action was not confirmed', 'Hatua haijathibitishwa')}><p role="alert">{text('Reload current records before retrying. Your request key is retained and a fresh password check is required.', 'Pakia rekodi za sasa kabla ya kurudia. Ufunguo wa ombi lako umehifadhiwa na uhakiki mpya wa nenosiri unahitajika.')}</p><div className="offer-actions"><Button disabled={!valid || version !== currentVersion} onClick={() => setFailed(false)}>{text('Verify and retry', 'Thibitisha na ujaribu tena')}</Button><Button kind="secondary" onClick={onCancel}>{text('Close', 'Funga')}</Button></div></Panel>;
+  if (command) return <CriticalActionDialog action={permission} actionLabel={title} contextKey={contextKey} onCancel={onCancel} onVerified={() => { if (!valid || version !== currentVersion || inFlight.current) { setFailed(true); return; } inFlight.current = true; void execute(command).catch(() => setFailed(true)).finally(() => { inFlight.current = false; }); }}/ >;
+  return <ConfirmDialog title={title} reasonOptional={reasonOptional} version={version} currentVersion={currentVersion} canConfirm={valid} onCancel={onCancel} onConfirm={async value => setCommand(value)}/>;
+}

@@ -133,6 +133,7 @@ const offer: z.ZodType<ConsoleOffer> = z.object({
 const redemption: z.ZodType<ConsoleRedemption> = z.object({
   ...metadata, offer_id: id, offer_title: copy, partner_id: id, partner_name: z.string(),
   member: z.object({ account_id: id, kind: z.enum(['client', 'driver', 'other']), label: z.string() }),
+  quoted_amount_minor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable().default(null), paid_amount_minor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable().default(null),
   status: z.enum(['pending', 'confirmed', 'rejected', 'disputed']), claimed_savings: money, confirmed_savings: money.nullable(), has_evidence: z.boolean(),
 });
 type ListFilters = { page: number; q?: string; audience?: Audience; status?: string; partner_id?: string };

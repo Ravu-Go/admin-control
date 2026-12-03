@@ -8,6 +8,7 @@ import { Button, Panel, StatusBadge } from '../../design/components';
 import { PageHeader } from '../../design/PageHeader';
 import { LoadingState } from '../../design/States';
 import { Blockers, LocationsPanel, RegistrationPanel } from './BusinessPanels';
+import { PartnerRecordTabs } from './PartnerRecordTabs';
 import { PartnerForm } from './PartnerForm';
 import { Failure } from './PartnersScreen';
 import { blockerLabel, failureMessage, partnerStatusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
@@ -62,6 +63,7 @@ export function PartnerRecordScreen() {
       above={<Link to="/partners">← {text('Partner directory', 'Orodha ya washirika')}</Link>}
       meta={<StatusBadge status={statusTone(partner.status)} label={partnerStatusLabel(partner.status, text)}/>}
       action={canManage && partner.status !== 'archived' ? <Button kind="secondary" onClick={() => navigate(`/partners/${encodeURIComponent(partner.id)}/edit`)}>{text('Edit partner…', 'Hariri mshirika…')}</Button> : undefined}/>
+    <PartnerRecordTabs partnerId={partner.id} active="profile"/>
     {notice && <p role="status">{notice}</p>}
     {partner.status === 'archived' && <p role="status">{text('This partner was deleted. Its history is kept; reinstate it from Deleted in the partner directory to make changes.', 'Mshirika huyu amefutwa. Historia yake imehifadhiwa; mrejeshe kutoka Zilizofutwa kwenye orodha ya washirika ili kufanya mabadiliko.')}</p>}
     <div className="partner-record-grid">

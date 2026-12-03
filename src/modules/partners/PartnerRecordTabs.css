@@ -1,0 +1,4 @@
+.partner-record-tabs { display: flex; gap: 12px; max-width: 100%; min-width: 0; overflow-x: auto; padding: 3px; margin: -3px; scrollbar-width: thin; scrollbar-color: var(--color-mutedAccessible) var(--color-light); }
+.partner-record-tabs a { display: flex; align-items: center; justify-content: center; flex: 1 0 auto; min-width: 110px; min-height: 44px; padding: 10px 16px; border: 2px solid var(--color-line); border-radius: var(--radius-button); background: var(--color-white); color: var(--color-ink); font-size: 14px; font-weight: 700; text-decoration: none; }
+.partner-record-tabs a:hover { background: var(--color-light); }
+.partner-record-tabs a[aria-current=page] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-white); }

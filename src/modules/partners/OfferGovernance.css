@@ -1,0 +1,47 @@
+.offer-navigation { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-width: 0; }
+.offer-navigation .partner-record-tabs { flex: 1 1 480px; }
+.offer-toolbar, .offer-editor-heading, .offer-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.offer-toolbar { justify-content: space-between; font-size: 12px; }
+.offer-toolbar label { display: flex; align-items: center; gap: 8px; }
+.offer-toolbar select { width: 170px; max-width: 100%; min-width: 0; min-height: 44px; border: 2px solid var(--color-line); border-radius: var(--radius-button); padding: 8px 10px; background: var(--color-white); color: var(--color-ink); font: inherit; }
+.offer-governance-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.offer-governance-grid > * { min-width: 0; }
+.offer-editor-heading { justify-content: space-between; margin-top: 16px; }
+.offer-language { display: flex; gap: 4px; }
+.offer-language .button { min-width: 44px; }
+.offer-language .button[aria-pressed=true] { color: var(--color-white); background: var(--color-ink); }
+.offer-fields { display: grid; gap: 20px; border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
+.offer-fields label { display: grid; gap: 8px; font-size: 14px; font-weight: 700; min-width: 0; }
+.offer-fields input:not([type=checkbox]), .offer-fields select, .offer-fields textarea { width: 100%; min-width: 0; min-height: 48px; border: 2px solid var(--color-line); border-radius: var(--radius-button); padding: 10px 12px; font: inherit; font-weight: 400; background: var(--color-white); color: var(--color-ink); }
+.offer-fields textarea { min-height: 96px; resize: vertical; }
+.offer-fields input::placeholder { color: var(--color-mutedAccessible); }
+.offer-fields :disabled { opacity: 1; color: var(--color-mutedAccessible); background: var(--color-light); cursor: not-allowed; }
+.offer-fields [aria-invalid=true] { border-color: var(--color-danger); }
+.offer-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.offer-settings, .offer-terms, .offer-preview { min-width: 0; }
+.offer-settings summary, .offer-terms summary, .offer-preview summary { font-size: 14px; font-weight: 700; cursor: pointer; padding: 4px 0; }
+.offer-settings[open] > *, .offer-terms[open] > * { margin-bottom: 16px; }
+.offer-settings[open] > :last-child, .offer-terms[open] > :last-child { margin-bottom: 0; }
+.offer-tiers { display: grid; gap: 12px; }
+.offer-tiers label { display: flex; align-items: center; gap: 10px; font-weight: 400; }
+.offer-tiers input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--color-ink); }
+.offer-actions { margin-top: 16px; }
+.offer-caption { color: var(--color-mutedAccessible); font-size: 13px; line-height: 1.6; }
+.offer-checks { list-style: none; padding: 0; margin: 24px 0; display: grid; gap: 16px; line-height: 1.5; }
+.offer-blockers { margin: 20px 0; font-size: 14px; line-height: 1.6; }
+.offer-blockers ul { margin: 8px 0 12px; padding-left: 20px; }
+.offer-copy-reviews { display: grid; gap: 16px; margin: 20px 0; }
+.offer-copy-reviews > div { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.offer-copy-reviews .status-badge { width: fit-content; }
+.offer-copy-reviews .offer-actions { grid-column: 1 / -1; margin-top: 4px; }
+.offer-decisions { display: grid; gap: 12px; margin: 24px 0 16px; }
+.offer-decisions .offer-actions { margin-top: 0; }
+.offer-preview { margin-top: 20px; }
+.offer-preview > div { margin-top: 16px; overflow-wrap: anywhere; }
+.offer-preview p { white-space: pre-wrap; line-height: 1.6; color: var(--color-mutedAccessible); font-size: 14px; }
+.offer-governance [role=alert] { color: var(--color-danger); }
+.redemption-reference { display: grid; gap: 4px; }
+.redemption-reference small { font-size: 12px; color: var(--color-mutedAccessible); }
+@media (max-width: 1000px) { .offer-navigation { display: grid; grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .offer-governance-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .offer-pair { grid-template-columns: minmax(0, 1fr); } .offer-toolbar label { flex-wrap: wrap; } }
