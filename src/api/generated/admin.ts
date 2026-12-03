@@ -3200,11 +3200,17 @@ export interface components {
             area_code: string | null;
             dispatch_blockers: string[];
         };
+        /** @description Per-vehicle discount on the matching category's individual price for a fleet of this size. A null discount means a negotiated corporate rate. */
+        FleetDiscount: {
+            min_vehicles: number;
+            max_vehicles: number | null;
+            discount_percent: number | null;
+        };
         /**
-         * @description motorcycle = bodaboda, tuktuk = bajaji, car = taxis and private hire.
+         * @description motorcycle = bodaboda, tuktuk = bajaji, car = taxi; private_car = owner-driven cars not for hire (memberships only, never dispatched).
          * @enum {string}
          */
-        VehicleType: "motorcycle" | "tuktuk" | "car";
+        VehicleType: "motorcycle" | "tuktuk" | "car" | "private_car";
         PlanBenefitItem: {
             en: string;
             sw: string;
@@ -3279,6 +3285,8 @@ export interface components {
             delivery: "in_app" | "suppressed_by_preference";
         };
         ConsolePlanProposal: {
+            /** @description false retires the plan on publication (paid periods are kept); null leaves selling unchanged. */
+            active: boolean | null;
             /** @description Vehicle categories proposed; null for proposals drafted before coverage existed. */
             vehicle_types: components["schemas"]["VehicleType"][] | null;
             name: string | null;
@@ -3329,6 +3337,12 @@ export interface components {
                 billing_period: "annual";
                 /** @enum {boolean} */
                 auto_debit: false;
+                /**
+                 * @description Fleet accounts and discounted checkout are not built yet; the discounts are recorded policy.
+                 * @enum {boolean}
+                 */
+                fleet_billing_available: false;
+                fleet_discounts: components["schemas"]["FleetDiscount"][];
             };
         };
         ConsoleMembershipDetailResponse: {
@@ -4812,6 +4826,8 @@ export interface components {
             status: "draft" | "pending" | "approved" | "published" | "retired";
         };
         PlanDraft: {
+            /** @description Set false to retire an existing plan on publication; a new plan cannot start retired. Omit to leave selling unchanged. */
+            active?: boolean;
             /** @description Vehicle categories the plan will cover: drivers can only buy or renew a plan covering their vehicle. */
             vehicle_types: components["schemas"]["VehicleType"][];
             /** @description Required when the code is not yet published; publishing then adds the plan. */
@@ -4825,6 +4841,8 @@ export interface components {
             grace_days: number | null;
         };
         PlanEdit: {
+            /** @description Set false to retire an existing plan on publication; a new plan cannot start retired. Omit to leave selling unchanged. */
+            active?: boolean;
             /** @description Vehicle categories the plan will cover: drivers can only buy or renew a plan covering their vehicle. */
             vehicle_types: components["schemas"]["VehicleType"][];
             name?: string;

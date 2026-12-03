@@ -3,7 +3,7 @@ import { mockMembershipsApi } from '../support/memberships-api';
 
 for (const width of [1440, 390]) test(`A10 private native layout review ${width}px`, async ({ page }, info) => {
   await mockMembershipsApi(page); await page.setViewportSize({ width, height: 1042 }); await page.goto('/memberships');
-  await expect(page.getByRole('table')).toBeVisible(); await expect(page.locator('.membership-plan')).toHaveCount(3);
+  await expect(page.locator('.membership-queue').getByRole('table')).toBeVisible(); await expect(page.locator('.membership-plan')).toHaveCount(3);
   await page.evaluate(() => document.fonts.ready); const path = info.outputPath(`A10-${width}.png`);
   await page.screenshot({ path, fullPage: true }); await info.attach(`A10-runtime-${width}`, { path, contentType: 'image/png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
