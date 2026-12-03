@@ -43,7 +43,8 @@ test('empty membership results retain an honest empty table', async ({ page }) =
 
 test('Swahili membership tabs support keyboard and keep grace claims honest', async ({ page }) => {
   await mockMembershipsApi(page); await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/memberships'); await page.locator('.membership-queue').getByRole('table').waitFor(); await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click();
-  const tab = page.getByRole('tab', { name: 'Mipango', exact: true }); await tab.focus(); await tab.press('End'); await expect(page.getByRole('tab', { name: 'Muda wa nyongeza', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const tab = page.getByRole('tab', { name: 'Mipango', exact: true }); await tab.focus(); await tab.press('End'); await expect(page.getByRole('tab', { name: 'Makampuni', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Makampuni', exact: true }).press('ArrowLeft'); await expect(page.getByRole('tab', { name: 'Muda wa nyongeza', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('Sera za nyongeza zilizoidhinishwa kwa kujitegemea pekee huonyeshwa.', { exact: false })).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze(); expect(axe.violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
 });
@@ -123,10 +124,9 @@ test('plans are grouped by vehicle category, filter by vehicle and show annual o
   await expect(page).toHaveURL(/fees=monthly/);
   await expect(boda.locator('.membership-plan').nth(1)).toContainText('TZS 9,167 / month');
   await expect(boda.locator('.membership-plan').nth(1)).toContainText('TZS 110,000 paid yearly');
-  const fleet = page.getByRole('region', { name: 'Fleet membership discounts' });
-  await expect(fleet.getByRole('row', { name: /6–20 vehicles/ })).toContainText('15%');
-  await expect(fleet.getByRole('row', { name: /6–20 vehicles/ })).toContainText('TZS 4,250 / month'); // Boda boda Entry less 15%
-  await expect(fleet.getByRole('row', { name: /100\+ vehicles/ })).toContainText('Negotiated corporate rate');
+  const fleet = page.getByRole('region', { name: 'Fleet membership' });
+  await expect(fleet.getByRole('row', { name: /Fleet Professional/ })).toContainText('6–20 vehicles');
+  await expect(fleet.getByRole('row', { name: /Enterprise/ })).toContainText('Negotiated');
   if (process.env.VEHICLE_SHOTS) await page.screenshot({ path: '/tmp/catalogue.png', fullPage: true });
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
 
