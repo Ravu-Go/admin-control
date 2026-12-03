@@ -79,7 +79,7 @@ export function PartnerRecordScreen() {
         </Panel>
       </div>
       <div className="partner-column">
-        <Panel title={text('Listing controls', 'Masharti ya uorodheshaji')} description={text('Verification, bilingual review and independent approval before publishing', 'Uthibitisho, ukaguzi wa lugha mbili na idhini huru kabla ya kuchapisha')}>
+        <Panel title={text('Listing controls', 'Masharti ya uorodheshaji')} description={session?.is_super_admin ? text('Complete verification and both languages; your owner approval is audited when you publish','Kamilisha uthibitisho na lugha zote mbili; idhini yako inarekodiwa unapochapisha') : text('Verification, bilingual review and independent approval before publishing', 'Uthibitisho, ukaguzi wa lugha mbili na idhini huru kabla ya kuchapisha')}>
           <Blockers title={text('Still required', 'Bado inahitajika')} done={partner.status === 'published' ? text('Published', 'Imechapishwa') : text('Ready to publish', 'Tayari kuchapishwa')}
             items={partner.publish_blockers.map(item => blockerLabel(item, text))}/>
           <dl className="partner-facts">
@@ -193,11 +193,12 @@ function LicenceUpload({ partner, onCancel, onSaved }: { partner: Partner; onCan
 }
 
 export function PartnerCreateScreen() {
+  const { session } = useStaffSession();
   const { text } = useCopy();
   const navigate = useNavigate();
   const client = useQueryClient();
   return <div className="partners-screen">
-    <PageHeader title={text('Add partner', 'Ongeza mshirika')} subtitle={text('Saved as a draft. Verification, copy review and independent approval follow before publishing.', 'Huhifadhiwa kama rasimu. Uthibitisho, ukaguzi wa maandishi na idhini huru hufuata kabla ya kuchapisha.')}
+    <PageHeader title={text('Add partner', 'Ongeza mshirika')} subtitle={session?.is_super_admin ? text('Save a draft, complete verification and publish with your audited owner approval.','Hifadhi rasimu, kamilisha uthibitisho na uchapishe kwa idhini yako inayorekodiwa.') : text('Saved as a draft. Verification, copy review and independent approval follow before publishing.', 'Huhifadhiwa kama rasimu. Uthibitisho, ukaguzi wa maandishi na idhini huru hufuata kabla ya kuchapisha.')}
       above={<Link to="/partners">← {text('Partner directory', 'Orodha ya washirika')}</Link>}/>
     <PartnerForm onCancel={() => navigate('/partners')} onSaved={partner => { client.setQueryData(['partner', partner.id], partner); void client.invalidateQueries({ queryKey: ['partners'] }); navigate(`/partners/${encodeURIComponent(partner.id)}`); }}/>
   </div>;
