@@ -5,7 +5,7 @@ import { mockMembershipsApi } from './support/memberships-api';
 for (const width of [1440, 390]) test(`A10 annual plans, renewal record and accessible layout at ${width}px`, async ({ page }, info) => {
   await mockMembershipsApi(page); await page.setViewportSize({ width, height: 1042 }); await page.goto('/memberships');
   await expect(page.getByRole('heading', { name: 'Membership plans', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'BASIC', exact: true })).toBeVisible(); await expect(page.getByRole('table')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'BASIC', exact: true })).toBeVisible(); await expect(page.locator('.membership-queue').getByRole('table')).toBeVisible();
   await expect(page.getByText('LATRA licence: expired', { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath(`a10-${width}.png`), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -15,7 +15,7 @@ for (const width of [1440, 390]) test(`A10 annual plans, renewal record and acce
 });
 
 for (const width of [1440, 390]) test(`A10 accessibility at ${width}px`, async ({ page }) => {
-  await mockMembershipsApi(page); await page.setViewportSize({ width, height: 1042 }); await page.goto('/memberships'); await expect(page.getByRole('table')).toBeVisible();
+  await mockMembershipsApi(page); await page.setViewportSize({ width, height: 1042 }); await page.goto('/memberships'); await expect(page.locator('.membership-queue').getByRole('table')).toBeVisible();
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze(); expect(axe.violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
 });
 
@@ -29,20 +29,20 @@ test('reminder needs reason and confirmation; a failed retry retains the request
 });
 
 test('read-only membership views expose no write controls', async ({ page }) => {
-  await mockMembershipsApi(page, { readOnly: true }); await page.goto('/memberships'); await expect(page.getByRole('table')).toBeVisible();
+  await mockMembershipsApi(page, { readOnly: true }); await page.goto('/memberships'); await expect(page.locator('.membership-queue').getByRole('table')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send reminder', exact: true })).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add plan', exact: true })).toHaveCount(0); await expect(page.getByRole('link', { name: /Plan proposals/ })).toHaveCount(0); await expect(page.getByRole('link', { name: 'Edit BASIC plan and benefits', exact: true })).toHaveCount(0);
 });
 test('failed membership reads hide cached records and actions', async ({ page }) => {
   const state = await mockMembershipsApi(page); state.status = 503; await page.goto('/memberships'); await expect(page.getByRole('heading', { name: 'Membership data unavailable', exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('table')).toHaveCount(0); await expect(page.getByRole('button', { name: 'Send reminder', exact: true })).toHaveCount(0);
+  await expect(page.locator('.membership-queue').getByRole('table')).toHaveCount(0); await expect(page.getByRole('button', { name: 'Send reminder', exact: true })).toHaveCount(0);
 });
 test('empty membership results retain an honest empty table', async ({ page }) => {
-  const state = await mockMembershipsApi(page); state.empty = true; await page.goto('/memberships'); await expect(page.getByRole('table')).toBeVisible();
+  const state = await mockMembershipsApi(page); state.empty = true; await page.goto('/memberships'); await expect(page.locator('.membership-queue').getByRole('table')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open renewal', exact: true })).toHaveCount(0); await expect(page.getByText('No memberships match these filters.', { exact: false })).toBeVisible();
 });
 
 test('Swahili membership tabs support keyboard and keep grace claims honest', async ({ page }) => {
-  await mockMembershipsApi(page); await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/memberships'); await page.getByRole('table').waitFor(); await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click();
+  await mockMembershipsApi(page); await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/memberships'); await page.locator('.membership-queue').getByRole('table').waitFor(); await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click();
   const tab = page.getByRole('tab', { name: 'Mipango', exact: true }); await tab.focus(); await tab.press('End'); await expect(page.getByRole('tab', { name: 'Muda wa nyongeza', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('Sera za nyongeza zilizoidhinishwa kwa kujitegemea pekee huonyeshwa.', { exact: false })).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze(); expect(axe.violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
@@ -62,7 +62,8 @@ test('independent approval requires confirmation then password; publication rema
 
 test('retired plans remain distinguishable from the active annual catalogue', async ({ page }) => {
   const state = await mockMembershipsApi(page); state.plans[0]!.active = false; await page.goto('/memberships');
-  await expect(page.getByRole('heading', { name: 'BASIC', exact: true })).toBeVisible(); await expect(page.getByText('Retired', { exact: true })).toBeVisible();
+  await page.locator('details.plan-retired summary').click(); // retired plans are folded away below the plans on sale
+  await expect(page.getByRole('heading', { name: 'BASIC', exact: true })).toBeVisible(); await expect(page.locator('.membership-plan.is-retired').getByText('Retired', { exact: true })).toBeVisible();
 });
 
 test('a new plan with listed benefits is proposed, not published, and its benefits show on the card once published', async ({ page }) => {
@@ -71,6 +72,7 @@ test('a new plan with listed benefits is proposed, not published, and its benefi
   await expect(page.getByRole('heading', { name: 'New plan', exact: true })).toBeVisible();
   await page.getByLabel('Plan code', { exact: true }).fill('fleet-1'); await expect(page.getByLabel('Plan code', { exact: true })).toHaveValue('FLEET1');
   await page.getByLabel('Plan name', { exact: true }).fill('Fleet'); await page.getByLabel('Annual price (TZS)', { exact: true }).fill('600000');
+  await page.getByRole('checkbox', { name: /^Taxi/ }).check();
   await page.getByLabel('Benefit 1 · English', { exact: true }).fill('Priority dispatch'); await page.getByRole('button', { name: 'Review draft', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible(); expect(state.commands).toHaveLength(0);
   await page.getByLabel('Benefit 1 · Swahili', { exact: true }).fill('Kipaumbele cha ugawaji');
@@ -82,8 +84,8 @@ test('a new plan with listed benefits is proposed, not published, and its benefi
   expect(state.commands[0]?.body).toMatchObject({ code: 'FLEET1', name: 'Fleet', annual_price_minor: 60000000, grace_days: null, benefits: { items: [{ en: 'Priority dispatch', sw: 'Kipaumbele cha ugawaji' }, { en: 'Partner discounts', sw: 'Punguzo kwa washirika' }] } });
   expect(state.plans.map(plan => plan.code)).not.toContain('FLEET1');
   state.plans.push({ ...state.plans[0]!, id: '9', code: 'FLEET1', name: 'Fleet', annual_price_minor: 60000000, benefits_status: 'approved', benefits: { en: 'Priority dispatch\nPartner discounts', sw: 'Kipaumbele cha ugawaji\nPunguzo kwa washirika', items: [{ en: 'Priority dispatch', sw: 'Kipaumbele cha ugawaji' }, { en: 'Partner discounts', sw: 'Punguzo kwa washirika' }] } });
-  await page.goto('/memberships'); const card = page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'FLEET1', exact: true }) });
-  await expect(card.getByRole('heading', { name: 'Fleet', exact: true })).toBeVisible(); await expect(card.getByRole('listitem')).toHaveText(['Priority dispatch', 'Partner discounts']);
+  await page.goto('/memberships'); const card = page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'Fleet', exact: true }) });
+  await expect(card).toContainText('FLEET1'); await expect(card.locator('.membership-benefits').getByRole('listitem')).toHaveText(['Priority dispatch', 'Partner discounts']);
   await card.getByRole('link', { name: 'Edit FLEET1 plan and benefits', exact: true }).click(); await expect(page.getByLabel('Benefit 2 · English', { exact: true })).toHaveValue('Partner discounts');
 });
 
@@ -94,46 +96,85 @@ test('with no published plans the catalogue explains why and offers Add plan', a
   const tabs = await page.getByRole('tablist').evaluate(element => element.scrollHeight <= element.clientHeight); expect(tabs).toBe(true);
 });
 
-test('a plan covers chosen vehicle categories, and the catalogue filters by vehicle', async ({ page }) => {
+test('plans are grouped by vehicle category, filter by vehicle and show annual or monthly fees', async ({ page }) => {
   test.slow();
   const state = await mockMembershipsApi(page);
-  state.plans[0]!.vehicle_types = ['motorcycle'];
-  state.plans[1]!.vehicle_types = ['tuktuk', 'car'];
+  state.plans.push(
+    { ...state.plans[0]!, id: '11', code: 'BODA_ENTRY', name: 'Boda boda Entry', annual_price_minor: 6000000, vehicle_types: ['motorcycle'] },
+    { ...state.plans[0]!, id: '12', code: 'BODA_PREMIUM', name: 'Boda boda Premium', annual_price_minor: 11000000, vehicle_types: ['motorcycle'] },
+    { ...state.plans[0]!, id: '13', code: 'TAXI_ENTRY', name: 'Taxi Entry', annual_price_minor: 9000000, vehicle_types: ['car'] });
+  state.plans[2]!.active = false; // ELITE retired
   await page.goto('/memberships');
-  const basic = page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'BASIC', exact: true }) });
-  await expect(basic.getByRole('list', { name: 'Vehicles covered' }).getByRole('listitem')).toHaveText(['Bodaboda']);
-  await expect(page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'ELITE', exact: true }) })).toContainText('All vehicles');
-  await page.getByRole('group', { name: 'Vehicle category' }).getByRole('button', { name: 'Bajaji' }).click();
-  await expect(page).toHaveURL(/vehicle=tuktuk/);
-  await expect(page.locator('.membership-plan')).toHaveCount(2); // PRO covers bajaji; ELITE is open to all
-  await expect(page.getByText('2 of 3 plans offered to Bajaji drivers')).toBeVisible();
-  if (process.env.VEHICLE_SHOTS) await page.screenshot({ path: '/tmp/plans-vehicles.png', fullPage: true });
+  const boda = page.getByRole('region', { name: 'Boda boda' });
+  await expect(boda.locator('.membership-plan').getByRole('heading', { level: 2 })).toHaveText(['Boda boda Entry', 'Boda boda Premium']);
+  await expect(boda.locator('.membership-plan').first()).toContainText('BODA_ENTRY');
+  await expect(boda.locator('.membership-plan')).toHaveCount(2);
+  await expect(boda.locator('.membership-plan').first()).toContainText('TZS 60,000');
+  await expect(boda.locator('.membership-plan').first()).toContainText('≈ TZS 5,000 / month');
+  await expect(page.getByRole('region', { name: 'Bajaji' })).toContainText('No plan for these drivers yet.');
+  await expect(page.getByRole('region', { name: 'Open to every vehicle' }).locator('.membership-plan')).toHaveCount(2); // BASIC, PRO
+  await expect(page.getByText('5 plans on sale · 1 retired')).toBeVisible();
+  const retired = page.locator('details.plan-retired');
+  await expect(retired.locator('.membership-plan')).toBeHidden();
+  await retired.locator('summary').click();
+  await expect(retired.getByRole('heading', { name: 'ELITE', exact: true })).toBeVisible();
+
+  await page.getByRole('group', { name: 'Show fees' }).getByRole('button', { name: 'Monthly' }).click();
+  await expect(page).toHaveURL(/fees=monthly/);
+  await expect(boda.locator('.membership-plan').nth(1)).toContainText('TZS 9,167 / month');
+  await expect(boda.locator('.membership-plan').nth(1)).toContainText('TZS 110,000 paid yearly');
+  const fleet = page.getByRole('region', { name: 'Fleet membership discounts' });
+  await expect(fleet.getByRole('row', { name: /6–20 vehicles/ })).toContainText('15%');
+  await expect(fleet.getByRole('row', { name: /6–20 vehicles/ })).toContainText('TZS 4,250 / month'); // Boda boda Entry less 15%
+  await expect(fleet.getByRole('row', { name: /100\+ vehicles/ })).toContainText('Negotiated corporate rate');
+  if (process.env.VEHICLE_SHOTS) await page.screenshot({ path: '/tmp/catalogue.png', fullPage: true });
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
 
-  await page.goto('/memberships/drafts?new=1');
-  await page.getByLabel('Plan code', { exact: true }).fill('BODA');
-  await page.getByLabel('Plan name', { exact: true }).fill('Bodaboda basic');
-  await page.getByLabel('Annual price (TZS)', { exact: true }).fill('150000');
-  for (const name of ['Bajaji', 'Car']) await page.getByRole('checkbox', { name: new RegExp(`^${name}`) }).uncheck();
-  await page.getByRole('checkbox', { name: /^Bodaboda/ }).uncheck();
+  await page.getByRole('group', { name: 'Vehicle category' }).getByRole('button', { name: 'Taxi' }).click();
+  await expect(page).toHaveURL(/vehicle=car/);
+  await expect(page.getByText('3 of 5 plans offered to Taxi drivers', { exact: false })).toBeVisible(); // TAXI_ENTRY + BASIC + PRO
+  await page.getByRole('group', { name: 'Vehicle category' }).getByRole('button', { name: 'Private car' }).click();
+  await expect(page.getByText('2 of 5 plans offered to Private car drivers', { exact: false })).toBeVisible();
+});
+
+test('a new plan is priced for the category it came from and must cover at least one vehicle', async ({ page }) => {
+  const state = await mockMembershipsApi(page);
+  await page.goto('/memberships/drafts?new=1&vehicle=tuktuk');
+  await expect(page.getByRole('checkbox', { name: /^Bajaji/ })).toBeChecked();
+  for (const name of ['Boda boda', 'Taxi', 'Private car']) await expect(page.getByRole('checkbox', { name: new RegExp(`^${name}`) })).not.toBeChecked();
+  await expect(page.getByRole('group', { name: 'Selling' })).toHaveCount(0);
+  await page.getByLabel('Plan code', { exact: true }).fill('BAJAJI_ENTRY');
+  await page.getByLabel('Plan name', { exact: true }).fill('Bajaji Entry');
+  await page.getByLabel('Annual price (TZS)', { exact: true }).fill('75000');
+  await page.getByRole('checkbox', { name: /^Bajaji/ }).uncheck();
   await page.getByRole('button', { name: 'Review draft', exact: true }).click();
   await expect(page.getByText('Choose at least one vehicle this plan covers.')).toBeVisible();
   await expect(page.getByText(/Check the plan code and name/)).toHaveCount(0);
   if (process.env.VEHICLE_SHOTS) await page.locator('.membership-editor').screenshot({ path: '/tmp/editor-vehicles.png' });
-  await page.getByRole('checkbox', { name: /^Bodaboda/ }).check();
-  await expect(page.getByText('Choose at least one vehicle this plan covers.')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: /^Bajaji/ }).check();
   await page.getByRole('button', { name: 'Review draft', exact: true }).click();
-  await page.getByLabel('Reason — required', { exact: true }).fill('Fictional bodaboda-only plan for review');
+  await page.getByLabel('Reason — required', { exact: true }).fill('Fictional bajaji entry plan for review');
   await page.getByRole('dialog').getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect.poll(() => state.commands.length).toBe(1);
-  expect(state.commands[0]?.body).toMatchObject({ code: 'BODA', vehicle_types: ['motorcycle'] });
-  await expect(page.locator('.membership-proposal').getByRole('list', { name: 'Vehicles covered' })).toHaveText('Bodaboda');
+  expect(state.commands[0]?.body).toMatchObject({ code: 'BAJAJI_ENTRY', vehicle_types: ['tuktuk'], annual_price_minor: 7500000 });
+  expect(state.commands[0]?.body).not.toHaveProperty('active');
 });
 
-test('editing a plan open to every vehicle starts with all three ticked', async ({ page }) => {
-  await mockMembershipsApi(page);
+test('an existing plan can be proposed for retirement, and the proposal says so', async ({ page }) => {
+  const state = await mockMembershipsApi(page);
   await page.goto('/memberships/drafts?plan=PRO');
-  for (const name of ['Bodaboda', 'Bajaji', 'Car']) await expect(page.getByRole('checkbox', { name: new RegExp(`^${name}`) })).toBeChecked();
+  for (const name of ['Boda boda', 'Bajaji', 'Taxi', 'Private car']) await expect(page.getByRole('checkbox', { name: new RegExp(`^${name}`) })).toBeChecked();
   await expect(page.getByText(/This plan is open to every vehicle today/)).toBeVisible();
+  const selling = page.getByRole('group', { name: 'Selling' });
+  await expect(selling.getByRole('radio', { name: /^On sale/ })).toBeChecked();
+  await selling.getByRole('radio', { name: /^Retired/ }).check();
+  if (process.env.VEHICLE_SHOTS) await page.locator('.membership-editor').screenshot({ path: '/tmp/editor-retire.png' });
+  await page.getByRole('button', { name: 'Review draft', exact: true }).click();
+  await page.getByLabel('Reason — required', { exact: true }).fill('Fictional retirement of the PRO tier');
+  await page.getByRole('dialog').getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect.poll(() => state.commands.length).toBe(1);
+  expect(state.commands[0]?.body).toMatchObject({ code: 'PRO', active: false });
+  await expect(page.locator('.membership-proposal')).toContainText('Retires plan');
 });

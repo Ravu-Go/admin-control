@@ -47,7 +47,7 @@
 .membership-plan-filter{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
 .vehicle-picker{border:0;margin:0;padding:0;display:grid;gap:10px}
 .vehicle-picker legend{font-size:15px;font-weight:700;padding:0;margin-bottom:4px}
-.vehicle-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.vehicle-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .vehicle-option{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;min-height:72px;padding:12px 40px 12px 14px;border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white);color:var(--color-mutedAccessible);cursor:pointer;transition:border-color .15s ease-out,background-color .15s ease-out,color .15s ease-out}
 .vehicle-option:hover{border-color:color-mix(in srgb,var(--color-navy) 35%,var(--color-line))}
 .vehicle-option input{position:absolute;top:12px;right:12px;width:18px;height:18px;margin:0;accent-color:var(--color-navy);cursor:pointer}
@@ -59,3 +59,34 @@
 .vehicle-picker-error{margin:0;color:var(--color-danger);font-size:13px}
 @media (max-width:700px){.vehicle-options{grid-template-columns:1fr}.vehicle-option{min-height:60px}}
 @media (prefers-reduced-motion:reduce){.vehicle-option{transition:none}}
+
+/* Category pricing: one table of plans per vehicle category, retired plans folded away, fleet discount policy. */
+.plan-catalogue{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;min-width:0}
+.plan-catalogue>.membership-caption{margin-top:-16px}
+.plan-category{display:grid;gap:16px;min-width:0}
+.plan-category>header{display:flex;align-items:center;gap:12px;color:var(--color-navy)}
+.plan-category h2{margin:0;font-size:18px;line-height:24px;font-weight:700;color:var(--color-ink)}
+.plan-category header p{margin:2px 0 0;font-size:12px;color:var(--color-mutedAccessible)}
+.plan-category-empty{margin:0;padding:16px 20px;border:2px dashed var(--color-line);border-radius:var(--radius-card);font-size:13px;color:var(--color-mutedAccessible)}
+.membership-plan-code{margin:4px 0 0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--color-mutedAccessible);font-variant-numeric:tabular-nums}
+.membership-price-unit{font-size:16px;font-weight:600;color:var(--color-mutedAccessible)}
+.membership-plan.is-retired{background:var(--color-light)}
+.membership-plan.is-retired .membership-price{color:var(--color-mutedAccessible)}
+.plan-retired{border-top:1px solid var(--color-line);padding-top:16px}
+.plan-retired summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;cursor:pointer;font-size:15px;font-weight:700;color:var(--color-ink)}
+.plan-retired summary small{font-size:12px;font-weight:400;color:var(--color-mutedAccessible)}
+.plan-retired summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:4px;border-radius:4px}
+.plan-retired[open]>.membership-plan-grid{margin-top:16px}
+.fleet-table{width:100%;max-width:720px;border-collapse:collapse;margin-top:16px;font-size:14px;font-variant-numeric:tabular-nums}
+.fleet-table th,.fleet-table td{padding:12px 16px 12px 0;text-align:left;border-bottom:1px solid var(--color-line)}
+.fleet-table thead th{font-size:12px;font-weight:700;color:var(--color-mutedAccessible)}
+.fleet-table tbody th{font-weight:600;color:var(--color-ink)}
+.plan-selling{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.plan-selling legend{font-size:15px;font-weight:700;padding:0;margin-bottom:8px}
+.plan-selling label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 14px;border:2px solid var(--color-line);border-radius:var(--radius-card);cursor:pointer;font-weight:400}
+.plan-selling label:has(input:checked){border-color:var(--color-navy);background:color-mix(in srgb,var(--color-navy) 5%,var(--color-white))}
+.plan-selling label:has(input:focus-visible){outline:3px solid var(--color-blue);outline-offset:2px}
+.plan-selling input{margin:3px 0 0;accent-color:var(--color-navy)}
+.plan-selling strong{display:block;font-size:14px;color:var(--color-ink)}
+.plan-selling small{display:block;font-size:12px;color:var(--color-mutedAccessible);line-height:1.5}
+.membership-plan-filter>*{min-width:0;max-width:100%}
