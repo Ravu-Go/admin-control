@@ -64,3 +64,23 @@ test('A01 fits desktop and mobile without changing shell geometry', async ({ pag
   await page.screenshot({ path: testInfo.outputPath('overview-mobile.png'), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), JSON.stringify(overflow)).toBe(true);
 });
+
+test('Overview is a bento grid led by the registered-users tile, and settles without motion when reduced', async ({ page }) => {
+  await setup(page);
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.goto('/');
+    const hero = page.locator('.overview-kpis > .kpi-card').first();
+    await expect(hero).toBeVisible();
+    await page.waitForTimeout(900);
+    const heroBox = (await hero.boundingBox())!;
+    const second = (await page.locator('.overview-kpis > .kpi-card').nth(1).boundingBox())!;
+    if (width === 1440) { expect(heroBox.width).toBeGreaterThan(second.width * 1.6); expect(second.y).toBeCloseTo(heroBox.y, 0); }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (process.env.BENTO_SHOTS) await page.screenshot({ path: `/tmp/bento-${width}.png`, fullPage: true });
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('.overview-kpis > .kpi-card').first()).toHaveCSS('animation-name', 'none');
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
+});
