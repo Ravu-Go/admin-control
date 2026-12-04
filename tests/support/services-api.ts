@@ -1,3 +1,4 @@
+import { operationsFixture } from './service-operations-api';
 import type { Page } from '@playwright/test';
 import type { ProviderDetail, ServiceRequest, ProviderPage } from '../../src/api/services';
 import { mockPartners } from './partners-api';
@@ -20,6 +21,7 @@ export async function mockServices(page: Page) {
   const url=new URL(route.request().url());state.paths.push(url.pathname+url.search);const isRequest=url.pathname.includes('service-requests');const status=isRequest?state.requestStatus:state.status;
   if(status!==200)return route.fulfill({status,headers,json:{error:status===403?'access_denied':'unavailable'}});
   const meta={server_time:'2026-12-04T08:00:00Z',request_id:null};
+  if(url.pathname.endsWith('/operations'))return route.fulfill({headers,json:{data:{...operationsFixture(),status:state.request.status,quoted_amount_minor:state.request.quoted_amount_minor,quote_expires_at:state.request.quote_expires_at,quote_expired:state.request.quote_expired,accepted_at:state.request.accepted_at,proposed_at:state.request.proposed_at,contact_consent:state.request.contact_consent,terms:null,can_manage:false,can_quote:false,transitions:[],can_disclose:false},meta:{...meta,money_moved:false}}});
   if(/\/7$/.test(url.pathname))return route.fulfill({headers,json:{data:providerFixture,meta}});
   if(/\/81$/.test(url.pathname))return route.fulfill({headers,json:{data:state.request,meta}});
   if(isRequest)return route.fulfill({headers,json:{data:state.empty||url.searchParams.get('status')==='disputed'?[]:[state.request],meta:{...meta,pagination:{page:1,per_page:25,total:state.empty?0:1,last_page:1}}}});
