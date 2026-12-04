@@ -175,3 +175,33 @@
 .fleet-form-optional>.membership-caption{margin:0 0 12px}
 @media (max-width:700px){.fleet-form-section{grid-template-columns:1fr}}
 .panel>.fleet-form{margin-top:20px}
+
+/* Plan proposals: start row, picker and compact proposal cards. */
+.proposal-start{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;padding:20px 24px;border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white)}
+.proposal-start-or{align-self:center;font-size:13px;color:var(--color-mutedAccessible)}
+.proposal-pick{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;flex:1 1 360px}
+.proposal-pick label{flex-basis:100%;font-size:13px;font-weight:600}
+.proposal-pick select{flex:1 1 260px;min-width:0;height:44px;padding:0 12px;border:2px solid var(--color-line);border-radius:var(--radius-button);background:var(--color-white);color:var(--color-ink);font:inherit}
+.proposal-pick select:focus-visible{outline:3px solid var(--color-blue);outline-offset:1px}
+.proposal-cards{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.proposal-card{display:grid;gap:10px;padding:16px 20px;border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white)}
+.proposal-card.is-pending{border-color:color-mix(in srgb,var(--color-navy) 35%,var(--color-line))}
+.proposal-card.is-rejected{background:var(--color-light)}
+.proposal-card-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+.proposal-card h3{margin:0;font-size:16px;font-weight:700;color:var(--color-ink)}
+.proposal-card-code{margin:2px 0 0;font-size:12px;color:var(--color-mutedAccessible);font-variant-numeric:tabular-nums}
+.proposal-card-price{margin:0;font-size:13px;color:var(--color-mutedAccessible);font-variant-numeric:tabular-nums}
+.proposal-card-price strong{font-size:18px;color:var(--color-ink)}
+.proposal-card .vehicle-coverage{margin:0}
+.proposal-card-meta{margin:0;font-size:12px;color:var(--color-mutedAccessible)}
+.proposal-card-benefits summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--color-ink)}
+.proposal-card-benefits summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px;border-radius:4px}
+.proposal-card-benefits[open]>.membership-benefits{margin:10px 0 0;columns:2 260px;display:block}
+.proposal-card-benefits[open]>.membership-benefits li{break-inside:avoid;margin-bottom:8px}
+.proposal-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.proposal-card-actions:empty{display:none}
+.proposal-card-wait{margin:0;font-size:13px;color:var(--color-mutedAccessible)}
+.membership-field-label{font-size:13px;font-weight:600}
+.membership-field-static{margin:0;height:44px;display:flex;align-items:center;padding:0 12px;border-radius:var(--radius-button);background:var(--color-light);font-variant-numeric:tabular-nums;color:var(--color-ink)}
+.membership-code{font-weight:700;letter-spacing:.04em;color:var(--color-ink)}
+.membership-code-pending{font-weight:400;letter-spacing:0;font-size:13px;color:var(--color-mutedAccessible)}

@@ -6,6 +6,7 @@ import { categories, providerStates, requestStates, loadProviders, loadRequests,
 import { Button, Panel, StatusBadge } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { PageHeader } from '../../design/PageHeader';
+import { Tabs, TabPanel } from '../../design/Tabs';
 import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { LoadingState } from '../../design/States';
 import { useCopy, useExpiry, type Text } from '../partners/partner-copy';
@@ -48,8 +49,11 @@ export function ServicesScreen() {
  ];
  const active = view === 'requests' || view === 'disputes' ? requests : directory;
  return <section className="services-screen">
-  <PageHeader title={text('Services marketplace', 'Soko la huduma')} subtitle={text('Provider listings, quotes and service requests', 'Watoa huduma, bei na maombi ya huduma')}/>
-  {session?.permissions.includes('services.manage')&&<div><Link className="service-panel-link" to="/services/new">{text('Add provider / review proposals','Ongeza mtoa huduma / kagua mapendekezo')}</Link></div>}<nav className="service-tabs" aria-label={text('Service views', 'Mionekano ya huduma')}>{(['providers', 'requests', 'categories', 'disputes'] as const).map(key => <Link key={key} to={`?${new URLSearchParams({ ...Object.fromEntries(params), view: key, page: '1', status: '' })}`} aria-current={view === key ? 'page' : undefined}>{({ providers: text('Providers', 'Watoa huduma'), requests: text('Requests', 'Maombi'), categories: text('Categories', 'Aina'), disputes: text('Disputes', 'Migogoro') })[key]}</Link>)}</nav>
+  <PageHeader title={text('Services marketplace', 'Soko la huduma')} subtitle={text('Provider listings, quotes and service requests', 'Watoa huduma, bei na maombi ya huduma')}
+   action={session?.permissions.includes('services.manage') ? <Link className="button primary" to="/services/new">{text('Add provider…', 'Ongeza mtoa huduma…')}</Link> : undefined}
+   tabs={<Tabs idPrefix="services" label={text('Service views', 'Mionekano ya huduma')} value={view} onChange={key => update({ view: key, page: '1', status: '' })}
+    items={(['providers', 'requests', 'categories', 'disputes'] as const).map(key => ({ id: key, label: ({ providers: text('Providers', 'Watoa huduma'), requests: text('Requests', 'Maombi'), categories: text('Categories', 'Aina'), disputes: text('Disputes', 'Migogoro') })[key] }))}/>}/>
+  <TabPanel id={view} idPrefix="services">
   <form className="service-filters" aria-label={text('Filter services', 'Chuja huduma')} onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); update({ q: String(form.get('q') ?? '').trim() }); }}>
    <label>{text('Search providers', 'Tafuta watoa huduma')}<input key={q} name="q" type="search" defaultValue={q} maxLength={120} placeholder={text('Provider name', 'Jina la mtoa huduma')}/></label>
    <label>{text('Category', 'Aina')}<select value={category} onChange={event => update({ category: event.target.value })}><option value="">{text('All categories', 'Aina zote')}</option>{categories.map(key => <option key={key} value={key}>{categoryLabel(key, text)}</option>)}</select></label>
@@ -78,6 +82,7 @@ export function ServicesScreen() {
     </>}
    </div>
   </>}
+  </TabPanel>
  </section>;
 }
 

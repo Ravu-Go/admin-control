@@ -1157,7 +1157,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List console commercial proposals; global plans.manage or plans.approve scope required. */
+        /** List console commercial proposals; global plans.manage or plans.approve scope required. Only a Super Administrator may review them. */
         get: operations["list_plan_drafts"];
         put?: never;
         /**
@@ -5581,12 +5581,13 @@ export interface components {
             active?: boolean;
             /** @description Vehicle categories the plan will cover: drivers can only buy or renew a plan covering their vehicle. */
             vehicle_types: components["schemas"]["VehicleType"][];
-            /** @description Required when the code is not yet published; publishing then adds the plan. */
+            /** @description Required for a new plan (no code); publishing then adds the plan. */
             name?: string;
             reason: string;
             /** @enum {boolean} */
             confirmed: true;
-            code: string;
+            /** @description Code of the published plan to change. Omit it to propose a new plan: the server generates the code from the category and name (for example Boda boda + Bodaboda Entry in 2026 gives BBE-26; a taken code gets -2, -3). Codes never change after publication. */
+            code?: string;
             annual_price_minor: number;
             benefits: components["schemas"]["PlanBenefitsInput"] | null;
             grace_days: number | null;
@@ -7923,13 +7924,14 @@ export interface components {
             active?: boolean;
             /** @description Vehicle categories the plan will cover: drivers can only buy or renew a plan covering their vehicle. */
             vehicle_types: components["schemas"]["VehicleType"][];
-            /** @description Required when the code is not yet published; publishing then adds the plan. */
+            /** @description Required for a new plan (no code); publishing then adds the plan. */
             name?: string;
             /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
             reason?: string;
             /** @enum {boolean} */
             confirmed: true;
-            code: string;
+            /** @description Code of the published plan to change. Omit it to propose a new plan: the server generates the code from the category and name (for example Boda boda + Bodaboda Entry in 2026 gives BBE-26; a taken code gets -2, -3). Codes never change after publication. */
+            code?: string;
             annual_price_minor: number;
             benefits: components["schemas"]["PlanBenefitsInput"] | null;
             grace_days: number | null;
@@ -11189,6 +11191,8 @@ export interface operations {
     list_plan_drafts: {
         parameters: {
             query?: {
+                /** @description open = draft, pending or approved. */
+                status?: "open" | "published" | "rejected";
                 page?: number;
                 per_page?: number;
             };

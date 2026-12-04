@@ -11,6 +11,17 @@ export const VEHICLES: { id: VehicleType; name: [string, string]; hint: [string,
   { id: 'private_car', name: ['Private car', 'Gari binafsi'], hint: ['Owner-driven, not for hire', 'Huendeshwa na mmiliki, si la kukodi'] },
 ];
 
+/** Mirrors the API's generator (PlanProposals::generateCode) so editors see the code before saving; the API's code is final. */
+const CODE_PREFIX: Record<VehicleType, string> = { motorcycle: 'BB', tuktuk: 'BJ', car: 'TX', private_car: 'PC' };
+const CATEGORY_WORDS = new Set(['boda', 'bodaboda', 'bodabodas', 'motorcycle', 'bajaji', 'bajaj', 'tuktuk', 'taxi', 'taxis', 'private', 'car', 'cars', 'plan', 'membership']);
+export function planCodePreview(name: string, vehicles: VehicleType[], now = new Date()): string | null {
+  if (!name.trim() || !vehicles.length) return null;
+  const prefix = vehicles.length === 1 ? CODE_PREFIX[vehicles[0]!] : 'MV';
+  const words = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(word => word && !CATEGORY_WORDS.has(word));
+  const year = new Intl.DateTimeFormat('en', { timeZone: 'Africa/Dar_es_Salaam', year: '2-digit' }).format(now);
+  return `${prefix}${words.slice(0, 3).map(word => word[0]!.toUpperCase()).join('') || 'P'}-${year}`;
+}
+
 /** Side-view line icons, one stroke weight, drawn for this console. */
 export function VehicleIcon({ type, size = 20 }: { type: VehicleType; size?: number }) {
   const paths = {
