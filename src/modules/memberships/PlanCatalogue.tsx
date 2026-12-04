@@ -34,7 +34,7 @@ function PlanCard({ plan, fees, open, onToggle, canEdit, compared = false }: { p
     {tagline && <h3>{text(...tagline)}</h3>}
     {benefits.length ? <>
       <BenefitList items={compared ? benefits.slice(0, PREVIEW) : benefits}/>
-      {compared && benefits.length > PREVIEW && <p className="membership-caption membership-benefit-more">{text(`+${benefits.length - PREVIEW} more · ${benefits.length} benefits in the comparison below`, `+${benefits.length - PREVIEW} zaidi · manufaa ${benefits.length} kwenye ulinganisho hapa chini`)}</p>}
+      {compared && benefits.length > PREVIEW && <p className="membership-caption membership-benefit-more">{text(`+${benefits.length - PREVIEW} more · see “Compare benefits by tier” below`, `+${benefits.length - PREVIEW} zaidi · angalia “Linganisha manufaa kwa daraja” hapa chini`)}</p>}
     </> : <p className="membership-caption membership-benefit-pending">{text('Benefit matrix: business approval pending', 'Manufaa: yanasubiri idhini ya biashara')}</p>}
     <div className="membership-plan-actions"><Button kind="secondary" onClick={onToggle} aria-expanded={open}>{text('View plan', 'Angalia mpango')}</Button>{canEdit && <Link className="button secondary" to={`/memberships/drafts?plan=${encodeURIComponent(plan.code)}`} aria-label={text(`Edit ${plan.code} plan and benefits`, `Hariri mpango wa ${plan.code} na manufaa`)}>{text('Edit', 'Hariri')}</Link>}</div>
   </Panel>;
@@ -48,7 +48,12 @@ function BenefitComparison({ plans, category }: { plans: MembershipPlan[]; categ
   const rows: { en: string; sw: string }[] = [];
   for (const list of [...lists].sort((a, b) => b.length - a.length)) for (const item of list) if (!rows.some(row => row.en === item.en)) rows.push(item);
   const short = (name: string) => name.startsWith(`${category} `) ? name.slice(category.length + 1) : name;
-  return <div className="benefit-comparison" role="region" aria-label={text(`${category} benefits by tier`, `Manufaa ya ${category} kwa daraja`)} tabIndex={0}>
+  // Folded by default so the plan cards stay the first thing staff see; one click opens the full matrix.
+  return <details className="benefit-comparison-fold">
+    <summary><span className="benefit-comparison-title">{text(`Compare ${category} benefits by tier`, `Linganisha manufaa ya ${category} kwa daraja`)}</span>
+      <small>{text(`${rows.length} benefits · ${plans.length} tiers`, `Manufaa ${rows.length} · madaraja ${plans.length}`)}</small>
+      <svg className="benefit-comparison-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></svg></summary>
+  <div className="benefit-comparison" role="region" aria-label={text(`${category} benefits by tier`, `Manufaa ya ${category} kwa daraja`)} tabIndex={0}>
     <table>
       <caption className="visually-hidden">{text(`${category} benefits by tier`, `Manufaa ya ${category} kwa daraja`)}</caption>
       <thead><tr><th scope="col">{text('Member benefit', 'Manufaa ya mwanachama')}</th>{plans.map(plan => <th key={plan.id} scope="col">{short(plan.name)}</th>)}</tr></thead>
@@ -58,7 +63,8 @@ function BenefitComparison({ plans, category }: { plans: MembershipPlan[]; categ
           : <td key={plans[index]!.id} className="is-excluded"><span aria-hidden="true">—</span><span className="visually-hidden">{text('Not included', 'Haijajumuishwa')}</span></td>)}
       </tr>)}</tbody>
     </table>
-  </div>;
+  </div>
+  </details>;
 }
 
 /** Plans grouped into one pricing table per vehicle category, with retired plans folded away and the fleet membership pricing. */

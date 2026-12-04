@@ -98,7 +98,7 @@
 .benefit-comparison th,.benefit-comparison td{padding:10px 16px;border-bottom:1px solid var(--color-line);text-align:left}
 .benefit-comparison thead th{position:sticky;top:0;background:var(--color-light);font-size:12px;font-weight:700;color:var(--color-ink)}
 .benefit-comparison thead th:not(:first-child),.benefit-comparison td{text-align:center;width:18%}
-.benefit-comparison tbody th{font-weight:500;color:var(--color-ink)}
+.benefit-comparison tbody th{font-weight:500;color:var(--color-ink);background:transparent}
 .benefit-comparison tbody tr:last-child>*{border-bottom:0}
 .benefit-comparison tbody tr:hover{background:color-mix(in srgb,var(--color-navy) 3%,var(--color-white))}
 .benefit-comparison td.is-included{color:var(--color-success)}
@@ -148,3 +148,17 @@
 .fleet-table-scroll{overflow-x:auto;margin-top:16px}
 .fleet-table-scroll:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px}
 .fleet-table-scroll>.fleet-table{margin-top:0;min-width:560px}
+
+/* The tier comparison folds away under its own summary row. */
+.benefit-comparison-fold{border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white)}
+.benefit-comparison-fold>summary{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:14px 18px;cursor:pointer;list-style:none;border-radius:calc(var(--radius-card) - 2px)}
+.benefit-comparison-fold>summary::-webkit-details-marker{display:none}
+.benefit-comparison-fold>summary:hover{background:var(--color-light)}
+.benefit-comparison-fold>summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px}
+.benefit-comparison-title{font-size:14px;font-weight:700;color:var(--color-ink)}
+.benefit-comparison-fold>summary small{font-size:12px;color:var(--color-mutedAccessible)}
+.benefit-comparison-chevron{margin-left:auto;color:var(--color-mutedAccessible);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.benefit-comparison-fold[open]>summary{border-bottom:1px solid var(--color-line);border-radius:calc(var(--radius-card) - 2px) calc(var(--radius-card) - 2px) 0 0}
+.benefit-comparison-fold[open] .benefit-comparison-chevron{transform:rotate(180deg)}
+.benefit-comparison-fold>.benefit-comparison{border:0;border-radius:0 0 calc(var(--radius-card) - 2px) calc(var(--radius-card) - 2px)}
+@media (prefers-reduced-motion:reduce){.benefit-comparison-chevron{transition:none}}
