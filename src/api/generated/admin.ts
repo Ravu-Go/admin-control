@@ -2303,10 +2303,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** list support cases */
+        /**
+         * list support cases
+         * @description Current scope is rechecked before replay and under the case lock. Unlinked or ambiguous cases require global support scope. Private conversation and file responses are single-use and never cached. Reply drafts are encrypted; only exact saved drafts can be sent. WhatsApp is unavailable until a real transport is configured, and the development fake never proves delivery. Reasons remain required for every role.
+         */
         get: operations["list_support_cases"];
         put?: never;
-        post?: never;
+        /**
+         * create support case
+         * @description Current scope is rechecked before replay and under the case lock. Unlinked or ambiguous cases require global support scope. Private conversation and file responses are single-use and never cached. Reply drafts are encrypted; only exact saved drafts can be sent. WhatsApp is unavailable until a real transport is configured, and the development fake never proves delivery. Reasons remain required for every role.
+         */
+        post: operations["create_support_case"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2320,14 +2327,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** get support case */
+        /**
+         * get support case
+         * @description Current scope is rechecked before replay and under the case lock. Unlinked or ambiguous cases require global support scope. Private conversation and file responses are single-use and never cached. Reply drafts are encrypted; only exact saved drafts can be sent. WhatsApp is unavailable until a real transport is configured, and the development fake never proves delivery. Reasons remain required for every role.
+         */
         get: operations["get_support_case"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** update support case */
+        /**
+         * update support case
+         * @description Current scope is rechecked before replay and under the case lock. Unlinked or ambiguous cases require global support scope. Private conversation and file responses are single-use and never cached. Reply drafts are encrypted; only exact saved drafts can be sent. WhatsApp is unavailable until a real transport is configured, and the development fake never proves delivery. Reasons remain required for every role.
+         */
         patch: operations["update_support_case"];
         trace?: never;
     };
@@ -2338,10 +2351,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** list support messages */
-        get: operations["list_support_messages"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * record support note
+         * @description Current scope is rechecked before replay and under the case lock. Unlinked or ambiguous cases require global support scope. Private conversation and file responses are single-use and never cached. Reply drafts are encrypted; only exact saved drafts can be sent. WhatsApp is unavailable until a real transport is configured, and the development fake never proves delivery. Reasons remain required for every role.
+         */
+        post: operations["record_support_note"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2357,7 +2373,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** draft reply */
+        /**
+         * draft reply
+         * @description Current scope is rechecked before replay and under the case lock. Unlinked or ambiguous cases require global support scope. Private conversation and file responses are single-use and never cached. Reply drafts are encrypted; only exact saved drafts can be sent. WhatsApp is unavailable until a real transport is configured, and the development fake never proves delivery. Reasons remain required for every role.
+         */
         post: operations["draft_reply"];
         delete?: never;
         options?: never;
@@ -2376,7 +2395,7 @@ export interface paths {
         put?: never;
         /**
          * send reply
-         * @description Exact draft hash/version and channel confirmation required. Draft generation never sends a message.
+         * @description Current scope is rechecked before replay and under the case lock. Unlinked or ambiguous cases require global support scope. Private conversation and file responses are single-use and never cached. Reply drafts are encrypted; only exact saved drafts can be sent. WhatsApp is unavailable until a real transport is configured, and the development fake never proves delivery. Reasons remain required for every role.
          */
         post: operations["send_reply"];
         delete?: never;
@@ -2394,7 +2413,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** route support safety */
+        /**
+         * route support safety
+         * @description Link an existing permitted SOS incident for the same member and linked trip. This escalates the case, never invents an incident, coordinates or responder dispatch. Requires support.manage plus actual sos.read object scope.
+         */
         post: operations["route_support_safety"];
         delete?: never;
         options?: never;
@@ -3740,6 +3762,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/support/cases/{case}/disclosures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * disclose support conversation
+         * @description Current scope is rechecked before replay and under the case lock. Unlinked or ambiguous cases require global support scope. Private conversation and file responses are single-use and never cached. Reply drafts are encrypted; only exact saved drafts can be sent. WhatsApp is unavailable until a real transport is configured, and the development fake never proves delivery. Reasons remain required for every role.
+         */
+        post: operations["disclose_support_conversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/support/cases/{case}/attachments/{attachment}/disclosures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * disclose support attachment
+         * @description Current scope is rechecked before replay and under the case lock. Unlinked or ambiguous cases require global support scope. Private conversation and file responses are single-use and never cached. Reply drafts are encrypted; only exact saved drafts can be sent. WhatsApp is unavailable until a real transport is configured, and the development fake never proves delivery. Reasons remain required for every role.
+         */
+        post: operations["disclose_support_attachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4682,7 +4744,7 @@ export interface components {
              */
             code?: string;
             /** @enum {string} */
-            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage" | "marketplace.manage" | "marketplace.approve" | "services.manage";
+            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage" | "marketplace.manage" | "marketplace.approve" | "services.manage" | "support.manage";
         };
         StepUp: {
             action: string;
@@ -8766,6 +8828,211 @@ export interface components {
             outcome_checked: true;
         } & unknown;
         ServiceContextDisclosure: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            purpose: string;
+        };
+        ConsoleSupportCase: {
+            id: string;
+            version: number;
+            request_hash: string;
+            reference: string;
+            /** @enum {string} */
+            status: "open" | "assigned" | "escalated" | "resolved" | "closed" | "unknown";
+            category: string;
+            /** @enum {unknown} */
+            channel: "app" | "whatsapp" | "unknown";
+            area_code: string | null;
+            member_label: string;
+            assigned_to: string | null;
+            assignee_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            message_count: number;
+            attachment_count: number;
+            can_manage: boolean;
+            can_disclose: boolean;
+            can_reply: boolean;
+            /** @constant */
+            whatsapp_available: false;
+            assignees: {
+                id: string;
+                name: string;
+            }[];
+            drafts: {
+                id: string;
+                copy_hash: string;
+                /** @enum {unknown} */
+                locale: "en" | "sw";
+            }[];
+            history: {
+                id: string;
+                version: number;
+                /** @enum {unknown} */
+                action: "created" | "updated" | "note_recorded" | "reply_recorded" | "draft_saved" | "safety_routed";
+                /** @enum {string} */
+                from_status: "open" | "assigned" | "escalated" | "resolved" | "closed" | "unknown";
+                /** @enum {string} */
+                to_status: "open" | "assigned" | "escalated" | "resolved" | "closed" | "unknown";
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            allowed_statuses: ("open" | "assigned" | "escalated" | "resolved" | "closed")[];
+            safety_incident_id: string | null;
+        };
+        SupportCaseResponse: {
+            data: components["schemas"]["ConsoleSupportCase"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                /** @constant */
+                money_moved: false;
+            };
+        };
+        SupportCaseListResponse: {
+            data: components["schemas"]["ConsoleSupportCase"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                /** @constant */
+                money_moved: false;
+                page: number;
+                last_page: number;
+                total: number;
+                counts: {
+                    open: number;
+                    assigned: number;
+                    escalated: number;
+                    resolved: number;
+                    closed: number;
+                };
+                areas: string[];
+                /** @constant */
+                whatsapp_connected: false;
+            };
+        };
+        SupportConversation: {
+            request_hash: string;
+            subject: string;
+            member: {
+                name: string | null;
+                phone: string | null;
+            };
+            messages: {
+                id: string;
+                body: string;
+                internal: boolean;
+                /** @enum {unknown} */
+                direction: "inbound" | "outbound";
+                channel: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            attachments: {
+                id: string;
+                mime: string;
+                size: number;
+                internal: boolean;
+            }[];
+            older_before: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            drafts: {
+                id: string;
+                body: string;
+                /** @enum {unknown} */
+                locale: "en" | "sw";
+                copy_hash: string;
+            }[];
+        };
+        SupportConversationResponse: {
+            data: components["schemas"]["SupportConversation"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                /** @constant */
+                money_moved: false;
+            };
+        };
+        SupportCaseCommand: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @enum {unknown} */
+            status: "open" | "assigned" | "escalated" | "resolved" | "closed";
+            assigned_to: number | null;
+        };
+        SupportDraftCommand: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            body: string;
+            /** @enum {unknown} */
+            locale: "en" | "sw";
+        };
+        SupportSendCommand: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            draft_id: number;
+            draft_hash: string;
+        };
+        SupportNoteCommand: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            body: string;
+            /** @enum {unknown} */
+            locale: "en" | "sw";
+            /** @constant */
+            channel: "internal";
+        };
+        SupportDisclosureCommand: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            purpose: string;
+            before?: number;
+        };
+        SupportCreateCommand: {
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            user_id: number;
+            ride_id?: number | null;
+            payment_id?: number | null;
+            /** @enum {unknown} */
+            category: "ride_dispute" | "payment" | "vehicle_breakdown" | "documents" | "membership" | "services" | "other";
+            subject: string;
+            body: string;
+        };
+        SupportSafetyCommand: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            incident_id: number;
+        };
+        SupportAttachmentDisclosureCommand: {
             version: number;
             request_hash: string;
             /** @enum {boolean} */
@@ -13743,11 +14010,12 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                status?: string;
-                area_id?: string;
+                status?: "open" | "assigned" | "escalated" | "resolved" | "closed";
+                channel?: "app" | "whatsapp";
+                area_code?: string;
                 from?: string;
                 to?: string;
-                audience?: "all" | "clients" | "drivers";
+                view?: "all" | "unassigned" | "mine" | "escalated" | "resolved";
             };
             header?: never;
             path?: never;
@@ -13761,7 +14029,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_support_casesResponse"];
+                    "application/json": components["schemas"]["SupportCaseListResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_support_case: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportCaseResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -13791,7 +14093,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["get_support_caseResponse"];
+                    "application/json": components["schemas"]["SupportCaseResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -13809,8 +14111,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 case: string;
@@ -13819,7 +14119,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CaseUpdate"];
+                "application/json": components["schemas"]["SupportCaseCommand"];
             };
         };
         responses: {
@@ -13829,7 +14129,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["update_support_caseResponse"];
+                    "application/json": components["schemas"]["SupportCaseResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -13842,25 +14142,22 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
-    list_support_messages: {
+    record_support_note: {
         parameters: {
-            query?: {
-                page?: number;
-                per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
             };
-            header?: never;
             path: {
                 case: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportNoteCommand"];
+            };
+        };
         responses: {
             /** @description Successful response. */
             200: {
@@ -13868,7 +14165,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_support_messagesResponse"];
+                    "application/json": components["schemas"]["SupportCaseResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -13886,8 +14183,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 case: string;
@@ -13896,17 +14191,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReplyCreate"];
+                "application/json": components["schemas"]["SupportDraftCommand"];
             };
         };
         responses: {
             /** @description Successful response. */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["draft_replyResponse"];
+                    "application/json": components["schemas"]["SupportCaseResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -13924,8 +14219,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 case: string;
@@ -13934,17 +14227,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReplySend"];
+                "application/json": components["schemas"]["SupportSendCommand"];
             };
         };
         responses: {
-            /** @description Accepted for processing; poll operation status. */
-            202: {
+            /** @description Successful response. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["send_replyResponse"];
+                    "application/json": components["schemas"]["SupportCaseResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -13972,7 +14265,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SafetyRoute"];
+                "application/json": components["schemas"]["SupportSafetyCommand"];
             };
         };
         responses: {
@@ -13982,7 +14275,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["route_support_safetyResponse"];
+                    "application/json": components["schemas"]["SupportCaseResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -16923,6 +17216,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServicePrivateContextResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    disclose_support_conversation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                case: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportDisclosureCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportConversationResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    disclose_support_attachment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                case: string;
+                attachment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportAttachmentDisclosureCommand"];
+            };
+        };
+        responses: {
+            /** @description Purpose-bound private file; no generic cached replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                    "application/pdf": string;
                 };
             };
             401: components["responses"]["Error401"];
