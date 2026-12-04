@@ -1,0 +1,23 @@
+.redemption-review-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.redemption-review-grid > * { min-width: 0; }
+.redemption-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0; font-variant-numeric: tabular-nums; }
+.redemption-amounts dt { font-size: 12px; color: var(--color-mutedAccessible); margin-bottom: 8px; }
+.redemption-amounts dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.redemption-terms summary { font-size: 14px; font-weight: 700; cursor: pointer; padding: 8px 0; }
+.redemption-terms strong { display: block; margin-top: 12px; }
+.redemption-review p, .redemption-terms p { line-height: 1.6; overflow-wrap: anywhere; }
+.redemption-terms p { white-space: pre-wrap; }
+.redemption-receipt-controls { margin-top: 24px; }
+.redemption-receipt { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--color-line); }
+.redemption-receipt-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.redemption-receipt img, .redemption-receipt canvas { display: block; max-width: 100%; height: auto; margin: 0 auto 16px; }
+.redemption-receipt img { max-height: 700px; object-fit: contain; }
+.redemption-receipt small, .redemption-caption { font-size: 13px; line-height: 1.6; color: var(--color-mutedAccessible); }
+.redemption-confirmed { display: grid; gap: 8px; margin: 24px 0; }
+.redemption-confirmed span { font-size: 14px; color: var(--color-mutedAccessible); }
+.redemption-confirmed strong { font-size: 24px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.redemption-blockers { padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.redemption-decisions { display: grid; gap: 12px; margin: 24px 0; }
+.redemption-review [role=alert] { color: var(--color-danger); }
+@media (max-width: 900px) { .redemption-review-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .redemption-amounts { grid-template-columns: minmax(0, 1fr); } }
