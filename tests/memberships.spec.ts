@@ -189,6 +189,11 @@ test('a category with benefit lists gets a tier comparison table and compact car
   state.plans.push(...([['BODA_ENTRY', 'Boda boda Entry', 6000000, entry], ['BODA_PRO', 'Boda boda Professional', 7500000, pro], ['BODA_PREMIUM', 'Boda boda Premium', 11000000, all]] as const)
     .map(([code, name, price, lines], index) => ({ ...state.plans[0]!, id: String(20 + index), code, name, annual_price_minor: price, vehicle_types: ['motorcycle' as const], benefits_status: 'approved' as const, benefits: benefits([...lines]) })));
   await page.goto('/memberships?vehicle=motorcycle');
+  const fold = page.locator('details.benefit-comparison-fold');
+  await expect(fold.locator('summary')).toContainText('Compare Boda boda benefits by tier');
+  await expect(fold.locator('summary')).toContainText('17 benefits · 3 tiers');
+  await expect(page.getByRole('table', { name: 'Boda boda benefits by tier' })).toBeHidden(); // folded by default
+  await fold.locator('summary').click();
   const table = page.getByRole('table', { name: 'Boda boda benefits by tier' });
   await expect(table.getByRole('columnheader')).toHaveText(['Member benefit', 'Entry', 'Professional', 'Premium']);
   await expect(table.getByRole('row')).toHaveCount(18);
@@ -198,9 +203,12 @@ test('a category with benefit lists gets a tier comparison table and compact car
   await expect(row('RAVU verification').getByRole('cell')).toHaveText(['Included', 'Included', 'Included']);
   const premium = page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'Boda boda Premium', exact: true }) });
   await expect(premium.locator('.membership-benefits li')).toHaveCount(4);
-  await expect(premium).toContainText('+13 more · 17 benefits in the comparison below');
+  await expect(premium).toContainText('+13 more · see “Compare benefits by tier” below');
   if (process.env.BENEFIT_SHOTS) await page.screenshot({ path: '/tmp/benefit-matrix.png', fullPage: true });
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
+  await fold.locator('summary').click();
+  await expect(page.getByRole('table', { name: 'Boda boda benefits by tier' })).toBeHidden(); // folds back
+  await fold.locator('summary').click();
   await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click();
   await expect(page.getByRole('table', { name: 'Manufaa ya Bodaboda kwa daraja' }).getByRole('rowheader').first()).toHaveText('SW RAVU verification');
 });
