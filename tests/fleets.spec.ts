@@ -32,6 +32,10 @@ test('staff create a fleet, add vehicles, and record its payment with a password
   await page.goto('/memberships?view=fleets');
   await expect(page.getByText('No fleet accounts yet.')).toBeVisible();
   await page.getByRole('link', { name: 'New fleet', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')).toHaveText(['Memberships', 'Fleets', 'New fleet']);
+  await expect(page.getByText('Enterprise terms (51+ vehicles) · optional')).toBeVisible();
+  await expect(page.getByLabel(/Negotiated account fee/)).toBeHidden();
+  if (process.env.FLEET_SHOTS) await page.screenshot({ path: '/tmp/new-fleet.png', clip: { x: 0, y: 0, width: 1440, height: 760 } });
   await page.getByLabel('Fleet or company name', { exact: true }).fill('Fictional Boda Co');
   await page.getByLabel('Owner name', { exact: true }).fill('Fictional Owner');
   await page.getByLabel('Owner phone · optional', { exact: true }).fill('+255712000111');
@@ -78,7 +82,10 @@ test('staff create a fleet, add vehicles, and record its payment with a password
   await expect(page.getByRole('row', { name: /MC 103 AAA/ })).toContainText('Inactive');
   await expect(billing.locator('.fleet-formula')).toContainText('2 × TZS 200,000');
 
-  await page.getByRole('link', { name: 'Back to fleets' }).click();
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(trail.getByRole('listitem')).toHaveText(['Memberships', 'Fleets', 'Fictional Boda Co']);
+  await expect(trail.getByText('Fictional Boda Co')).toHaveAttribute('aria-current', 'page');
+  await trail.getByRole('link', { name: 'Fleets' }).click();
   const row = page.getByRole('row', { name: /Fictional Boda Co/ });
   await expect(row).toContainText('Fleet Entry');
   await expect(row).toContainText('TZS 500,000');

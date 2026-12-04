@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadPartner, runPartnerStep, uploadPartnerLicence, type Partner, type PartnerStep } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel, StatusBadge } from '../../design/components';
 import { PageHeader } from '../../design/PageHeader';
+import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { LoadingState } from '../../design/States';
 import { Blockers, LocationsPanel, RegistrationPanel } from './BusinessPanels';
 import { PartnerRecordTabs } from './PartnerRecordTabs';
@@ -60,7 +61,7 @@ export function PartnerRecordScreen() {
   };
   return <div className="partners-screen">
     <PageHeader title={`${partner.name} · ${text('Partner record', 'Rekodi ya mshirika')}`} subtitle={`${partner.category} · ${partner.contact_masked} · ${partner.address}`}
-      above={<Link to="/partners">← {text('Partner directory', 'Orodha ya washirika')}</Link>}
+      above={<Breadcrumbs items={[{ label: text('Partners and offers', 'Washirika na ofa'), to: '/partners' }, { label: partner.name }]}/>}
       meta={<StatusBadge status={statusTone(partner.status)} label={partnerStatusLabel(partner.status, text)}/>}
       action={canManage && partner.status !== 'archived' ? <Button kind="secondary" onClick={() => navigate(`/partners/${encodeURIComponent(partner.id)}/edit`)}>{text('Edit partner…', 'Hariri mshirika…')}</Button> : undefined}/>
     <PartnerRecordTabs partnerId={partner.id} active="profile"/>
@@ -201,7 +202,7 @@ export function PartnerCreateScreen() {
   const client = useQueryClient();
   return <div className="partners-screen">
     <PageHeader title={text('Add partner', 'Ongeza mshirika')} subtitle={session?.is_super_admin ? text('Save a draft, complete verification and publish with your audited owner approval.','Hifadhi rasimu, kamilisha uthibitisho na uchapishe kwa idhini yako inayorekodiwa.') : text('Saved as a draft. Verification, copy review and independent approval follow before publishing.', 'Huhifadhiwa kama rasimu. Uthibitisho, ukaguzi wa maandishi na idhini huru hufuata kabla ya kuchapisha.')}
-      above={<Link to="/partners">← {text('Partner directory', 'Orodha ya washirika')}</Link>}/>
+      above={<Breadcrumbs items={[{ label: text('Partners and offers', 'Washirika na ofa'), to: '/partners' }, { label: text('Add partner', 'Ongeza mshirika') }]}/>}/>
     <PartnerForm onCancel={() => navigate('/partners')} onSaved={partner => { client.setQueryData(['partner', partner.id], partner); void client.invalidateQueries({ queryKey: ['partners'] }); navigate(`/partners/${encodeURIComponent(partner.id)}`); }}/>
   </div>;
 }
@@ -217,7 +218,7 @@ export function PartnerEditScreen() {
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
   const back = `/partners/${encodeURIComponent(result.data.id)}`;
   return <div className="partners-screen">
-    <PageHeader title={`${text('Edit partner', 'Hariri mshirika')} · ${result.data.name}`} subtitle={`${text('Version', 'Toleo')} ${result.data.version}`} above={<Link to={back}>← {text('Partner record', 'Rekodi ya mshirika')}</Link>}/>
+    <PageHeader title={`${text('Edit partner', 'Hariri mshirika')} · ${result.data.name}`} subtitle={`${text('Version', 'Toleo')} ${result.data.version}`} above={<Breadcrumbs items={[{ label: text('Partners and offers', 'Washirika na ofa'), to: '/partners' }, { label: result.data.name, to: back }, { label: text('Edit', 'Hariri') }]}/>}/>
     <PartnerForm partner={result.data} onCancel={() => navigate(back)} onSaved={partner => { client.setQueryData(['partner', partner.id], partner); void client.invalidateQueries({ queryKey: ['partners'] }); navigate(back); }}/>
   </div>;
 }
