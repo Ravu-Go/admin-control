@@ -3490,6 +3490,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/service-provider-governance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * provider governance context
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        get: operations["provider_governance_context"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-provider-drafts/{draft}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * get provider draft
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        get: operations["get_provider_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * edit provider draft
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        patch: operations["edit_provider_draft"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-provider-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * create provider draft
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        post: operations["create_provider_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-provider-drafts/{draft}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * upload provider credential
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        post: operations["upload_provider_credential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-provider-drafts/{draft}/credentials/{credential}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * read provider credential
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        post: operations["read_provider_credential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-provider-drafts/{draft}/credentials/{credential}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * review provider credential
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        post: operations["review_provider_credential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-provider-drafts/{draft}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * submit provider draft
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        post: operations["submit_provider_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-provider-drafts/{draft}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * review provider draft
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        post: operations["review_provider_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-provider-drafts/{draft}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * publish provider draft
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        post: operations["publish_provider_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-providers/{provider}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * provider lifecycle
+         * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
+         */
+        post: operations["provider_lifecycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4432,7 +4636,7 @@ export interface components {
              */
             code?: string;
             /** @enum {string} */
-            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage" | "marketplace.manage" | "marketplace.approve";
+            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage" | "marketplace.manage" | "marketplace.approve" | "services.manage";
         };
         StepUp: {
             action: string;
@@ -8129,6 +8333,259 @@ export interface components {
             proposed_at: string | null;
             accepted_at: string | null;
             created_at: string | null;
+        };
+        ProviderDraftPayload: {
+            name: string;
+            /** @enum {string} */
+            category: "building_consultation" | "towing_recovery" | "salon" | "electrical" | "plumbing" | "babysitting";
+            description: {
+                en: string;
+                sw: string;
+            };
+            policies: {
+                en: string;
+                sw: string;
+            };
+            consent_confirmed: boolean;
+            contact_checked: boolean;
+        };
+        ProviderCredential: {
+            id: string;
+            /** @enum {string} */
+            kind: "service_credential" | "business_registration" | "listing_consent" | "insurance" | "other";
+            /** @enum {string} */
+            mime: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+            size: number;
+            expires_on: string | null;
+            uploaded_by: string;
+            /** Format: date-time */
+            uploaded_at: string;
+            available: boolean;
+            expired: boolean;
+            /** @enum {string} */
+            decision: "not_reviewed" | "approved" | "rejected";
+            reviewed_by: string | null;
+            reviewed_at: string | null;
+            owner_approval: boolean;
+        };
+        ProviderDraftDetail: {
+            id: string;
+            version: number;
+            provider_id: string | null;
+            base_version: number | null;
+            area_code: string;
+            payload: components["schemas"]["ProviderDraftPayload"];
+            contact_masked: string | null;
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "rejected" | "published";
+            request_hash: string;
+            requested_by: string;
+            reviewed_by: string | null;
+            reviewed_at: string | null;
+            owner_approval: boolean;
+            decision_reason: string | null;
+            published_provider_id: string | null;
+            published_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            credentials: components["schemas"]["ProviderCredential"][];
+            blockers: string[];
+            can_manage: boolean;
+            can_edit: boolean;
+            can_review: boolean;
+            can_publish: boolean;
+            can_view_evidence: boolean;
+        };
+        ProviderDraftSummary: {
+            id: string;
+            version: number;
+            name: string;
+            category: string;
+            area_code: string;
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "rejected" | "published";
+            owner_approval: boolean;
+            /** Format: date-time */
+            created_at: string;
+            published_provider_id: string | null;
+        };
+        ProviderGovernanceContext: {
+            provider: {
+                id: string;
+                version: number;
+                name: string;
+                status: string;
+                area_code: string;
+                governed: boolean;
+                proof_current: boolean;
+                can_manage: boolean;
+                request_hash: string;
+            } | null;
+            areas: {
+                code: string;
+                name: {
+                    en: string;
+                    sw: string;
+                };
+                can_manage: boolean;
+            }[];
+            drafts: components["schemas"]["ProviderDraftSummary"][];
+        };
+        ProviderDraftResponse: {
+            data: components["schemas"]["ProviderDraftDetail"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                /** @constant */
+                money_moved: false;
+            };
+        };
+        ProviderGovernanceContextResponse: {
+            data: components["schemas"]["ProviderGovernanceContext"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                /** @constant */
+                money_moved: false;
+            };
+        };
+        ProviderLifecycleResponse: {
+            data: {
+                id: string;
+                version: number;
+                /** @enum {string} */
+                status: "draft" | "published" | "paused" | "archived";
+            };
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                /** @constant */
+                money_moved: false;
+            };
+        };
+        ProviderDraftCreate: {
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description 10-2000 characters for ordinary staff; optional typed internal note only for canonical active owner administrative actions. */
+            reason?: string;
+            name: string;
+            /** @enum {string} */
+            category: "building_consultation" | "towing_recovery" | "salon" | "electrical" | "plumbing" | "babysitting";
+            description: {
+                en: string;
+                sw: string;
+            };
+            policies: {
+                en: string;
+                sw: string;
+            };
+            consent_confirmed: boolean;
+            contact_checked: boolean;
+            area_code: string;
+            phone?: string | null;
+        } | {
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description 10-2000 characters for ordinary staff; optional typed internal note only for canonical active owner administrative actions. */
+            reason?: string;
+            provider_id: string;
+            source_version: number;
+        };
+        ProviderDraftEdit: {
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description 10-2000 characters for ordinary staff; optional typed internal note only for canonical active owner administrative actions. */
+            reason?: string;
+            version: number;
+            request_hash: string;
+            name: string;
+            /** @enum {string} */
+            category: "building_consultation" | "towing_recovery" | "salon" | "electrical" | "plumbing" | "babysitting";
+            description: {
+                en: string;
+                sw: string;
+            };
+            policies: {
+                en: string;
+                sw: string;
+            };
+            consent_confirmed: boolean;
+            contact_checked: boolean;
+            area_code: string;
+            phone?: string | null;
+        };
+        ProviderCredentialUpload: {
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description 10-2000 characters for ordinary staff; optional typed internal note only for canonical active owner administrative actions. */
+            reason?: string;
+            version: number;
+            request_hash: string;
+            /** @enum {string} */
+            kind: "service_credential" | "business_registration" | "listing_consent" | "insurance" | "other";
+            expires_on: string | null;
+            /** Format: binary */
+            file: string;
+        };
+        ProviderCredentialEvidenceRequest: {
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            version: number;
+            request_hash: string;
+            purpose: string;
+            /** Format: uuid */
+            view_id: string;
+        };
+        ProviderCredentialReviewRequest: {
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description 10-2000 characters for ordinary staff; optional typed internal note only for canonical active owner administrative actions. */
+            reason?: string;
+            version: number;
+            request_hash: string;
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            /** Format: uuid */
+            view_id: string;
+            /** @constant */
+            identity_checked: true;
+            /** @constant */
+            category_checked: true;
+            /** @constant */
+            expiry_checked: true;
+        } & unknown;
+        ProviderProposalAction: {
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description 10-2000 characters for ordinary staff; optional typed internal note only for canonical active owner administrative actions. */
+            reason?: string;
+            version: number;
+            request_hash: string;
+            languages_checked: ("en" | "sw")[];
+        };
+        ProviderProposalReview: {
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description 10-2000 characters for ordinary staff; optional typed internal note only for canonical active owner administrative actions. */
+            reason?: string;
+            version: number;
+            request_hash: string;
+            languages_checked: ("en" | "sw")[];
+            /** @enum {string} */
+            decision: "approve" | "reject";
+        } & unknown;
+        ProviderLifecycleRequest: {
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            version: number;
+            request_hash: string;
+            /** @enum {string} */
+            action: "pause" | "archive" | "reinstate";
         };
     };
     responses: {
@@ -15823,6 +16280,399 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    provider_governance_context: {
+        parameters: {
+            query?: {
+                provider_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current masked provider workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderGovernanceContextResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_provider_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current masked provider workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    edit_provider_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique command key. Evidence keys are consumed once; retries use a fresh key and fresh proof. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderDraftEdit"];
+            };
+        };
+        responses: {
+            /** @description Current masked provider workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_provider_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique command key. Evidence keys are consumed once; retries use a fresh key and fresh proof. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderDraftCreate"];
+            };
+        };
+        responses: {
+            /** @description Current masked provider workflow. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    upload_provider_credential: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique command key. Evidence keys are consumed once; retries use a fresh key and fresh proof. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ProviderCredentialUpload"];
+            };
+        };
+        responses: {
+            /** @description Current masked provider workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    read_provider_credential: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique command key. Evidence keys are consumed once; retries use a fresh key and fresh proof. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                draft: string;
+                credential: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderCredentialEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Private response; no-store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    review_provider_credential: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique command key. Evidence keys are consumed once; retries use a fresh key and fresh proof. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                draft: string;
+                credential: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderCredentialReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Current masked provider workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    submit_provider_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique command key. Evidence keys are consumed once; retries use a fresh key and fresh proof. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderProposalAction"];
+            };
+        };
+        responses: {
+            /** @description Current masked provider workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    review_provider_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique command key. Evidence keys are consumed once; retries use a fresh key and fresh proof. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderProposalReview"];
+            };
+        };
+        responses: {
+            /** @description Current masked provider workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    publish_provider_draft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique command key. Evidence keys are consumed once; retries use a fresh key and fresh proof. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                draft: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderProposalAction"];
+            };
+        };
+        responses: {
+            /** @description Current masked provider workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderDraftResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    provider_lifecycle: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique command key. Evidence keys are consumed once; retries use a fresh key and fresh proof. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description Current masked provider workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderLifecycleResponse"];
                 };
             };
             401: components["responses"]["Error401"];
