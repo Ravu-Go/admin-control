@@ -65,3 +65,15 @@ test('top bar controls stay on one row inside the bar at desktop, tablet and pho
     if (process.env.TOPBAR_SHOTS) await page.screenshot({ path: `/tmp/topbar-${width}.png`, clip: { x: 0, y: 0, width, height: 120 } });
   }
 });
+
+test('detail pages show a breadcrumb trail that shortens to the parent on phones', async ({ page }) => {
+  await page.goto('/accounts/14');
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(trail.getByRole('link', { name: 'Accounts', exact: true })).toBeVisible();
+  await expect(trail.locator('[aria-current=page]')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(trail.getByRole('link', { name: 'Accounts', exact: true })).toBeVisible();
+  await expect(trail.locator('[aria-current=page]')).toBeHidden();
+  await trail.getByRole('link', { name: 'Accounts', exact: true }).click();
+  await expect(page).toHaveURL(/\/accounts$/);
+});

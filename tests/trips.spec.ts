@@ -8,7 +8,7 @@ for(const width of [1440,390])test(`A08/A09 masked queue and record fit at ${wid
   await expect(page.getByRole('heading',{name:'Journey and direct fare',exact:true})).toBeVisible();await expect(page.getByText('PRIVATE fictional Mlimani gate')).toHaveCount(0);
   await page.screenshot({path:info.outputPath(`a09-${width}.png`),fullPage:true});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(result.violations.filter(v=>['serious','critical'].includes(v.impact??''))).toEqual([]);
-  await page.getByRole('link',{name:'Back to trips',exact:true}).click();await expect(page).toHaveURL(/area_code=DAR/);
+  await page.getByRole('navigation',{name:'Breadcrumb'}).getByRole('link',{name:'Trips and dispatch',exact:true}).click();await expect(page).toHaveURL(/area_code=DAR/);
 });
 test('reassignment requires explicit confirmation and preserves its retry key',async({page})=>{
   const state=await mockTripsApi(page);state.commandStatus=503;await page.goto('/trips/402');await page.getByRole('button',{name:'Reassign trip…',exact:true}).click();await page.getByRole('button',{name:'Confirm',exact:true}).click();expect(state.commands).toHaveLength(0);

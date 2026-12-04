@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { actOnProposal, loadPlans, loadProposals, membershipKeys, planBenefits, saveProposal, type BenefitItem, type MembershipPlan, type Proposal, type ProposalFields, type ProposalAction } from '../../api/memberships';
 import { Icon } from '../../design/Icon';
@@ -7,6 +7,7 @@ import { useStaffSession } from '../../app/StaffSession';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
 import { Button, Panel, ConfirmDialog, StatusBadge, type ConfirmedCommand } from '../../design/components';
 import { PageHeader } from '../../design/PageHeader';
+import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { LoadingState } from '../../design/States';
 import { Pager } from '../administration/ListToolbar';
 import { MembershipFailure, membershipMoney, useMembershipCopy, useMembershipExpiry } from './MembershipsScreen';
@@ -28,7 +29,7 @@ export function MembershipDrafts() {
   const linked = !chosen && canManage && plans.data ? params.get('new') === '1' ? { plan: null, draft: null } : (() => { const plan = plans.data.data.find(item => item.code === params.get('plan')); return plan ? { plan, draft: null } : null; })() : null;
   const editor = chosen ?? linked;
   const statusLabels = { draft: text('Draft', 'Rasimu'), pending: text('Awaiting independent review', 'Inasubiri ukaguzi huru'), approved: text('Approved · not published', 'Imeidhinishwa · haijachapishwa'), rejected: text('Rejected', 'Imekataliwa'), published: text('Published', 'Imechapishwa') };
-  return <div className="memberships-screen"><PageHeader title={text('Membership plan proposals', 'Mapendekezo ya mipango ya uanachama')} above={<Link to="/memberships">{text('Back to memberships', 'Rudi kwenye uanachama')}</Link>} subtitle={text('Draft → independent approval → explicit publication · Annual billing only', 'Rasimu → idhini huru → uchapishaji wa wazi · Malipo ya mwaka pekee')}/>
+  return <div className="memberships-screen"><PageHeader title={text('Membership plan proposals', 'Mapendekezo ya mipango ya uanachama')} above={<Breadcrumbs items={[{ label: text('Memberships', 'Uanachama'), to: '/memberships' }, { label: text('Plan proposals', 'Mapendekezo ya mipango') }]}/>} subtitle={text('Draft → independent approval → explicit publication · Annual billing only', 'Rasimu → idhini huru → uchapishaji wa wazi · Malipo ya mwaka pekee')}/>
     <p className="membership-caption">{text('A proposer cannot approve their own terms. Review and publication each require password verification. Existing paid periods are retained.', 'Mpendekezaji hawezi kuidhinisha masharti yake. Ukaguzi na uchapishaji kila moja huhitaji uthibitisho wa nenosiri. Vipindi vilivyolipiwa huhifadhiwa.')}</p>
     {notice && <p role="status">{notice}</p>}
     {plans.isPending || proposals.isPending ? <LoadingState previousTimestamp={null}/> : plans.isError || proposals.isError ? <MembershipFailure retry={() => { void plans.refetch(); void proposals.refetch(); }}/> : <>

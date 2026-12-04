@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadShop, reviewShop, type ConsoleShop } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel, StatusBadge } from '../../design/components';
 import { PageHeader } from '../../design/PageHeader';
+import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { LoadingState } from '../../design/States';
 import { Blockers, LocationsPanel, RegistrationPanel } from './BusinessPanels';
 import { Failure } from './PartnersScreen';
@@ -28,7 +29,7 @@ export function ShopReviewScreen() {
   const canApprove = !!session?.permissions.includes('marketplace.approve') && shop.status !== 'archived';
   return <div className="partners-screen">
     <PageHeader title={`${shop.name} · ${text('Merchant shop', 'Duka la mfanyabiashara')}`} subtitle={`${shop.business_category} · ${shop.contact_masked} · ${shop.address} · ${shop.area_code}`}
-      above={<Link to="/partners?view=shops">← {text('Merchant shops', 'Maduka ya wafanyabiashara')}</Link>}
+      above={<Breadcrumbs items={[{ label: text('Partners and offers', 'Washirika na ofa'), to: '/partners' }, { label: text('Merchant shops', 'Maduka ya wafanyabiashara'), to: '/partners?view=shops' }, { label: shop.name }]}/>}
       meta={<StatusBadge status={statusTone(shop.status)} label={shop.status === 'pending' ? text('Awaiting review', 'Inasubiri ukaguzi') : statusLabel(shop.status, text)}/>}/>
     {notice && <p role="status">{notice}</p>}
     <div className="partner-record-grid">

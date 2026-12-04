@@ -12,6 +12,7 @@ import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel, StatusBadge, Timeline } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { PageHeader } from '../../design/PageHeader';
+import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { LoadingState } from '../../design/States';
 import { Tabs, TabPanel, useQueryChoice } from '../../design/Tabs';
 import { SegmentedFilter } from '../../design/SegmentedFilter';
@@ -89,7 +90,7 @@ export function AccountReviewScreen() {
   const canManage = !!session?.permissions.includes('accounts.manage') && account.account_status !== 'closed';
   return <div className="accounts-screen">
     <PageHeader title={`${text('Account review', 'Ukaguzi wa akaunti')} · ${account.display_name}`} subtitle={`${account.kind === 'driver' ? text('Driver', 'Dereva') : text('Client', 'Mteja')} ${account.id} · ${account.phone_masked}`}
-      above={<Link to="/accounts">← {text('Account directory', 'Orodha ya akaunti')}</Link>}
+      above={<Breadcrumbs items={[{ label: text('Accounts', 'Akaunti'), to: '/accounts' }, { label: account.display_name }]}/>}
       action={canManage && !editing ? <Button kind={account.account_status === 'suspended' ? 'primary' : 'danger'} onClick={() => { setNotice(''); setEditing(account); setSection('overview'); }}>{account.account_status === 'suspended' ? text('Reinstate account…', 'Rejesha akaunti…') : text('Suspend account…', 'Simamisha akaunti…')}</Button> : undefined}
       tabs={<Tabs label={text('Account review sections', 'Sehemu za ukaguzi')} idPrefix="account-review" value={section} onChange={value => setSection(value as typeof section)} items={sections.map(id => ({ id, label: ({ overview: text('Overview', 'Muhtasari'), documents: text('Documents', 'Nyaraka'), trips: text('Trips', 'Safari'), membership: text('Membership', 'Uanachama') })[id] }))}/>}/>
     {notice && <p role="status">{notice}</p>}
