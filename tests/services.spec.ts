@@ -16,7 +16,7 @@ test('provider details preserve filter navigation and expose recorded checks wit
  await page.getByRole('navigation',{name:'Breadcrumb'}).getByRole('link',{name:'Services',exact:true}).click();await expect(page).toHaveURL(/category=towing_recovery/);
 });
 test('requests show unquoted value and acceptance honestly and keep private fields hidden',async({page})=>{
- await mockServices(page);await page.goto('/services?view=requests');await page.getByRole('link',{name:'SRV-81',exact:true}).click();await expect(page.getByText('Not quoted', {exact:true})).toBeVisible();await expect(page.getByText('Not recorded',{exact:true})).toBeVisible();await expect(page.getByText('Yes · contacts remain hidden')).toBeVisible();expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+ await mockServices(page);await page.goto('/services?view=requests');await page.getByRole('link',{name:'SRV-81',exact:true}).click();await expect(page.getByText('Not quoted', {exact:true})).toBeVisible();await expect(page.locator('dl>div').filter({has:page.getByText('Member acceptance',{exact:true})}).getByText('Not recorded',{exact:true})).toBeVisible();await expect(page.getByText('Recorded',{exact:true})).toBeVisible();expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
 });
 test('filters are submitted to the server and empty categories have no fake totals',async({page})=>{
  const state=await mockServices(page);await page.goto('/services');await page.getByRole('searchbox',{name:'Search providers'}).fill('No such provider');await page.getByRole('button',{name:'Search',exact:true}).click();await expect(page.getByText('0 matching providers in your permitted areas',{exact:false})).toBeVisible();expect(state.paths.some(path=>path.includes('q=No+such+provider'))).toBe(true);
@@ -28,5 +28,5 @@ test('temporary read failures can reload; permission denial removes previously v
 });
 
 test('quote expiry includes the exact EAT time rather than only its date',async({page})=>{
- const state=await mockServices(page);state.request={...state.request,status:'quoted',quoted_amount_minor:5000000,quote_expires_at:'2026-12-04T09:00:00Z',quote_expired:true};await page.goto('/services/requests/81');await expect(page.getByText(/12:00 EAT/)).toBeVisible();await expect(page.getByText('Expired',{exact:true})).toBeVisible();await expect(page.getByText('Not recorded',{exact:true})).toBeVisible();
+ const state=await mockServices(page);state.request={...state.request,status:'quoted',quoted_amount_minor:5000000,quote_expires_at:'2026-12-04T09:00:00Z',quote_expired:true};await page.goto('/services/requests/81');await expect(page.getByText(/12:00 EAT/)).toBeVisible();await expect(page.getByText('Expired',{exact:true})).toBeVisible();await expect(page.locator('dl>div').filter({has:page.getByText('Member acceptance',{exact:true})}).getByText('Not recorded',{exact:true})).toBeVisible();
 });

@@ -2265,7 +2265,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** quote service */
+        /**
+         * quote service
+         * @description Area-scoped current-session service operations. Exact version/context; private/no-store. Immutable quote and decision evidence. A staff quote never accepts on behalf of a member, implies payment or moves money. Completion requires actual member acceptance, elapsed proposed time and explicit evidence. Contact/location disclosure requires recorded consent, purpose, fresh consumed proof and a single-use access key.
+         */
         post: operations["quote_service"];
         delete?: never;
         options?: never;
@@ -2282,7 +2285,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** transition service */
+        /**
+         * transition service
+         * @description Area-scoped current-session service operations. Exact version/context; private/no-store. Immutable quote and decision evidence. A staff quote never accepts on behalf of a member, implies payment or moves money. Completion requires actual member acceptance, elapsed proposed time and explicit evidence. Contact/location disclosure requires recorded consent, purpose, fresh consumed proof and a single-use access key.
+         */
         post: operations["transition_service"];
         delete?: never;
         options?: never;
@@ -3688,6 +3694,46 @@ export interface paths {
          * @description Versioned area-scoped provider governance. Never moves money or accepts a member quote. Private evidence requires purpose, consumed fresh proof and a fresh access key; owner administrative exceptions preserve evidence, scope, confirmation and audit.
          */
         post: operations["provider_lifecycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-requests/{serviceRequest}/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * get service request operations
+         * @description Area-scoped current-session service operations. Exact version/context; private/no-store. Immutable quote and decision evidence. A staff quote never accepts on behalf of a member, implies payment or moves money. Completion requires actual member acceptance, elapsed proposed time and explicit evidence. Contact/location disclosure requires recorded consent, purpose, fresh consumed proof and a single-use access key.
+         */
+        get: operations["get_service_request_operations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/service-requests/{serviceRequest}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * read service request context
+         * @description Area-scoped current-session service operations. Exact version/context; private/no-store. Immutable quote and decision evidence. A staff quote never accepts on behalf of a member, implies payment or moves money. Completion requires actual member acceptance, elapsed proposed time and explicit evidence. Contact/location disclosure requires recorded consent, purpose, fresh consumed proof and a single-use access key.
+         */
+        post: operations["read_service_request_context"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8587,6 +8633,144 @@ export interface components {
             /** @enum {string} */
             action: "pause" | "archive" | "reinstate";
         };
+        ConsoleServiceOperations: {
+            id: string;
+            version: number;
+            request_hash: string;
+            provider_id: string;
+            provider_name: string;
+            category: string;
+            area_code: string;
+            /** @enum {string} */
+            status: "awaiting_quote" | "quoted" | "accepted" | "declined" | "cancelled" | "completed" | "disputed" | "unknown";
+            contact_consent: boolean;
+            consented_at: string | null;
+            quoted_amount_minor: number | null;
+            /** @constant */
+            currency: "TZS";
+            terms: {
+                en: string;
+                sw: string | null;
+            } | null;
+            quote_id: string | null;
+            quote_source: ("console" | "provider" | "legacy") | null;
+            quote_expires_at: string | null;
+            quote_expired: boolean;
+            proposed_at: string | null;
+            accepted_at: string | null;
+            provider_current: boolean;
+            can_manage: boolean;
+            can_quote: boolean;
+            transitions: ("cancel" | "complete" | "dispute" | "resolve")[];
+            can_disclose: boolean;
+            history: {
+                id: string;
+                version: number;
+                /** @enum {string} */
+                action: "quote_proposed" | "accepted" | "declined" | "cancelled" | "completed" | "disputed" | "resolved";
+                /** @enum {string} */
+                from_status: "awaiting_quote" | "quoted" | "accepted" | "declined" | "cancelled" | "completed" | "disputed" | "unknown";
+                /** @enum {string} */
+                to_status: "awaiting_quote" | "quoted" | "accepted" | "declined" | "cancelled" | "completed" | "disputed" | "unknown";
+                /** @enum {string} */
+                source: "console" | "provider" | "member";
+                /** Format: date-time */
+                created_at: string;
+                /** @constant */
+                reason_recorded: true;
+            }[];
+            quotes: {
+                id: string;
+                version: number;
+                amount_minor: number;
+                /** @constant */
+                currency: "TZS";
+                /** @enum {string} */
+                source: "console" | "provider";
+                /** Format: date-time */
+                expires_at: string;
+                /** Format: date-time */
+                proposed_at: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+        };
+        ServicePrivateContext: {
+            request_hash: string;
+            description: string;
+            location: string;
+            member: {
+                name: string | null;
+                phone: string | null;
+            };
+            provider_contact: string | null;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ServiceOperationsResponse: {
+            data: components["schemas"]["ConsoleServiceOperations"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                /** @constant */
+                money_moved: false;
+            };
+        };
+        ServicePrivateContextResponse: {
+            data: components["schemas"]["ServicePrivateContext"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                /** @constant */
+                money_moved: false;
+            };
+        };
+        OwnerOptionalServiceQuote: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Required 10-2000 characters for ordinary staff. Canonical active Super Admin may omit a typed internal administrative quote note; evidence, self-interest, scope, confirmation and fresh proof remain mandatory. */
+            reason?: string;
+            amount_minor: number;
+            terms: {
+                en: string;
+                sw: string;
+            };
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            proposed_at: string;
+            provider_reference: string;
+            /** @constant */
+            provider_quote_checked: true;
+            languages_checked: ("en" | "sw")[];
+        };
+        ServiceOperationalTransition: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @enum {unknown} */
+            action: "cancel" | "complete" | "dispute" | "resolve";
+            outcome?: ("completed" | "cancelled") | null;
+            evidence_reference: string;
+            /** @constant */
+            policy_checked: true;
+            /** @constant */
+            outcome_checked: true;
+        } & unknown;
+        ServiceContextDisclosure: {
+            version: number;
+            request_hash: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            purpose: string;
+        };
     };
     responses: {
         /** @description Unauthenticated or session expired. */
@@ -13482,8 +13666,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 serviceRequest: string;
@@ -13492,17 +13674,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ServiceQuote"];
+                "application/json": components["schemas"]["OwnerOptionalServiceQuote"];
             };
         };
         responses: {
-            /** @description Successful response. */
+            /** @description Current scoped service workflow. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["quote_serviceResponse"];
+                    "application/json": components["schemas"]["ServiceOperationsResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -13520,8 +13702,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 serviceRequest: string;
@@ -13530,17 +13710,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ServiceTransition"];
+                "application/json": components["schemas"]["ServiceOperationalTransition"];
             };
         };
         responses: {
-            /** @description Successful response. */
+            /** @description Current scoped service workflow. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["transition_serviceResponse"];
+                    "application/json": components["schemas"]["ServiceOperationsResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -16673,6 +16853,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderLifecycleResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_service_request_operations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current scoped service workflow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOperationsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    read_service_request_context: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                serviceRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceContextDisclosure"];
+            };
+        };
+        responses: {
+            /** @description Expiring private context; do not persist or cache. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicePrivateContextResponse"];
                 };
             };
             401: components["responses"]["Error401"];
