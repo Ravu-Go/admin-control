@@ -50,15 +50,15 @@ test('Swahili membership tabs support keyboard and keep grace claims honest', as
 });
 
 test('draft save validates bilingual benefits and does not publish terms', async ({ page }) => {
-  const state = await mockMembershipsApi(page); await page.goto('/memberships/drafts'); await page.getByRole('button', { name: 'Draft PRO', exact: true }).click(); await page.getByLabel('Benefit 1 · English', { exact: true }).fill('Fictional proposed benefit'); await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await expect(page.getByRole('alert')).toBeVisible(); expect(state.commands).toHaveLength(0);
+  const state = await mockMembershipsApi(page); await page.goto('/memberships/drafts'); await expect(page.getByRole('button', { name: /^Draft / })).toHaveCount(0); await page.getByLabel('Change a plan', { exact: true }).selectOption('2'); await page.getByRole('button', { name: 'Edit plan', exact: true }).click(); await page.getByLabel('Benefit 1 · English', { exact: true }).fill('Fictional proposed benefit'); await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await expect(page.getByRole('alert')).toBeVisible(); expect(state.commands).toHaveLength(0);
   await page.getByLabel('Benefit 1 · Swahili', { exact: true }).fill('Faida ya mfano iliyopendekezwa'); await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await page.getByLabel('Reason — required', { exact: true }).fill('Fictional benefits reviewed in both languages'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Submit for review', exact: true })).toBeVisible(); expect(state.proposal.status).toBe('draft'); expect(state.plans[1]?.annual_price_minor).toBe(35000000);
-  await page.getByRole('button', { name: 'Submit for review', exact: true }).click(); await page.getByLabel('Reason — required', { exact: true }).fill('Submit fictional plan for independent review'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click(); await expect(page.getByText('A different administrator must review your proposal.', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Approve proposal', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Submit for review', exact: true }).click(); await page.getByLabel('Reason — required', { exact: true }).fill('Submit fictional plan for independent review'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click(); await expect(page.getByText('Waiting for a Super Administrator to review.', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
 });
 
 test('independent approval requires confirmation then password; publication remains separate', async ({ page }) => {
-  const state = await mockMembershipsApi(page, { reviewer: true }); state.proposal.status = 'pending'; state.proposals.push(state.proposal); await page.goto('/memberships/drafts'); await page.getByRole('button', { name: 'Approve proposal', exact: true }).click(); await page.getByLabel('Reason — required', { exact: true }).fill('Independent fictional financial proposal review'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click(); expect(state.commands).toHaveLength(0);
-  await page.getByLabel('Current password', { exact: true }).fill('fictional-password'); await page.getByRole('button', { name: 'Verify and continue', exact: true }).click(); await expect(page.getByRole('button', { name: 'Publish approved terms', exact: true })).toBeVisible(); expect(state.stepCalls).toBe(1); expect(state.proposal.status).toBe('approved'); expect(state.commands[0]?.body).toMatchObject({ decision: 'approve', request_hash: 'a'.repeat(64) }); expect(state.commands[0]?.body).not.toHaveProperty('idempotencyKey');
+  const state = await mockMembershipsApi(page, { reviewer: true, owner: true }); state.proposal.status = 'pending'; state.proposals.push(state.proposal); await page.goto('/memberships/drafts'); await page.getByRole('button', { name: 'Approve', exact: true }).click(); await expect(page.getByRole('dialog').getByText('Note · optional')).toBeVisible();  await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click(); expect(state.commands).toHaveLength(0);
+  await page.getByLabel('Current password', { exact: true }).fill('fictional-password'); await page.getByRole('button', { name: 'Verify and continue', exact: true }).click(); await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeVisible(); expect(state.stepCalls).toBe(1); expect(state.proposal.status).toBe('approved'); expect(state.commands[0]?.body).toMatchObject({ decision: 'approve', request_hash: 'a'.repeat(64), confirmed: true }); expect(state.commands[0]?.body).not.toHaveProperty('idempotencyKey');
 });
 
 test('retired plans remain distinguishable from the active annual catalogue', async ({ page }) => {
@@ -176,7 +176,7 @@ test('an existing plan can be proposed for retirement, and the proposal says so'
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect.poll(() => state.commands.length).toBe(1);
   expect(state.commands[0]?.body).toMatchObject({ code: 'PRO', active: false });
-  await expect(page.locator('.membership-proposal')).toContainText('Retires plan');
+  await expect(page.locator('.proposal-card')).toContainText('Retires plan');
 });
 
 test('a category with benefit lists gets a tier comparison table and compact cards', async ({ page }) => {
@@ -211,4 +211,40 @@ test('a category with benefit lists gets a tier comparison table and compact car
   await fold.locator('summary').click();
   await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click();
   await expect(page.getByRole('table', { name: 'Manufaa ya Bodaboda kwa daraja' }).getByRole('rowheader').first()).toHaveText('SW RAVU verification');
+});
+
+test('only a Super Administrator can approve; other reviewers see the proposal waiting', async ({ page }) => {
+  const state = await mockMembershipsApi(page, { reviewer: true }); state.proposal.status = 'pending'; state.proposals.push(state.proposal);
+  await page.goto('/memberships/drafts');
+  const card = page.locator('.proposal-card');
+  await expect(card).toContainText('Awaiting Super Administrator review');
+  await expect(card).toContainText('Waiting for a Super Administrator to review.');
+  await expect(card.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+  await expect(page.getByText(/A Super Administrator reviews it before it is published/)).toBeVisible();
+});
+
+test('a Super Administrator renames a published plan and can publish it directly', async ({ page }) => {
+  const state = await mockMembershipsApi(page, { owner: true });
+  const requests: string[] = []; page.on('request', request => { if (request.url().includes('membership-plan-drafts')) requests.push(request.url()); });
+  await page.goto('/memberships/drafts');
+  await expect(page.getByText(/As a Super Administrator you add or change plans directly/)).toBeVisible();
+  await expect.poll(() => requests.some(url => url.includes('status=open'))).toBe(true);
+  await page.getByLabel('Change a plan', { exact: true }).selectOption('2');
+  await page.getByRole('button', { name: 'Edit plan', exact: true }).click();
+  await expect(page.getByText('PRO', { exact: true })).toBeVisible();
+  await page.getByLabel('Plan name', { exact: true }).fill('Professional Plus');
+  await page.getByRole('button', { name: 'Review draft', exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('Note · optional')).toBeVisible();
+  await page.getByRole('dialog').getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect.poll(() => state.commands.length).toBe(1);
+  expect(state.commands[0]?.body).toMatchObject({ code: 'PRO', name: 'Professional Plus' });
+  const card = page.locator('.proposal-card');
+  await expect(card.getByRole('heading', { level: 3 })).toHaveText('Professional Plus');
+  await expect(card).toContainText('renames “Pro”');
+  await expect(card.getByRole('button', { name: 'Submit for review' })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Publish now', exact: true })).toBeVisible();
+  if (process.env.PROPOSAL_SHOTS) await page.screenshot({ path: '/tmp/proposals.png', fullPage: true });
+  await page.getByRole('group', { name: 'Proposal status' }).getByRole('button', { name: 'Published' }).click();
+  await expect.poll(() => requests.some(url => url.includes('status=published'))).toBe(true);
 });
