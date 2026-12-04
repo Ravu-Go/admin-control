@@ -240,3 +240,19 @@ input,textarea { border: 2px solid var(--color-line); border-radius: var(--radiu
 .search-hit small { font-size: 12px; color: var(--color-mutedAccessible); text-transform: none; }
 .search-status { margin: 0; padding: 10px 10px 4px; font-size: 13px; color: var(--color-mutedAccessible); }
 .search-hint { margin: 6px 0 0; padding: 8px 10px 2px; border-top: 1px solid var(--color-line); font-size: 12px; color: var(--color-mutedAccessible); }
+
+/* Breadcrumbs above a page title: section › sub-section › current page. Phones show only "‹ parent". */
+.breadcrumbs { margin-bottom: 8px; }
+.breadcrumbs ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin: 0; padding: 0; font-size: 13px; line-height: 20px; }
+.breadcrumbs li { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.breadcrumbs a { color: var(--color-mutedAccessible); text-decoration: none; border-radius: 4px; padding: 2px 4px; margin: -2px -4px; transition: color .15s ease-out, background-color .15s ease-out; }
+.breadcrumbs a:hover { color: var(--color-navy); background: color-mix(in srgb, var(--color-navy) 6%, transparent); text-decoration: underline; text-underline-offset: 3px; }
+.breadcrumbs a:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 1px; }
+.breadcrumbs [aria-current=page] { color: var(--color-ink); font-weight: 600; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.breadcrumbs-separator { flex-shrink: 0; color: color-mix(in srgb, var(--color-mutedAccessible) 70%, transparent); }
+@media (max-width: 600px) {
+  .breadcrumbs li:not(.is-parent) { display: none; }
+  .breadcrumbs li.is-parent { flex-direction: row-reverse; }
+  .breadcrumbs li.is-parent .breadcrumbs-separator { transform: rotate(180deg); }
+}
+@media (prefers-reduced-motion: reduce) { .breadcrumbs a { transition: none; } }

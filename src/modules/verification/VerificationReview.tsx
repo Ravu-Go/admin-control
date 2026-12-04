@@ -9,6 +9,7 @@ import { Button, ConfirmDialog, KeyboardHints, Panel, StatusBadge, Timeline, typ
 import { Icon } from '../../design/Icon';
 import { LoadingState } from '../../design/States';
 import { PageHeader } from '../../design/PageHeader';
+import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { SegmentedFilter } from '../../design/SegmentedFilter';
 import { VerificationFailure } from './VerificationQueue';
 import { documentLabel, fieldLabel, reasonLabel, useVerificationCopy, verificationError } from './verification-copy';
@@ -97,7 +98,7 @@ function ReviewWorkspace({caseRecord,document:doc,rejecting,setMode,selectDocume
     if(['j','k'].includes(event.key.toLowerCase())&&buttons.length){event.preventDefault();const current=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[(current+(event.key.toLowerCase()==='j'?1:buttons.length-1)+buttons.length)%buttons.length]?.focus();}
     if(event.key.toLowerCase()==='e'&&canReview&&ready){const current=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-field-check]');if(current){event.preventDefault();current.click();}}
   }}>
-    <PageHeader title={`${text('Review','Kagua')} ${documentLabel(doc.kind,text).toLocaleLowerCase(locale)}`} subtitle={`#${caseRecord.account_id} · ${caseRecord.exception_reasons.map(reason=>reasonLabel(reason,text)).join(' · ')} · ${owned?text('Assigned to you','Umekabidhiwa'):caseRecord.assigned_to?`${text('Reviewer','Mhakiki')} #${caseRecord.assigned_to}`:text('Unassigned','Haijakabidhiwa')}`}
+    <PageHeader above={<Breadcrumbs items={[{ label: text('Verification', 'Uhakiki'), to: returnTo }, { label: `${text('Case','Kesi')} #${caseRecord.account_id}` }]}/>} title={`${text('Review','Kagua')} ${documentLabel(doc.kind,text).toLocaleLowerCase(locale)}`} subtitle={`#${caseRecord.account_id} · ${caseRecord.exception_reasons.map(reason=>reasonLabel(reason,text)).join(' · ')} · ${owned?text('Assigned to you','Umekabidhiwa'):caseRecord.assigned_to?`${text('Reviewer','Mhakiki')} #${caseRecord.assigned_to}`:text('Unassigned','Haijakabidhiwa')}`}
       action={canClaim&&!owned?<Button onClick={()=>setClaiming(true)}>{caseRecord.assigned_to?text('Reassign to me…','Nikabidhi mimi…'):text('Take ownership…','Chukua kesi…')}</Button>:undefined}/>
     <div className="verification-review-bar"><Link className="button secondary" to={returnTo}>{text('Back to queue','Rudi kwenye foleni')}</Link><StatusBadge status={doc.status==='verified'?'success':doc.status==='rejected'?'danger':'pending'} label={doc.status==='verified'?text('Verified','Imethibitishwa'):doc.status==='rejected'?text('Rejected','Imekataliwa'):text('Under review','Inakaguliwa')}/><KeyboardHints hints={[{keys:'A',action:text('Approve…','Idhinisha…')},{keys:'R',action:text('Reject…','Kataa…')},{keys:'E',action:text('Edit field','Hariri taarifa')},{keys:'J/K',action:text('Next field','Taarifa inayofuata')},{keys:'+/−',action:text('Zoom','Kuza')}]}/></div>
     {caseRecord.documents.length>1&&<SegmentedFilter label={text('Account documents','Nyaraka za akaunti')} value={doc.id} onChange={selectDocument} options={caseRecord.documents.map(document=>({id:document.id,label:documentLabel(document.kind,text)}))}/>}

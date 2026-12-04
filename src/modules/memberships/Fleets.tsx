@@ -9,6 +9,7 @@ import { CriticalActionDialog } from '../../app/CriticalActionDialog';
 import { Button, ConfirmDialog, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { PageHeader } from '../../design/PageHeader';
+import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { LoadingState } from '../../design/States';
 import { ListToolbar, Pager } from '../administration/ListToolbar';
 import { FLEET_TIER_NAMES } from './FleetPricing';
@@ -78,18 +79,27 @@ function FleetForm({ fleet, busy, onSubmit, onCancel }: { fleet: FleetDetail | n
     onSubmit({ name: values.name.trim(), owner_name: values.owner_name.trim(), ...(phone ? { owner_phone: phone } : fleet ? {} : { owner_phone: null }), owner_account_id: account ? Number(account) : null,
       area_code: values.area_code.trim() || null, negotiated_account_fee_minor: toMinor(values.account_fee), negotiated_vehicle_fee_minor: toMinor(values.vehicle_fee), status: values.status });
   }}>
-    <div className="fleet-form-grid">
+    <fieldset className="fleet-form-section"><legend>{text('Fleet', 'Kampuni')}</legend>
       <label>{text('Fleet or company name', 'Jina la kampuni')}<input value={values.name} onChange={set('name')} maxLength={120}/></label>
+      <label>{text('Operating area code · optional', 'Msimbo wa eneo · hiari')}<input value={values.area_code} onChange={set('area_code')} maxLength={50}/></label>
+      {fleet && <label>{text('Status', 'Hali')}<select value={values.status} onChange={set('status')}><option value="active">{text('Active', 'Hai')}</option><option value="suspended">{text('Suspended', 'Imesimamishwa')}</option><option value="closed">{text('Closed', 'Imefungwa')}</option></select></label>}
+    </fieldset>
+    <fieldset className="fleet-form-section"><legend>{text('Owner', 'Mmiliki')}</legend>
       <label>{text('Owner name', 'Jina la mmiliki')}<input value={values.owner_name} onChange={set('owner_name')} maxLength={120}/></label>
       <label>{fleet ? text(`Owner phone · ${fleet.owner_phone_masked ?? 'none'} · leave blank to keep`, `Simu ya mmiliki · ${fleet.owner_phone_masked ?? 'hakuna'} · acha wazi kubakiza`) : text('Owner phone · optional', 'Simu ya mmiliki · hiari')}<input value={values.owner_phone} onChange={set('owner_phone')} placeholder="+2557XXXXXXXX" inputMode="tel"/></label>
       <label>{text('Owner RAVU account ID · optional', 'Namba ya akaunti ya RAVU ya mmiliki · hiari')}<input value={values.owner_account_id} onChange={set('owner_account_id')} inputMode="numeric"/></label>
-      <label>{text('Operating area code · optional', 'Msimbo wa eneo · hiari')}<input value={values.area_code} onChange={set('area_code')} maxLength={50}/></label>
-      {fleet && <label>{text('Status', 'Hali')}<select value={values.status} onChange={set('status')}><option value="active">{text('Active', 'Hai')}</option><option value="suspended">{text('Suspended', 'Imesimamishwa')}</option><option value="closed">{text('Closed', 'Imefungwa')}</option></select></label>}
-      {(enterprise || !fleet) && <>
+    </fieldset>
+    {fleet && enterprise
+      ? <fieldset className="fleet-form-section"><legend>{text('Enterprise terms (51+ vehicles)', 'Masharti ya Enterprise (vyombo 51+)')}</legend>
         <label>{text('Negotiated account fee (TZS/year) · Enterprise only', 'Ada ya akaunti iliyokubaliwa (TZS/mwaka) · Enterprise pekee')}<input value={values.account_fee} onChange={set('account_fee')} inputMode="numeric"/></label>
         <label>{text('Negotiated fee per vehicle (TZS/year) · Enterprise only', 'Ada iliyokubaliwa kwa chombo (TZS/mwaka) · Enterprise pekee')}<input value={values.vehicle_fee} onChange={set('vehicle_fee')} inputMode="numeric"/></label>
-      </>}
-    </div>
+      </fieldset>
+      : !fleet && <details className="fleet-form-optional"><summary>{text('Enterprise terms (51+ vehicles) · optional', 'Masharti ya Enterprise (vyombo 51+) · hiari')}</summary>
+        <p className="membership-caption">{text('Only for fleets of 51 or more vehicles, whose fees are negotiated. You can add them later under Fleet details.', 'Kwa makampuni ya vyombo 51 au zaidi pekee, ambayo ada zake hukubaliwa. Unaweza kuziongeza baadaye kwenye Taarifa za kampuni.')}</p>
+        <div className="fleet-form-section">
+        <label>{text('Negotiated account fee (TZS/year) · Enterprise only', 'Ada ya akaunti iliyokubaliwa (TZS/mwaka) · Enterprise pekee')}<input value={values.account_fee} onChange={set('account_fee')} inputMode="numeric"/></label>
+        <label>{text('Negotiated fee per vehicle (TZS/year) · Enterprise only', 'Ada iliyokubaliwa kwa chombo (TZS/mwaka) · Enterprise pekee')}<input value={values.vehicle_fee} onChange={set('vehicle_fee')} inputMode="numeric"/></label>
+        </div></details>}
     {fleet && values.status !== 'active' && <p className="membership-caption">{text('A suspended or closed fleet’s drivers stop being members through the fleet.', 'Madereva wa kampuni iliyosimamishwa au kufungwa hawataendelea kuwa wanachama kupitia kampuni.')}</p>}
     {error && <p role="alert">{text('Check the names (2+ characters), the phone (+2557… or +2556…), the account ID and whole-shilling fees.', 'Hakiki majina (herufi 2+), simu (+2557… au +2556…), namba ya akaunti na ada kwa shilingi kamili.')}</p>}
     <div className="membership-editor-actions"><Button type="submit" disabled={busy}>{fleet ? text('Review changes', 'Kagua mabadiliko') : text('Review new fleet', 'Kagua kampuni mpya')}</Button>{onCancel && <Button kind="secondary" type="button" onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button>}</div>
@@ -116,7 +126,7 @@ export function FleetScreen() {
   };
   if (creating) {
     if (!canManage) return <MembershipFailure retry={() => navigate('/memberships?view=fleets')}/>;
-    return <div className="memberships-screen"><PageHeader title={text('New fleet', 'Kampuni mpya')} above={<Link to="/memberships?view=fleets">{text('Back to fleets', 'Rudi kwenye makampuni')}</Link>} subtitle={text('Add the owner first, then the vehicles. The tier follows the number of active vehicles.', 'Ongeza mmiliki kwanza, kisha vyombo. Daraja hufuata idadi ya vyombo vinavyotumika.')}/>
+    return <div className="memberships-screen"><PageHeader title={text('New fleet', 'Kampuni mpya')} above={<Breadcrumbs items={[{ label: text('Memberships', 'Uanachama'), to: '/memberships' }, { label: text('Fleets', 'Makampuni'), to: '/memberships?view=fleets' }, { label: text('New fleet', 'Kampuni mpya') }]}/>} subtitle={text('Add the owner first, then the vehicles. The tier follows the number of active vehicles.', 'Ongeza mmiliki kwanza, kisha vyombo. Daraja hufuata idadi ya vyombo vinavyotumika.')}/>
       <Panel title={text('Fleet owner and account', 'Mmiliki na akaunti ya kampuni')}><FleetForm fleet={null} busy={!!newFields} onSubmit={fields => setNewFields(fields)} onCancel={() => navigate('/memberships?view=fleets')}/></Panel>
       {newFields && <ConfirmDialog title={text(`Create fleet ${newFields.name}`, `Unda kampuni ${newFields.name}`)} version={1} currentVersion={1} canConfirm onCancel={() => setNewFields(null)}
         onConfirm={async command => { const { status: _status, ...fields } = newFields; void _status; const fleet = await createFleet(fields, command, command.idempotencyKey); await cache.invalidateQueries({ queryKey: fleetKeys.all }); navigate(`/memberships/fleets/${fleet.id}`, { replace: true }); }}/>}
@@ -137,7 +147,7 @@ export function FleetScreen() {
     ...(canManage ? [{ id: 'actions', header: text('Action', 'Hatua'), cell: ({ row }: { row: { original: FleetVehicle } }) => <VehicleActions fleet={fleet} vehicle={row.original} ask={ask}/> }] : []),
   ];
   return <div className="memberships-screen fleet-screen">
-    <PageHeader title={fleet.name} above={<Link to="/memberships?view=fleets">{text('Back to fleets', 'Rudi kwenye makampuni')}</Link>}
+    <PageHeader title={fleet.name} above={<Breadcrumbs items={[{ label: text('Memberships', 'Uanachama'), to: '/memberships' }, { label: text('Fleets', 'Makampuni'), to: '/memberships?view=fleets' }, { label: fleet.name }]}/>}
       subtitle={[fleet.owner_name, fleet.owner_phone_masked, fleet.area_code].filter(Boolean).join(' · ')} meta={<StatusBadge status={statusTone(fleet.status)} label={statusLabel(fleet.status, text)}/>}/>
     {notice && <p role="status" className="category-added">{notice}</p>}
     <Panel title={text('Annual fleet membership', 'Uanachama wa mwaka wa kampuni')} className="fleet-billing">

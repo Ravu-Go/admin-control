@@ -162,3 +162,16 @@
 .benefit-comparison-fold[open] .benefit-comparison-chevron{transform:rotate(180deg)}
 .benefit-comparison-fold>.benefit-comparison{border:0;border-radius:0 0 calc(var(--radius-card) - 2px) calc(var(--radius-card) - 2px)}
 @media (prefers-reduced-motion:reduce){.benefit-comparison-chevron{transition:none}}
+
+/* Fleet form: grouped sections of at most two columns, Enterprise terms folded away when creating. */
+.fleet-form{max-width:880px;gap:24px}
+.fleet-form-section{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+.fleet-form-section>legend{grid-column:1/-1;padding:0;margin-bottom:12px;font-size:15px;font-weight:700;color:var(--color-ink)}
+.fleet-form-section>label:first-of-type:nth-last-of-type(odd){grid-column:1/-1}
+.fleet-form-optional{border:2px solid var(--color-line);border-radius:var(--radius-card);padding:0 16px}
+.fleet-form-optional>summary{padding:14px 0;cursor:pointer;font-size:14px;font-weight:600;color:var(--color-ink)}
+.fleet-form-optional>summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px;border-radius:4px}
+.fleet-form-optional[open]{padding-bottom:16px}
+.fleet-form-optional>.membership-caption{margin:0 0 12px}
+@media (max-width:700px){.fleet-form-section{grid-template-columns:1fr}}
+.panel>.fleet-form{margin-top:20px}

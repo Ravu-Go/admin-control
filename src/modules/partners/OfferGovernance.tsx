@@ -8,6 +8,7 @@ import { useStaffSession } from '../../app/StaffSession';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
 import { Button, ConfirmDialog, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
 import { PageHeader } from '../../design/PageHeader';
+import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { DataTable } from '../../design/DataTable';
 import { LoadingState } from '../../design/States';
 import { Pager } from '../administration/ListToolbar';
@@ -61,7 +62,7 @@ export function OfferGovernance() {
   const canPause = !!pause && approve && !query.isError && !query.isFetching && publication?.status === 'published' && publication.version === pause.version;
   return <div className="partners-screen offer-governance">
     <PageHeader title={`${data.partner.name} · ${text('Partner record', 'Rekodi ya mshirika')}`} subtitle={data.partner.category}
-      above={<Link to="/partners">← {text('Partner directory', 'Orodha ya washirika')}</Link>}
+      above={<Breadcrumbs items={[{ label: text('Partners and offers', 'Washirika na ofa'), to: '/partners' }, { label: data.partner.name }]}/>}
       action={approve && row?.publication?.status === 'published' ? <Button kind="secondary" disabled={query.isError || query.isFetching} onClick={() => setPause(row.publication)}>{text('Pause offer…', 'Sitisha ofa…')} #{row.publication.id}</Button> : undefined}/>
     <div className="offer-navigation"><PartnerRecordTabs partnerId={partnerId} active={view} query={params}/>{view === 'offers' && <div className="offer-toolbar"><label>{text('Offer draft', 'Rasimu ya ofa')}<select value={selected} onChange={event => choose(event.target.value)}>
         {manage && <option value="new">{text('New draft', 'Rasimu mpya')}</option>}
