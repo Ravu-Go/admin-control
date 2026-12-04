@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mockMembershipsApi } from './support/memberships-api';
+/** Generated plan codes end in the two-digit EAT year. */
+const yy = new Intl.DateTimeFormat('en', { timeZone: 'Africa/Dar_es_Salaam', year: '2-digit' }).format(new Date());
 
 for (const width of [1440, 390]) test(`A10 annual plans, renewal record and accessible layout at ${width}px`, async ({ page }, info) => {
   await mockMembershipsApi(page); await page.setViewportSize({ width, height: 1042 }); await page.goto('/memberships');
@@ -71,23 +73,27 @@ test('a new plan with listed benefits is proposed, not published, and its benefi
   test.slow();
   const state = await mockMembershipsApi(page); await page.goto('/memberships'); await page.getByRole('link', { name: 'Add plan', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'New plan', exact: true })).toBeVisible();
-  await page.getByLabel('Plan code', { exact: true }).fill('fleet-1'); await expect(page.getByLabel('Plan code', { exact: true })).toHaveValue('FLEET1');
+  // The code is not typed: it is generated from category and name and previewed as the editor fills in.
+  await expect(page.getByRole('textbox', { name: 'Plan code' })).toHaveCount(0); await expect(page.locator('.membership-code')).toContainText('Name the plan and pick a category');
   await page.getByLabel('Plan name', { exact: true }).fill('Fleet'); await page.getByLabel('Annual price (TZS)', { exact: true }).fill('600000');
-  await page.getByRole('checkbox', { name: /^Taxi/ }).check();
+  await page.getByRole('checkbox', { name: /^Taxi/ }).check(); await expect(page.locator('.membership-code')).toHaveText(`TXF-${yy}`);
+  state.generatedCode = `TXF-${yy}`;
+  if (process.env.PLAN_SHOTS) { await page.locator('.membership-editor-pair').first().screenshot({ path: '/tmp/plan-code.png' }); await page.goto('/memberships/drafts'); await page.waitForTimeout(400); await page.screenshot({ path: '/tmp/proposals-top.png', clip: { x: 0, y: 0, width: 1440, height: 700 } }); await page.goto('/memberships/drafts?new=1'); await page.getByLabel('Plan name', { exact: true }).fill('Fleet'); await page.getByLabel('Annual price (TZS)', { exact: true }).fill('600000'); await page.getByRole('checkbox', { name: /^Taxi/ }).check(); }
   await page.getByLabel('Benefit 1 · English', { exact: true }).fill('Priority dispatch'); await page.getByRole('button', { name: 'Review draft', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible(); expect(state.commands).toHaveLength(0);
   await page.getByLabel('Benefit 1 · Swahili', { exact: true }).fill('Kipaumbele cha ugawaji');
   await page.getByRole('button', { name: 'Add benefit', exact: true }).click(); await page.getByLabel('Benefit 2 · English', { exact: true }).fill('Partner discounts'); await page.getByLabel('Benefit 2 · Swahili', { exact: true }).fill('Punguzo kwa washirika');
   await page.getByRole('button', { name: 'Add benefit', exact: true }).click(); await page.getByRole('button', { name: 'Remove benefit 3', exact: true }).click(); await expect(page.getByLabel('Benefit 3 · English', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await expect(page.getByRole('dialog')).toContainText('Save new plan FLEET1 · TZS 600000 a year');
+  await page.getByRole('button', { name: 'Review draft', exact: true }).click(); await expect(page.getByRole('dialog')).toContainText(`Save new plan Fleet (TXF-${yy}) · TZS 600000 a year`);
   await page.getByLabel('Reason — required', { exact: true }).fill('Fictional fleet plan for review'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByText('New plan', { exact: true }).last()).toBeVisible();
-  expect(state.commands[0]?.body).toMatchObject({ code: 'FLEET1', name: 'Fleet', annual_price_minor: 60000000, grace_days: null, benefits: { items: [{ en: 'Priority dispatch', sw: 'Kipaumbele cha ugawaji' }, { en: 'Partner discounts', sw: 'Punguzo kwa washirika' }] } });
-  expect(state.plans.map(plan => plan.code)).not.toContain('FLEET1');
-  state.plans.push({ ...state.plans[0]!, id: '9', code: 'FLEET1', name: 'Fleet', annual_price_minor: 60000000, benefits_status: 'approved', benefits: { en: 'Priority dispatch\nPartner discounts', sw: 'Kipaumbele cha ugawaji\nPunguzo kwa washirika', items: [{ en: 'Priority dispatch', sw: 'Kipaumbele cha ugawaji' }, { en: 'Partner discounts', sw: 'Punguzo kwa washirika' }] } });
+  expect(state.commands[0]?.body).not.toHaveProperty('code');
+  expect(state.commands[0]?.body).toMatchObject({ name: 'Fleet', annual_price_minor: 60000000, grace_days: null, benefits: { items: [{ en: 'Priority dispatch', sw: 'Kipaumbele cha ugawaji' }, { en: 'Partner discounts', sw: 'Punguzo kwa washirika' }] } });
+  expect(state.plans.map(plan => plan.code)).not.toContain(`TXF-${yy}`);
+  state.plans.push({ ...state.plans[0]!, id: '9', code: `TXF-${yy}`, name: 'Fleet', annual_price_minor: 60000000, benefits_status: 'approved', benefits: { en: 'Priority dispatch\nPartner discounts', sw: 'Kipaumbele cha ugawaji\nPunguzo kwa washirika', items: [{ en: 'Priority dispatch', sw: 'Kipaumbele cha ugawaji' }, { en: 'Partner discounts', sw: 'Punguzo kwa washirika' }] } });
   await page.goto('/memberships'); const card = page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'Fleet', exact: true }) });
-  await expect(card).toContainText('FLEET1'); await expect(card.locator('.membership-benefits').getByRole('listitem')).toHaveText(['Priority dispatch', 'Partner discounts']);
-  await card.getByRole('link', { name: 'Edit FLEET1 plan and benefits', exact: true }).click(); await expect(page.getByLabel('Benefit 2 · English', { exact: true })).toHaveValue('Partner discounts');
+  await expect(card).toContainText(`TXF-${yy}`); await expect(card.locator('.membership-benefits').getByRole('listitem')).toHaveText(['Priority dispatch', 'Partner discounts']);
+  await card.getByRole('link', { name: `Edit TXF-${yy} plan and benefits`, exact: true }).click(); await expect(page.getByLabel('Benefit 2 · English', { exact: true })).toHaveValue('Partner discounts');
 });
 
 test('with no published plans the catalogue explains why and offers Add plan', async ({ page }) => {
@@ -143,13 +149,12 @@ test('a new plan is priced for the category it came from and must cover at least
   await expect(page.getByRole('checkbox', { name: /^Bajaji/ })).toBeChecked();
   for (const name of ['Boda boda', 'Taxi', 'Private car']) await expect(page.getByRole('checkbox', { name: new RegExp(`^${name}`) })).not.toBeChecked();
   await expect(page.getByRole('group', { name: 'Selling' })).toHaveCount(0);
-  await page.getByLabel('Plan code', { exact: true }).fill('BAJAJI_ENTRY');
-  await page.getByLabel('Plan name', { exact: true }).fill('Bajaji Entry');
+  await page.getByLabel('Plan name', { exact: true }).fill('Bajaji Entry'); await expect(page.locator('.membership-code')).toHaveText(`BJE-${yy}`);
   await page.getByLabel('Annual price (TZS)', { exact: true }).fill('75000');
   await page.getByRole('checkbox', { name: /^Bajaji/ }).uncheck();
   await page.getByRole('button', { name: 'Review draft', exact: true }).click();
   await expect(page.getByText('Choose at least one vehicle this plan covers.')).toBeVisible();
-  await expect(page.getByText(/Check the plan code and name/)).toHaveCount(0);
+  await expect(page.getByText(/Check the plan name/)).toHaveCount(0);
   if (process.env.VEHICLE_SHOTS) await page.locator('.membership-editor').screenshot({ path: '/tmp/editor-vehicles.png' });
   await page.getByRole('checkbox', { name: /^Bajaji/ }).check();
   await page.getByRole('button', { name: 'Review draft', exact: true }).click();
@@ -157,7 +162,7 @@ test('a new plan is priced for the category it came from and must cover at least
   await page.getByRole('dialog').getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect.poll(() => state.commands.length).toBe(1);
-  expect(state.commands[0]?.body).toMatchObject({ code: 'BAJAJI_ENTRY', vehicle_types: ['tuktuk'], annual_price_minor: 7500000 });
+  expect(state.commands[0]?.body).toMatchObject({ name: 'Bajaji Entry', vehicle_types: ['tuktuk'], annual_price_minor: 7500000 }); expect(state.commands[0]?.body).not.toHaveProperty('code');
   expect(state.commands[0]?.body).not.toHaveProperty('active');
 });
 

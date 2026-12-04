@@ -9,7 +9,7 @@ const id = z.string().min(1), date = z.iso.datetime({ offset: true }), integer =
 export type FleetTier = components['schemas']['FleetTier'];
 const fleetTier: z.ZodType<FleetTier> = z.object({ code: z.enum(['ENTRY', 'PROFESSIONAL', 'PREMIUM', 'ENTERPRISE']), min_vehicles: z.number().int().min(2), max_vehicles: z.number().int().min(2).nullable(),
   account_fee_minor: z.number().int().nonnegative().nullable(), vehicle_fee_minor: z.number().int().nonnegative().nullable(), benefits: z.array(z.object({ en: z.string(), sw: z.string() })) });
-const planCode = z.string().regex(/^[A-Z][A-Z0-9_]{1,19}$/);
+const planCode = z.string().regex(/^[A-Z][A-Z0-9_-]{1,19}$/);
 const vehicleTypes = z.array(z.enum(['motorcycle', 'tuktuk', 'car', 'private_car'])).min(1).max(4).nullable();
 const benefitItem = z.object({ en: z.string().min(1).max(200), sw: z.string().min(1).max(200) });
 const benefitList = z.object({ en: z.string(), sw: z.string(), items: z.array(benefitItem).min(1).max(20) });
@@ -30,7 +30,8 @@ export async function remindMembership(id: string, command: components['schemas'
 export type ProposalFilter = '' | 'open' | 'published' | 'rejected';
 export async function loadProposals(page: number, signal?: AbortSignal, status: ProposalFilter = '') { return parse(z.object({ data: z.array(proposal), meta: z.object({ server_time: date, pagination }) }), await staffRequest(`${base}/membership-plan-drafts?page=${page}${status ? `&status=${status}` : ''}`, undefined, signal)); }
 export type BenefitItem = components['schemas']['PlanBenefitItem'];
-export type ProposalFields = { code: string; name?: string | undefined; annual_price_minor: number; benefits: { items: BenefitItem[] } | null; grace_days: number | null; vehicle_types: components['schemas']['VehicleType'][]; active?: boolean | undefined };
+/** `code` names the published plan to change; a new plan omits it and the API generates one from category and name. */
+export type ProposalFields = { code?: string | undefined; name?: string | undefined; annual_price_minor: number; benefits: { items: BenefitItem[] } | null; grace_days: number | null; vehicle_types: components['schemas']['VehicleType'][]; active?: boolean | undefined };
 /** Benefit lines of a published plan: the list when present, otherwise its single bilingual text. */
 export function planBenefits(benefits: Record<string, unknown> | null): BenefitItem[] {
   if (!benefits) return [];
@@ -40,7 +41,7 @@ export function planBenefits(benefits: Record<string, unknown> | null): BenefitI
 }
 export async function saveProposal(id: string | null, fields: ProposalFields, command: components['schemas']['ConfirmedVersion'], key: string) {
   const named = fields.name === undefined ? {} : { name: fields.name };
-  const body = id ? { version: command.version, reason: command.reason, confirmed: command.confirmed, ...named, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days, vehicle_types: fields.vehicle_types, ...(fields.active === undefined ? {} : { active: fields.active }) } : { code: fields.code, ...named, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days, vehicle_types: fields.vehicle_types, ...(fields.active === undefined ? {} : { active: fields.active }), reason: command.reason, confirmed: command.confirmed };
+  const body = id ? { version: command.version, reason: command.reason, confirmed: command.confirmed, ...named, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days, vehicle_types: fields.vehicle_types, ...(fields.active === undefined ? {} : { active: fields.active }) } : { ...(fields.code === undefined ? {} : { code: fields.code }), ...named, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days, vehicle_types: fields.vehicle_types, ...(fields.active === undefined ? {} : { active: fields.active }), reason: command.reason, confirmed: command.confirmed };
   return parse(z.object({ data: proposal }), await staffRequest(`${base}/membership-plan-drafts${id ? `/${encodeURIComponent(id)}` : ''}`, body, undefined, false, key, id ? 'PATCH' : 'POST')).data;
 }
 export type ProposalAction = 'submit' | 'review' | 'publish';
