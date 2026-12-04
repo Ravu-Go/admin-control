@@ -94,14 +94,14 @@ export function RedemptionList({ partnerId, evidence = false }: { partnerId?: st
   const columns: ColumnDef<ConsoleRedemption>[] = [
     { id: 'when', header: text('Redeemed', 'Ilitumika'), cell: ({ row }) => eatDate(row.original.created_at) },
     { id: 'member', header: text('Redeemed by', 'Imetumiwa na'), cell: ({ row }) => member(row.original.member) },
-    { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row }) => <strong>{sw ? row.original.offer_title.sw : row.original.offer_title.en}</strong> },
+    { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row }) => <Link to={`/partners/redemptions/${encodeURIComponent(row.original.id)}`} aria-label={`${sw ? row.original.offer_title.sw : row.original.offer_title.en} · ${text('Review redemption', 'Kagua matumizi')} #${row.original.id}`}>{sw ? row.original.offer_title.sw : row.original.offer_title.en}</Link> },
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => partnerLink(row.original.partner_id, row.original.partner_name) },
     { id: 'saving', header: text('Saving', 'Akiba'), cell: ({ row }) => row.original.confirmed_savings ? money(row.original.confirmed_savings.amount_minor)
       : <span className="muted">{money(row.original.claimed_savings.amount_minor)} {text('claimed', 'imedaiwa')}</span> },
     { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => { const value = status(row.original.status); return <StatusBadge status={value.tone} label={value.label}/>; } },
   ];
   const evidenceColumns: ColumnDef<ConsoleRedemption>[] = [
-    { id: 'reference', header: text('Reference', 'Kumbukumbu'), cell: ({ row }) => <span className="redemption-reference"><strong>#{row.original.id}</strong><small>{eatDate(row.original.created_at)}</small></span> },
+    { id: 'reference', header: text('Reference', 'Kumbukumbu'), cell: ({ row }) => <span className="redemption-reference"><Link to={`/partners/redemptions/${encodeURIComponent(row.original.id)}`}>#{row.original.id}</Link><small>{eatDate(row.original.created_at)}</small></span> },
     { id: 'member', header: text('Member', 'Mwanachama'), cell: ({ row }) => member(row.original.member) },
     { id: 'amounts', header: text('Quoted / paid · claimed', 'Bei / malipo · madai'), cell: ({ row }) => row.original.quoted_amount_minor == null || row.original.paid_amount_minor == null ? text('Not recorded', 'Haijarekodiwa') : `${money(row.original.quoted_amount_minor)} / ${money(row.original.paid_amount_minor)}` },
     { id: 'saving', header: text('Saving', 'Akiba'), cell: ({ row }) => row.original.confirmed_savings ? money(row.original.confirmed_savings.amount_minor) : <span className="muted">{text('Not counted', 'Haihesabiwi')}</span> },
@@ -117,7 +117,7 @@ export function RedemptionList({ partnerId, evidence = false }: { partnerId?: st
     {controls.toolbar(`${total} ${text('redemptions', 'matumizi')}`)}
     <DataTable rows={result.data.data} columns={evidence ? evidenceColumns : columns} scrollLabel={text('Redemption evidence table', 'Jedwali la ushahidi wa matumizi')} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
     <Pager page={controls.page} last={last_page} onPage={controls.setPage} labels={pagerLabels(text)}/>
-    {evidence && <p className="offer-caption">{text('Only confirmed savings enter the value tracker. Pending claims do not increase totals. Evidence documents stay private; this table does not approve claims.', 'Akiba iliyothibitishwa pekee huingia kwenye jumla. Madai yanayosubiri hayaongezi jumla. Hati za ushahidi hubaki siri; jedwali hili haliidhinishi madai.')}</p>}
+    {evidence && <p className="offer-caption">{text('Only confirmed savings enter the value tracker. Pending claims do not increase totals. Open a reference to review its receipt and record an independent decision.', 'Akiba iliyothibitishwa pekee huingia kwenye jumla. Madai yanayosubiri hayaongezi jumla. Hati za ushahidi hubaki siri; jedwali hili haliidhinishi madai.')}</p>}
   </Panel>;
 }
 

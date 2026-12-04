@@ -2164,10 +2164,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * review redemption
-         * @description Only confirmed redemption savings contribute to totals; reject requires null confirmed_savings.
+         * review redemption claim
+         * @description Independent receipt review. No Super Administrator reason or self-decision exception. No money is moved.
          */
-        post: operations["review_redemption"];
+        post: operations["review_redemption_claim"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3432,6 +3432,46 @@ export interface paths {
          * @description Pause the published offer with a required internal reason, confirmation, fresh password proof and current version. Already issued terms and confirmed savings remain unchanged.
          */
         post: operations["pause_governed_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/redemptions/{redemption}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a masked redemption claim and append-only decisions
+         * @description Never exposes raw receipt paths, identifiers or reason bodies. Does not renew idle session expiry.
+         */
+        get: operations["get_redemption_review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/redemptions/{redemption}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * read redemption receipt
+         * @description Serves verified private bytes once per key. The client supplies a fresh view_id UUID; the server binds it to this actor, session, exact claim hash and a five-minute deadline. Responses are never cached or replayed.
+         */
+        post: operations["read_redemption_receipt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7910,6 +7950,79 @@ export interface components {
             /** @enum {string} */
             decision: "approve" | "reject";
             request_hash: string;
+        };
+        ConsoleRedemptionReviewDetail: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "pending" | "disputed" | "confirmed" | "rejected";
+            request_hash: string;
+            partner_id: string;
+            partner_name: string;
+            offer_id: string;
+            offer_title: {
+                en: string;
+                sw: string;
+            };
+            offer_terms: {
+                en: string;
+                sw: string;
+            };
+            member_id: string;
+            created_at: string | null;
+            quoted_amount_minor: number | null;
+            paid_amount_minor: number | null;
+            claimed_saving_minor: number;
+            confirmed_saving_minor: number | null;
+            evidence: {
+                available: boolean;
+                mime: ("image/jpeg" | "image/png" | "image/webp" | "application/pdf") | null;
+            };
+            can_view_evidence: boolean;
+            can_review: boolean;
+            can_confirm: boolean;
+            confirm_blockers: ("verified_receipt_required" | "inconsistent_claim_amounts" | "approved_partner_proof_changed")[];
+            history: {
+                id: string;
+                /** @enum {string} */
+                decision: "confirmed" | "rejected" | "disputed";
+                reviewed_by: string;
+                /** Format: date-time */
+                created_at: string;
+                /** @enum {boolean} */
+                reason_recorded: true;
+            }[];
+        };
+        ConsoleRedemptionReviewResponse: {
+            data: components["schemas"]["ConsoleRedemptionReviewDetail"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                money_moved: false;
+            };
+        };
+        RedemptionEvidenceRequest: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            request_hash: string;
+            purpose: string;
+            /** Format: uuid */
+            view_id: string;
+        };
+        RedemptionReviewRequest: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            request_hash: string;
+            /** @enum {string} */
+            decision: "confirmed" | "rejected" | "disputed";
+            evidence_view_id: string | null;
         };
     };
     responses: {
@@ -12558,7 +12671,7 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
-    review_redemption: {
+    review_redemption_claim: {
         parameters: {
             query?: never;
             header: {
@@ -12573,17 +12686,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RedemptionReview"];
+                "application/json": components["schemas"]["RedemptionReviewRequest"];
             };
         };
         responses: {
-            /** @description Successful response. */
+            /** @description Decision recorded once; confirmed savings use the unchanged claim amounts. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["review_redemptionResponse"];
+                    "application/json": components["schemas"]["ConsoleRedemptionReviewResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15539,6 +15652,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOfferPauseResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_redemption_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                redemption: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Masked claim and immutable decision history. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleRedemptionReviewResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    read_redemption_receipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                redemption: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedemptionEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Private response; no-store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             401: components["responses"]["Error401"];
