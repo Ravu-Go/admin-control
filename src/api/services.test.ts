@@ -1,0 +1,10 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { loadProvider, loadProviders, loadRequests, loadServiceRequest } from './services';
+import { staffRequest } from './staff-auth';
+import { pageFixture, providerFixture, requestFixture } from '../../tests/support/services-api';
+vi.mock('./staff-auth',async()=>{const original=await vi.importActual<typeof import('./staff-auth')>('./staff-auth');return {...original,staffRequest:vi.fn()};});
+beforeEach(()=>vi.mocked(staffRequest).mockReset());
+it('passes cancellation and encoded filters to masked read endpoints',async()=>{vi.mocked(staffRequest).mockResolvedValue(pageFixture());const controller=new AbortController();await loadProviders({q:'A & B',area_code:'DAR'},controller.signal);expect(staffRequest).toHaveBeenCalledWith('/api/v1/admin/console/service-providers?q=A+%26+B&area_code=DAR',undefined,controller.signal);});
+it('rejects response privacy drift, unsafe amounts and invented request states',async()=>{vi.mocked(staffRequest).mockResolvedValue({...pageFixture(),raw_contact:'+255712345678'});await expect(loadProviders({})).rejects.toThrow();for(const row of [{...requestFixture,quoted_amount_minor:9007199254740992},{...requestFixture,status:'automatically_paid'}]){vi.mocked(staffRequest).mockResolvedValue({data:[row],meta:{server_time:new Date().toISOString(),request_id:null,pagination:{page:1,per_page:25,total:1,last_page:1}}});await expect(loadRequests({})).rejects.toThrow();}});
+it('refuses invalid object paths before issuing requests',async()=>{await expect(loadProvider('../7')).rejects.toThrow();await expect(loadServiceRequest('1/secret')).rejects.toThrow();expect(staffRequest).not.toHaveBeenCalled();});
+it('keeps missing quotes and recorded policies explicit in validated details',async()=>{const meta={server_time:new Date().toISOString(),request_id:null};vi.mocked(staffRequest).mockResolvedValueOnce({data:providerFixture,meta}).mockResolvedValueOnce({data:requestFixture,meta});expect((await loadProvider('7')).credentials_on_file).toBe(true);expect((await loadServiceRequest('81')).quoted_amount_minor).toBeNull();});

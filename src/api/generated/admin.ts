@@ -2181,7 +2181,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** list service providers */
+        /**
+         * list service providers
+         * @description Read-only masked data scoped to persisted provider areas from the same current services.read assignment. Private/no-store; does not renew idle expiry. No publication, quote decision, payment or private-contact disclosure.
+         */
         get: operations["list_service_providers"];
         put?: never;
         /** create service provider */
@@ -2199,7 +2202,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** get service provider */
+        /**
+         * get service provider
+         * @description Read-only masked data scoped to persisted provider areas from the same current services.read assignment. Private/no-store; does not renew idle expiry. No publication, quote decision, payment or private-contact disclosure.
+         */
         get: operations["get_service_provider"];
         put?: never;
         post?: never;
@@ -2217,7 +2223,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** list service requests */
+        /**
+         * list service requests
+         * @description Read-only masked data scoped to persisted provider areas from the same current services.read assignment. Private/no-store; does not renew idle expiry. No publication, quote decision, payment or private-contact disclosure.
+         */
         get: operations["list_service_requests"];
         put?: never;
         post?: never;
@@ -2227,14 +2236,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/console/service-requests/{request}": {
+    "/api/v1/admin/console/service-requests/{serviceRequest}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** get service request */
+        /**
+         * get service request
+         * @description Read-only masked data scoped to persisted provider areas from the same current services.read assignment. Private/no-store; does not renew idle expiry. No publication, quote decision, payment or private-contact disclosure.
+         */
         get: operations["get_service_request"];
         put?: never;
         post?: never;
@@ -2244,7 +2256,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/console/service-requests/{request}/quotes": {
+    "/api/v1/admin/console/service-requests/{serviceRequest}/quotes": {
         parameters: {
             query?: never;
             header?: never;
@@ -2261,7 +2273,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/console/service-requests/{request}/transition": {
+    "/api/v1/admin/console/service-requests/{serviceRequest}/transition": {
         parameters: {
             query?: never;
             header?: never;
@@ -6923,12 +6935,38 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         list_service_providersResponse: {
-            data: components["schemas"]["ServiceProvider"][];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["ConsoleServiceProvider"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                pagination: {
+                    page: number;
+                    per_page: number;
+                    total: number;
+                    last_page: number;
+                };
+                summary: {
+                    providers: number;
+                    published: number;
+                    awaiting_quote: number;
+                    open_requests: number;
+                };
+                categories: {
+                    key: string;
+                    total: number;
+                }[];
+                areas: string[];
+                awaiting_requests: components["schemas"]["ConsoleServiceRequest"][];
+            };
         };
         get_service_providerResponse: {
-            data: components["schemas"]["ServiceProvider"];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["ConsoleServiceProviderDetail"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+            };
         };
         create_service_providerResponse: {
             data: components["schemas"]["ServiceProvider"];
@@ -6939,12 +6977,26 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         list_service_requestsResponse: {
-            data: components["schemas"]["ServiceRequest"][];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["ConsoleServiceRequest"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+                pagination: {
+                    page: number;
+                    per_page: number;
+                    total: number;
+                    last_page: number;
+                };
+            };
         };
         get_service_requestResponse: {
-            data: components["schemas"]["ServiceRequest"];
-            meta: components["schemas"]["Meta"];
+            data: components["schemas"]["ConsoleServiceRequest"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+            };
         };
         quote_serviceResponse: {
             data: components["schemas"]["ServiceRequest"];
@@ -8023,6 +8075,60 @@ export interface components {
             /** @enum {string} */
             decision: "confirmed" | "rejected" | "disputed";
             evidence_view_id: string | null;
+        };
+        ConsoleServiceProvider: {
+            id: string;
+            version: number;
+            name: string;
+            category: string;
+            area_code: string;
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "published" | "paused" | "suspended" | "archived" | "unknown";
+            verified_on_file: boolean;
+            credentials_on_file: boolean;
+            policies_on_file: boolean;
+            contact_masked: string;
+            open_requests: number;
+            created_at: string | null;
+            updated_at: string | null;
+        };
+        ConsoleServiceProviderDetail: {
+            id: string;
+            version: number;
+            name: string;
+            category: string;
+            area_code: string;
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "published" | "paused" | "suspended" | "archived" | "unknown";
+            verified_on_file: boolean;
+            credentials_on_file: boolean;
+            policies_on_file: boolean;
+            contact_masked: string;
+            open_requests: number;
+            created_at: string | null;
+            updated_at: string | null;
+            description: string;
+            policy_terms: string | null;
+        };
+        ConsoleServiceRequest: {
+            id: string;
+            version: number;
+            provider_id: string;
+            provider_name: string;
+            category: string;
+            area_code: string;
+            /** @enum {string} */
+            status: "awaiting_quote" | "quoted" | "accepted" | "declined" | "cancelled" | "completed" | "disputed" | "unknown";
+            quoted_amount_minor: number | null;
+            /** @constant */
+            currency: "TZS";
+            contact_consent: boolean;
+            consented_at: string | null;
+            quote_expires_at: string | null;
+            quote_expired: boolean;
+            proposed_at: string | null;
+            accepted_at: string | null;
+            created_at: string | null;
         };
     };
     responses: {
@@ -12715,11 +12821,9 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                category?: "building_consultation" | "towing_recovery" | "salon" | "electrical" | "plumbing" | "babysitting";
+                area_code?: string;
+                status?: "draft" | "pending" | "approved" | "published" | "paused" | "suspended" | "archived";
             };
             header?: never;
             path?: never;
@@ -12856,11 +12960,10 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                category?: "building_consultation" | "towing_recovery" | "salon" | "electrical" | "plumbing" | "babysitting";
+                area_code?: string;
+                status?: "awaiting_quote" | "quoted" | "accepted" | "declined" | "cancelled" | "completed" | "disputed";
+                provider_id?: string;
             };
             header?: never;
             path?: never;
@@ -12892,7 +12995,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                request: string;
+                serviceRequest: string;
             };
             cookie?: never;
         };
@@ -12926,7 +13029,7 @@ export interface operations {
                 "X-XSRF-TOKEN": string;
             };
             path: {
-                request: string;
+                serviceRequest: string;
             };
             cookie?: never;
         };
@@ -12964,7 +13067,7 @@ export interface operations {
                 "X-XSRF-TOKEN": string;
             };
             path: {
-                request: string;
+                serviceRequest: string;
             };
             cookie?: never;
         };
