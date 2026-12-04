@@ -48,7 +48,7 @@ export function MembershipsScreen() {
   const page = /^[1-9]\d{0,5}$/.test(params.get('page') ?? '') ? Number(params.get('page')) : 1; const area = params.get('area_code') ?? '';
   const status = view === 'active' ? 'active' : view === 'grace' ? 'grace' : view === 'renewals' ? params.get('status') === 'expired' ? 'expired' : 'renewing' : 'all';
   const canManagePlans = !!session?.permissions.includes('plans.manage'); const canSeeProposals = canManagePlans || !!session?.permissions.includes('plans.approve');
-  const proposals = useQuery({ queryKey: membershipKeys.proposals(1), queryFn: ({ signal }) => loadProposals(1, signal), retry: false, refetchInterval: 30_000, enabled: canSeeProposals && view === 'plans' });
+  const proposals = useQuery({ queryKey: membershipKeys.proposals(1, 'open'), queryFn: ({ signal }) => loadProposals(1, signal, 'open'), retry: false, refetchInterval: 30_000, enabled: canSeeProposals && view === 'plans' });
   const waiting = proposals.data?.data.filter(item => item.status === 'pending' || item.status === 'approved').length ?? 0;
   const plans = useQuery({ queryKey: membershipKeys.plans, queryFn: ({ signal }) => loadPlans(signal), retry: false, refetchInterval: 30_000 });
   const list = useQuery({ queryKey: membershipKeys.list(status, page, area), queryFn: ({ signal }) => loadMemberships(status, page, area, signal), retry: false, refetchInterval: 30_000, enabled: view !== 'fleets' });

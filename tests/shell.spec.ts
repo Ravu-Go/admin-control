@@ -68,6 +68,7 @@ test('top bar controls stay on one row inside the bar at desktop, tablet and pho
 
 test('detail pages show a breadcrumb trail that shortens to the parent on phones', async ({ page }) => {
   await page.goto('/accounts/14');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); // wait for the record before checking its trail
   const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
   await expect(trail.getByRole('link', { name: 'Accounts', exact: true })).toBeVisible();
   await expect(trail.locator('[aria-current=page]')).toBeVisible();
