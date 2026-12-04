@@ -55,6 +55,7 @@ export function OverviewScreen() {
     </div>
     {result.isPending ? <LoadingState previousTimestamp={null}/> : denied || expired || !report ? <Panel title={copy.unavailable}><p role="alert">{denied ? copy.denied : copy.unavailable}</p><Button onClick={() => void result.refetch()}>{copy.retry}</Button></Panel> : <>
       {result.isError && <p role="alert" className="overview-stale">{copy.stale}</p>}
+      <div className="overview-bento">
       <div className="overview-kpis">
         <KpiCard label={copy.registered} value={count('registered_users')} context={copy.allTime} detail={`${number.format(report.user_breakdown.riders)} ${copy.riders.toLowerCase()} · ${number.format(report.user_breakdown.drivers)} ${copy.drivers.toLowerCase()} · ${number.format(report.user_breakdown.partners)} ${copy.partners.toLowerCase()}`}/>
         <KpiCard label={copy.registrations} value={count('registrations')} context={copy.periodLabel} detail={copy.registrationDescription}/>
@@ -74,6 +75,7 @@ export function OverviewScreen() {
         <Panel title={copy.breakdown} description={copy.breakdownDescription} info={copy.unique}><div className="overview-breakdown"><div className="overview-donut" aria-hidden="true"><ResponsiveContainer width="100%" height="100%"><PieChart accessibilityLayer={false}><Pie rootTabIndex={-1} data={breakdown} dataKey="count" innerRadius={39} outerRadius={52} stroke="none" isAnimationActive={false}>{breakdown.map((item, index) => <Cell key={item.name} fill={['var(--color-blue)', 'var(--color-navy)', 'var(--color-sky)'][index] ?? 'var(--color-sky)'}/>)}</Pie></PieChart></ResponsiveContainer><span><strong>{number.format(totalUsers)}</strong><small>{copy.users}</small></span></div><ul>{breakdown.map(item => <li key={item.name}><strong>{item.name}</strong><span>{number.format(item.count)} · {percentage(item.count, totalUsers)}</span></li>)}</ul></div></Panel>
         <Panel title={copy.memberships} description={`${number.format(totalMemberships)} · ${copy.membershipDescription}`} info={copy.membershipNote}><ul className="overview-memberships">{report.memberships.map(item => <li key={item.code}><div><strong>{item.code}</strong><span>{number.format(item.count)} · {percentage(item.count, totalMemberships)}</span></div><progress max={Math.max(totalMemberships, 1)} value={item.count} aria-label={item.code}/></li>)}</ul></Panel>
         <Panel title={copy.recent} description={copy.recentDescription}>{report.recent_registrations.length === 0 ? <p>{copy.empty}</p> : <ul className="overview-recent">{report.recent_registrations.map(item => <li key={item.id}><Icon name="account"/><div><strong>{item.kind === 'driver' ? copy.drivers : item.kind === 'partner' ? copy.partners : copy.riders} · {item.id}</strong><small>{item.phone_verified ? copy.phoneVerified : item.email_verified ? copy.emailVerified : copy.pending}</small></div><time dateTime={item.created_at}>{time(item.created_at)}</time></li>)}</ul>}</Panel>
+      </div>
       </div>
     </>}
   </div>;
