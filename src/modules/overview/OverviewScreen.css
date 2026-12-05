@@ -65,8 +65,7 @@
    by role, not by source order; markup, data and the screen-reader table are unchanged. */
 .overview-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px;
   grid-template-areas:
-    "hero hero hero hero hero hero reg reg reg cash cash cash"
-    "chart chart chart chart chart chart chart chart live live live live"
+    "hero hero hero reg reg reg cash cash cash live live live"
     "chart chart chart chart chart chart chart chart mix mix mix mix"
     "receipts receipts receipts receipts split split split split recent recent recent recent"; }
 .overview-bento > .overview-kpis, .overview-bento > .overview-charts, .overview-bento > .overview-bottom { display: contents; }
@@ -87,7 +86,7 @@
 .overview-kpis > .kpi-card:nth-child(1) { background: var(--color-navy); border-color: var(--color-navy); color: var(--color-white); padding: 22px 24px; }
 .overview-kpis > .kpi-card:nth-child(1) > span { font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--color-white) 86%, var(--color-navy)); }
 .overview-kpis > .kpi-card:nth-child(1) > small { color: color-mix(in srgb, var(--color-sky) 85%, var(--color-white)); }
-.overview-kpis > .kpi-card:nth-child(1) > strong { font-size: clamp(36px, 4vw, 56px); letter-spacing: -0.02em; margin: 14px 0 10px; }
+.overview-kpis > .kpi-card:nth-child(1) > strong { font-size: clamp(32px, 3.2vw, 48px); letter-spacing: -0.02em; margin: 14px 0 10px; }
 .overview-kpis > .kpi-card:nth-child(1) > p { color: color-mix(in srgb, var(--color-white) 78%, var(--color-navy)); font-size: 13px; }
 .overview-bento .kpi-card > strong { font-variant-numeric: tabular-nums; }
 
@@ -101,11 +100,57 @@
 .overview-bento .kpi-card:hover, .overview-bento .panel:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--color-navy) 30%, transparent); }
 @media (prefers-reduced-motion: reduce) { .overview-bento .kpi-card, .overview-bento .panel { animation: none; transition: none; } .overview-bento .kpi-card:hover, .overview-bento .panel:hover { transform: none; } }
 
+/* Tablet: the four stat cards stay on one line; the panels pair up below. */
 @media (max-width: 1200px) {
-  .overview-bento { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas:
-    "hero hero hero hero hero hero" "reg reg reg cash cash cash" "chart chart chart chart chart chart"
-    "live live live mix mix mix" "receipts receipts receipts split split split" "recent recent recent recent recent recent"; }
+  .overview-bento { grid-template-areas:
+    "hero hero hero reg reg reg cash cash cash live live live"
+    "chart chart chart chart chart chart chart chart chart chart chart chart"
+    "mix mix mix mix mix mix receipts receipts receipts receipts receipts receipts"
+    "split split split split split split recent recent recent recent recent recent"; }
+}
+/* Below 900px four cards are too narrow for their values: two by two. */
+@media (max-width: 900px) {
+  .overview-bento { grid-template-areas:
+    "hero hero hero hero hero hero reg reg reg reg reg reg"
+    "cash cash cash cash cash cash live live live live live live"
+    "chart chart chart chart chart chart chart chart chart chart chart chart"
+    "mix mix mix mix mix mix receipts receipts receipts receipts receipts receipts"
+    "split split split split split split recent recent recent recent recent recent"; }
 }
 @media (max-width: 700px) {
   .overview-bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "reg" "cash" "live" "chart" "receipts" "mix" "split" "recent"; }
 }
+
+/* Trend cards: header that wraps instead of overlapping, value, trend chip, then a sparkline filling the card foot. */
+.overview-kpis > .trend-card { --pad-x: 18px; display: flex; flex-direction: column; overflow: hidden; padding: 16px var(--pad-x) 0; }
+.overview-kpis > .trend-card.dark { --pad-x: 24px; padding-top: 22px; }
+/* Label over its period on every card, so the four values line up across the row. */
+.trend-card > header { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.trend-card > header > span { font-size: 14px; font-weight: 600; }
+.trend-card > header > small { font-size: 11px; color: var(--color-success); white-space: nowrap; }
+.trend-card.dark > header > span { color: color-mix(in srgb, var(--color-white) 86%, var(--color-navy)); }
+.trend-card.dark > header > small { color: color-mix(in srgb, var(--color-sky) 85%, var(--color-white)); }
+.overview-kpis > .trend-card > strong { margin: 8px 0 6px; }
+.overview-kpis > .trend-card.dark > strong { margin: 12px 0 8px; }
+.trend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 6px; font-size: 12px; }
+.trend-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 6px; border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.trend-chip.up, .trend-chip.new { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 7%, var(--color-white)); }
+.trend-chip.down { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 7%, var(--color-white)); }
+.trend-chip.flat { color: var(--color-mutedAccessible); background: var(--color-light); }
+.trend-note { color: var(--color-mutedAccessible); font-variant-numeric: tabular-nums; }
+.trend-card .trend-detail { margin: 0; font-size: 12px; color: var(--color-mutedAccessible); min-height: 0; }
+.trend-card.dark .trend-detail, .trend-card.dark .trend-note { color: color-mix(in srgb, var(--color-white) 78%, var(--color-navy)); }
+.trend-card.dark .trend-chip.up, .trend-card.dark .trend-chip.new { color: #7EE2B8; background: color-mix(in srgb, #7EE2B8 16%, var(--color-navy)); }
+.trend-card.dark .trend-chip.down { color: #FFB4A8; background: color-mix(in srgb, #FFB4A8 16%, var(--color-navy)); }
+.trend-card.dark .trend-chip.flat { color: var(--color-white); background: color-mix(in srgb, var(--color-white) 12%, var(--color-navy)); }
+/* The sparkline takes whatever height the bento row leaves, so no card has an empty band. */
+.trend-spark { display: block; flex: 1 1 48px; min-height: 48px; max-height: 120px; margin: 0 calc(-1 * var(--pad-x)); padding-top: 12px; width: calc(100% + 2 * var(--pad-x)); color: var(--color-blue); }
+.trend-card.dark .trend-spark { min-height: 64px; color: var(--color-sky); }
+/* A card with no sparkline (live snapshot) keeps its bottom padding. */
+.overview-kpis > .trend-card:not(:has(.trend-spark)) { padding-bottom: 16px; }
+
+/* Drivers online: a live share of registered drivers fills the card foot (no history to draw). */
+.trend-meter { margin-top: auto; padding: 12px 0 16px; }
+.trend-meter-track { height: 8px; border-radius: 999px; background: var(--color-light); overflow: hidden; }
+.trend-meter-fill { height: 100%; border-radius: inherit; background: var(--color-blue); }
+.overview-kpis .trend-card .trend-meter small { display: block; margin-top: 6px; font-size: 12px; color: var(--color-mutedAccessible); font-variant-numeric: tabular-nums; }
