@@ -205,3 +205,15 @@
 .membership-field-static{margin:0;height:44px;display:flex;align-items:center;padding:0 12px;border-radius:var(--radius-button);background:var(--color-light);font-variant-numeric:tabular-nums;color:var(--color-ink)}
 .membership-code{font-weight:700;letter-spacing:.04em;color:var(--color-ink)}
 .membership-code-pending{font-weight:400;letter-spacing:0;font-size:13px;color:var(--color-mutedAccessible)}
+.membership-code{gap:8px}
+.membership-code-arrow{color:var(--color-mutedAccessible);font-weight:400}
+.membership-code-edit{margin-left:auto;border:0;background:none;padding:6px 4px;font:inherit;font-size:13px;font-weight:600;letter-spacing:0;color:var(--color-blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.membership-code-edit:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px;border-radius:4px}
+.membership-code-change{display:grid;gap:12px;padding:20px;border:2px solid var(--color-line);border-radius:var(--radius-button);background:var(--color-white);margin-top:8px}
+.membership-code-change h3,.membership-code-change p{margin:0}
+.membership-code-change>p{font-size:13px;line-height:1.6;color:var(--color-mutedAccessible)}
+.membership-code-change label{display:grid;gap:8px;font-size:13px;font-weight:700}
+.membership-code-change input{min-height:42px;border:2px solid var(--color-line);border-radius:var(--radius-button);font:inherit;font-weight:700;letter-spacing:.04em;padding:8px 12px;max-width:240px}
+.membership-code-change input[aria-invalid=true]{border-color:var(--color-danger)}
+.membership-code-change [role=alert]{color:var(--color-danger);font-size:13px}
+.membership-code-change h3{font-size:15px;font-weight:700}
