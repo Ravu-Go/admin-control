@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import type { components } from '../../src/api/generated/admin';
 
 export const bootstrapFixture = (now = Date.now()): components['schemas']['Bootstrap'] => ({
+  display_name: 'Fictional Administrator',
   staff_id: 'STAFF-TEST-001', role: 'Administrator', permissions: ['overview.read','accounts.read','verification.read','sos.read','trips.read','memberships.read','payments.read','referrals.read','marketplace.read','services.read','support.read','communications.read','reports.read','access.read'],
   environment: 'staging', demo_mode: true, demo_banner_required: true, timezone: 'Africa/Dar_es_Salaam', locale: 'en',
   enabled_features: [], open_sos_count: 2,

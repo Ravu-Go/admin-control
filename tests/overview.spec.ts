@@ -21,7 +21,11 @@ test('A01 renders scoped figures, EN/SW and URL filters without accessibility vi
   await expect(page.getByRole('heading', { name: 'User registrations', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Registered users', exact: true })).toContainText('12,800');
   await expect(page.getByRole('region', { name: 'Registered users', exact: true })).toContainText('300 partners');
-  await expect(page.getByRole('region', { name: 'Recent registrations' })).toContainText('Partners · 12498');
+  // Greeted by first name; the old "system at a glance" subtitle is gone.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back, Fictional'); await expect(page.getByText(/at a glance/)).toHaveCount(0);
+  // Recent registrations show masked names, not kind and id.
+  const recent = page.getByRole('region', { name: 'Recent registrations' }); await expect(recent).toContainText('Neema K.'); await expect(recent).toContainText('Partner ·'); await expect(recent).not.toContainText('12498');
+  if (process.env.OVERVIEW_SHOTS) { await page.screenshot({ path: '/tmp/overview-top.png', clip: { x: 0, y: 0, width: 1440, height: 420 } }); await recent.screenshot({ path: '/tmp/overview-recent.png' }); }
   await page.getByLabel('Account type', { exact: true }).selectOption('partner');
   await expect.poll(() => state.requests.at(-1)?.searchParams.get('audience')).toBe('partner');
   await page.getByLabel('Account type', { exact: true }).selectOption('both');

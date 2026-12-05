@@ -4735,6 +4735,8 @@ export interface components {
             route: string;
         };
         Bootstrap: {
+            /** @description The signed-in staff member's own name, for the console greeting. */
+            display_name: string;
             staff_id: string;
             role: string;
             permissions: ("overview.read" | "reports.read" | "accounts.read" | "accounts.manage" | "pii.disclose" | "verification.read" | "verification.review" | "sos.read" | "sos.respond" | "sos.assign" | "trips.read" | "dispatch.manage" | "disputes.manage" | "memberships.read" | "memberships.manage" | "plans.manage" | "plans.approve" | "payments.read" | "payments.reconcile" | "refunds.request" | "refunds.approve" | "refunds.execute" | "referrals.read" | "referrals.manage" | "programmes.manage" | "programmes.approve" | "rewards.request" | "rewards.approve" | "marketplace.read" | "marketplace.manage" | "marketplace.approve" | "services.read" | "services.manage" | "support.read" | "support.manage" | "communications.read" | "communications.manage" | "communications.approve" | "communications.send" | "audit.read" | "exports.create" | "access.read" | "access.manage" | "access.approve" | "settings.read" | "settings.manage" | "settings.approve" | "integrations.read" | "integrations.test")[];
@@ -7719,6 +7721,8 @@ export interface components {
                 created_at: string;
                 phone_verified: boolean;
                 email_verified: boolean;
+                /** @description First name and last initial (for example Amina M.); the full name and contact details stay in Accounts. */
+                display_name: string;
             }[];
         };
         ConsoleReferral: {

@@ -13,7 +13,9 @@ import './OverviewScreen.css';
 
 export function OverviewScreen() {
   const { copy, language } = useOverviewCopy();
-  const { clear } = useStaffSession();
+  const { clear, session } = useStaffSession();
+  // Greet by first name; the bootstrap carries the signed-in staff member's own name.
+  const firstName = session?.display_name.trim().split(/\s+/)[0] ?? '';
   const [params, setParams] = useSearchParams();
   const days = ['1','7','30'].includes(params.get('period') ?? '') ? Number(params.get('period')) : 7;
   const audience = params.get('audience') === 'rider' ? 'rider' : params.get('audience') === 'driver' ? 'driver' : params.get('audience') === 'partner' ? 'partner' : 'both';
@@ -44,7 +46,7 @@ export function OverviewScreen() {
   const chart = report?.daily.map(day => ({ ...day, label: date(`${day.date}T00:00:00+03:00`), receipts: day.membership_receipts_minor / 100_000_000 })) ?? [];
 
   return <div className="overview-screen">
-    <div className="overview-heading"><h1>{copy.title}</h1><p>{copy.subtitle} · {date(range.from)}–{date(new Date(Date.parse(range.to) - 1).toISOString())} · EAT</p></div>
+    <div className="overview-heading"><h1>{firstName ? `${copy.title}, ${firstName}` : copy.title}</h1></div>
     <div className="overview-filters">
       <label><span className="sr-only">{copy.period}</span><select aria-label={copy.period} value={days} onChange={event => change('period', event.target.value)}><option value="1">{copy.today}</option><option value="7">{copy.week}</option><option value="30">{copy.month}</option></select></label>
       <label><span className="sr-only">{copy.area}</span><select aria-label={copy.area} value={area} onChange={event => change('area_id', event.target.value)}><option value="">{copy.allAreas}</option>{report?.areas.map(item => <option key={item.id} value={item.id}>{item.name[language]}</option>)}</select></label>
@@ -74,7 +76,7 @@ export function OverviewScreen() {
       <div className="overview-bottom">
         <Panel title={copy.breakdown} description={copy.breakdownDescription} info={copy.unique}><div className="overview-breakdown"><div className="overview-donut" aria-hidden="true"><ResponsiveContainer width="100%" height="100%"><PieChart accessibilityLayer={false}><Pie rootTabIndex={-1} data={breakdown} dataKey="count" innerRadius={39} outerRadius={52} stroke="none" isAnimationActive={false}>{breakdown.map((item, index) => <Cell key={item.name} fill={['var(--color-blue)', 'var(--color-navy)', 'var(--color-sky)'][index] ?? 'var(--color-sky)'}/>)}</Pie></PieChart></ResponsiveContainer><span><strong>{number.format(totalUsers)}</strong><small>{copy.users}</small></span></div><ul>{breakdown.map(item => <li key={item.name}><strong>{item.name}</strong><span>{number.format(item.count)} · {percentage(item.count, totalUsers)}</span></li>)}</ul></div></Panel>
         <Panel title={copy.memberships} description={`${number.format(totalMemberships)} · ${copy.membershipDescription}`} info={copy.membershipNote}><ul className="overview-memberships">{report.memberships.map(item => <li key={item.code}><div><strong>{item.code}</strong><span>{number.format(item.count)} · {percentage(item.count, totalMemberships)}</span></div><progress max={Math.max(totalMemberships, 1)} value={item.count} aria-label={item.code}/></li>)}</ul></Panel>
-        <Panel title={copy.recent} description={copy.recentDescription}>{report.recent_registrations.length === 0 ? <p>{copy.empty}</p> : <ul className="overview-recent">{report.recent_registrations.map(item => <li key={item.id}><Icon name="account"/><div><strong>{item.kind === 'driver' ? copy.drivers : item.kind === 'partner' ? copy.partners : copy.riders} · {item.id}</strong><small>{item.phone_verified ? copy.phoneVerified : item.email_verified ? copy.emailVerified : copy.pending}</small></div><time dateTime={item.created_at}>{time(item.created_at)}</time></li>)}</ul>}</Panel>
+        <Panel title={copy.recent} description={copy.recentDescription}>{report.recent_registrations.length === 0 ? <p>{copy.empty}</p> : <ul className="overview-recent">{report.recent_registrations.map(item => <li key={item.id}><Icon name="account"/><div><strong>{item.display_name}</strong><small>{item.kind === 'driver' ? copy.driver : item.kind === 'partner' ? copy.partner : copy.rider} · {item.phone_verified ? copy.phoneVerified : item.email_verified ? copy.emailVerified : copy.pending}</small></div><time dateTime={item.created_at}>{time(item.created_at)}</time></li>)}</ul>}</Panel>
       </div>
       </div>
     </>}
