@@ -14,7 +14,7 @@ const schema: z.ZodType<OverviewReport> = z.object({
   areas: z.array(z.object({ id: z.string(), name: z.object({ en: z.string(), sw: z.string() }) })),
   daily: z.array(z.object({ date: z.iso.date(), riders: count, drivers: count, partners: count, membership_receipts_minor: count })),
   user_breakdown: z.object({ riders: count, drivers: count, partners: count }), memberships: z.array(z.object({ code: z.string(), count })),
-  recent_registrations: z.array(z.object({ id: z.string(), kind: z.enum(['rider','driver','partner']), created_at: timestamp, phone_verified: z.boolean(), email_verified: z.boolean() })).max(5),
+  recent_registrations: z.array(z.object({ id: z.string(), kind: z.enum(['rider','driver','partner']), display_name: z.string(), created_at: timestamp, phone_verified: z.boolean(), email_verified: z.boolean() })).max(5),
 });
 
 export async function loadOverview(filters: OverviewFilters, signal?: AbortSignal): Promise<{ report: OverviewReport; updatedAt: string }> {

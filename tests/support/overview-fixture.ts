@@ -12,6 +12,6 @@ export function overviewFixture(): OverviewReport {
     ],
     daily: [140,160,170,185,200,220,125].map((total,index) => ({ date: `2026-11-${20 + index}`, riders: Math.round(total * .75), drivers: total - Math.round(total * .75) - 4, partners: 4, membership_receipts_minor: [20000000,35000000,20000000,35000000,45000000,55000000,35000000][index]! })),
     user_breakdown: { riders: 10000, drivers: 2500, partners: 300 }, memberships: [{ code: 'BASIC', count: 600 }, { code: 'PRO', count: 420 }, { code: 'ELITE', count: 180 }],
-    recent_registrations: ['12500','12499','12498'].map((id,index) => ({ id, kind: index === 1 ? 'driver' : index === 2 ? 'partner' : 'rider', created_at: `2026-11-26T06:4${index}:08Z`, phone_verified: index === 0, email_verified: index === 2 })),
+    recent_registrations: ['12500','12499','12498'].map((id,index) => ({ id, display_name: ['Amina M.','Baraka J.','Neema K.'][index]!, kind: index === 1 ? 'driver' : index === 2 ? 'partner' : 'rider', created_at: `2026-11-26T06:4${index}:08Z`, phone_verified: index === 0, email_verified: index === 2 })),
   };
 }
