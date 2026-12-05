@@ -236,7 +236,7 @@ test('a Super Administrator renames a published plan and can publish it directly
   await expect.poll(() => requests.some(url => url.includes('status=open'))).toBe(true);
   await page.getByLabel('Change a plan', { exact: true }).selectOption('2');
   await page.getByRole('button', { name: 'Edit plan', exact: true }).click();
-  await expect(page.getByText('PRO', { exact: true })).toBeVisible();
+  await expect(page.locator('.membership-code')).toContainText('PRO');
   await page.getByLabel('Plan name', { exact: true }).fill('Professional Plus');
   await page.getByRole('button', { name: 'Review draft', exact: true }).click();
   await expect(page.getByRole('dialog').getByText('Note · optional')).toBeVisible();
@@ -252,4 +252,47 @@ test('a Super Administrator renames a published plan and can publish it directly
   if (process.env.PROPOSAL_SHOTS) await page.screenshot({ path: '/tmp/proposals.png', fullPage: true });
   await page.getByRole('group', { name: 'Proposal status' }).getByRole('button', { name: 'Published' }).click();
   await expect.poll(() => requests.some(url => url.includes('status=published'))).toBe(true);
+});
+
+test('a plan nobody has subscribed to changes its code at once after reason and password', async ({ page }) => {
+  const state = await mockMembershipsApi(page); await page.goto('/memberships/drafts?plan=BASIC');
+  await expect(page.locator('.membership-code')).toContainText('BASIC'); await expect(page.getByText('No subscribers yet, so the code can change now.')).toBeVisible();
+  await page.getByRole('button', { name: 'Change code…', exact: true }).click();
+  const box = page.getByRole('group', { name: 'Change code BASIC' }); await box.getByLabel('New code', { exact: true }).fill('b');
+  await box.getByRole('button', { name: 'Change code now…', exact: true }).click(); await expect(box.getByRole('alert')).toContainText('Use 2–20 capital letters');
+  await box.getByLabel('New code', { exact: true }).fill('bbb-26'); await expect(box.getByLabel('New code', { exact: true })).toHaveValue('BBB-26');
+  if (process.env.PLAN_SHOTS) await page.locator('.membership-editor form').screenshot({ path: '/tmp/code-direct.png' });
+  await box.getByRole('button', { name: 'Change code now…', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Change plan code BASIC → BBB-26');
+  await page.getByLabel('Reason — required', { exact: true }).fill('Fictional code cleanup before launch'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  expect(state.commands).toHaveLength(0);
+  await page.getByLabel('Current password', { exact: true }).fill('fictional-password'); await page.getByRole('button', { name: 'Verify and continue', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Plan code changed to BBB-26');
+  expect(state.commands[0]?.path).toMatch(/\/membership-plans\/1\/code$/); expect(state.commands[0]?.body).toMatchObject({ code: 'BBB-26', reason: 'Fictional code cleanup before launch', confirmed: true });
+});
+
+test('an administrator puts a subscribed plan’s new code in a proposal for Super Administrator review', async ({ page }) => {
+  const state = await mockMembershipsApi(page); await page.goto('/memberships/drafts?plan=PRO');
+  await expect(page.getByText('1 subscriber. A code change goes into this proposal for Super Administrator review.')).toBeVisible();
+  await page.getByRole('button', { name: 'Change code…', exact: true }).click();
+  const box = page.getByRole('group', { name: 'Change code PRO' }); await expect(box).toContainText('applies when a Super Administrator has reviewed');
+  await box.getByLabel('New code', { exact: true }).fill('PRO'); await box.getByRole('button', { name: 'Add to proposal', exact: true }).click(); await expect(box.getByRole('alert')).toHaveText('That is the current code.');
+  await box.getByLabel('New code', { exact: true }).fill('TXP-26'); await box.getByRole('button', { name: 'Add to proposal', exact: true }).click();
+  await expect(box).toHaveCount(0); await expect(page.locator('.membership-code')).toContainText('PRO→TXP-26'); await expect(page.getByText('Changes on publication, after Super Administrator review.')).toBeVisible();
+  if (process.env.PLAN_SHOTS) await page.locator('.membership-editor-pair').first().screenshot({ path: '/tmp/code-proposal.png' });
+  await page.getByRole('button', { name: 'Review draft', exact: true }).click();
+  await page.getByLabel('Reason — required', { exact: true }).fill('Fictional code alignment for PRO'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect.poll(() => state.commands.length).toBe(1);
+  expect(state.commands[0]?.path).toMatch(/\/membership-plan-drafts$/); expect(state.commands[0]?.body).toMatchObject({ code: 'PRO', new_code: 'TXP-26' });
+  await expect(page.locator('.proposal-card-code').first()).toContainText('PRO → TXP-26');
+});
+
+test('a Super Administrator changes a subscribed plan’s code directly', async ({ page }) => {
+  const state = await mockMembershipsApi(page, { owner: true }); await page.goto('/memberships/drafts?plan=PRO');
+  await expect(page.getByText('1 subscriber. As a Super Administrator you can change it; your approval is recorded.')).toBeVisible();
+  await page.getByRole('button', { name: 'Change code…', exact: true }).click();
+  await page.getByLabel('New code', { exact: true }).fill('TXP-26'); await page.getByRole('button', { name: 'Change code now…', exact: true }).click();
+  await page.getByLabel('Reason — required', { exact: true }).fill('Fictional owner code change'); await page.getByRole('dialog').getByRole('checkbox').check(); await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await page.getByLabel('Current password', { exact: true }).fill('fictional-password'); await page.getByRole('button', { name: 'Verify and continue', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Plan code changed to TXP-26'); expect(state.commands[0]?.path).toMatch(/\/membership-plans\/2\/code$/);
 });

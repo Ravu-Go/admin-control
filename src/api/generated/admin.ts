@@ -1231,6 +1231,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/membership-plans/{plan}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * change plan code
+         * @description Changes a published plan's code. Any plan manager may do so while the plan has no subscribers; once drivers hold or have held it, only a current canonical Super Administrator may (recorded as an owner approval). Other staff propose the new code with new_code on a plan proposal. Blocked (409) while the plan has open proposals.
+         */
+        post: operations["change_plan_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/membership-plan-drafts/{plan}/publish": {
         parameters: {
             query?: never;
@@ -4039,6 +4059,8 @@ export interface components {
             items: components["schemas"]["PlanBenefitItem"][];
         } | components["schemas"]["BilingualCopy"];
         ConsoleMembershipPlan: {
+            /** @description Drivers who hold or have held the plan. While it is 0 any plan manager can change the code; afterwards only a Super Administrator can (directly or by reviewing a proposal with new_code). */
+            subscriber_count: number;
             /** @description Vehicle categories the plan covers; null means every category (plans published before coverage existed). */
             vehicle_types: components["schemas"]["VehicleType"][] | null;
             name: string;
@@ -4099,6 +4121,8 @@ export interface components {
             delivery: "in_app" | "suppressed_by_preference";
         };
         ConsolePlanProposal: {
+            /** @description Code the published plan takes on publication; null when the proposal keeps the code. */
+            new_code: string | null;
             /** @description false retires the plan on publication (paid periods are kept); null leaves selling unchanged. */
             active: boolean | null;
             /** @description Vehicle categories proposed; null for proposals drafted before coverage existed. */
@@ -4175,6 +4199,22 @@ export interface components {
                 /** @enum {boolean} */
                 auto_debit: false;
             };
+        };
+        ConsoleMembershipPlanResponse: {
+            data: components["schemas"]["ConsoleMembershipPlan"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ChangePlanCode: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Why the code changes; recorded in the audit log. */
+            reason: string;
+            code: string;
         };
         ConsolePlanProposalResponse: {
             data: components["schemas"]["ConsolePlanProposal"];
@@ -5648,6 +5688,8 @@ export interface components {
             reason: string;
             /** @enum {boolean} */
             confirmed: true;
+            /** @description Change a published plan's code on publication (Super Administrator review applies). Not allowed for a new plan, whose code is generated. */
+            new_code?: string | null;
             /** @description Code of the published plan to change. Omit it to propose a new plan: the server generates the code from the category and name (for example Boda boda + Bodaboda Entry in 2026 gives BBE-26; a taken code gets -2, -3). Codes never change after publication. */
             code?: string;
             annual_price_minor: number;
@@ -7992,6 +8034,8 @@ export interface components {
             reason?: string;
             /** @enum {boolean} */
             confirmed: true;
+            /** @description Change a published plan's code on publication (Super Administrator review applies). Not allowed for a new plan, whose code is generated. */
+            new_code?: string | null;
             /** @description Code of the published plan to change. Omit it to propose a new plan: the server generates the code from the category and name (for example Boda boda + Bodaboda Entry in 2026 gives BBE-26; a taken code gets -2, -3). Codes never change after publication. */
             code?: string;
             annual_price_minor: number;
@@ -11626,6 +11670,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsolePlanProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    change_plan_code: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePlanCode"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleMembershipPlanResponse"];
                 };
             };
             401: components["responses"]["Error401"];

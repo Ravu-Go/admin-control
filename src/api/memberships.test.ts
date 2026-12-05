@@ -14,7 +14,7 @@ it('sends the reminder key as a header argument and strips local confirmation me
   expect(staffRequest).toHaveBeenCalledWith('/api/v1/admin/console/memberships/12/reminders', { version: 1, reason: command.reason, confirmed: true }, undefined, false, 'fixture-safe-retry');
 });
 it('creates a proposal without pretending a published plan version is a draft version', async () => {
-  vi.mocked(staffRequest).mockResolvedValue({ data: { id: '4', version: 1, code: 'PRO', name: null, is_new: false, vehicle_types: ['motorcycle'], active: null, status: 'draft', requested_by: '7', reviewed_by: null, annual_price_minor: 35000000, currency: 'TZS', benefits: null, grace_days: null, request_hash: 'a'.repeat(64), created_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00Z' } });
+  vi.mocked(staffRequest).mockResolvedValue({ data: { id: '4', version: 1, code: 'PRO', name: null, new_code: null, is_new: false, vehicle_types: ['motorcycle'], active: null, status: 'draft', requested_by: '7', reviewed_by: null, annual_price_minor: 35000000, currency: 'TZS', benefits: null, grace_days: null, request_hash: 'a'.repeat(64), created_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00Z' } });
   await saveProposal(null, { code: 'PRO', annual_price_minor: 35000000, benefits: null, grace_days: null, vehicle_types: ['motorcycle'] }, { version: 3, confirmed: true, reason: 'Fictional proposal reviewed' }, 'fictional-request-key');
   expect(vi.mocked(staffRequest).mock.calls[0]?.[1]).not.toHaveProperty('version');
 });
