@@ -24,6 +24,17 @@ test('A01 renders scoped figures, EN/SW and URL filters without accessibility vi
   // Greeted by first name; the old "system at a glance" subtitle is gone.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back, Fictional'); await expect(page.getByText(/at a glance/)).toHaveCount(0);
   // Recent registrations show masked names, not kind and id.
+  // Cards show the change against the previous equally long period, with arrows and readable text.
+  const registered = page.getByRole('region', { name: 'Registered users', exact: true });
+  await expect(registered.locator('.trend-chip.up')).toHaveText('+10.3%'); await expect(registered).toContainText('+1,200 this period');
+  await expect(registered.locator('.sr-only')).toHaveText('Up +10.3%, +1,200 this period'); await expect(registered.locator('.trend-spark')).toHaveCount(1);
+  const registrations = page.getByRole('region', { name: 'New registrations', exact: true });
+  await expect(registrations.locator('.trend-chip.up')).toHaveText('+20%'); await expect(registrations).toContainText('+200 vs previous 7 days');
+  const receipts = page.getByRole('region', { name: 'Membership receipts', exact: true }).first();
+  await expect(receipts.locator('.trend-chip.down')).toHaveText('-12.5%'); await expect(receipts).toContainText('vs previous 7 days');
+  // A live snapshot has no comparison and no sparkline.
+  const online = page.getByRole('region', { name: 'Drivers online now', exact: true });
+  await expect(online.locator('.trend-chip')).toHaveCount(0); await expect(online.locator('.trend-spark')).toHaveCount(0);
   const recent = page.getByRole('region', { name: 'Recent registrations' }); await expect(recent).toContainText('Neema K.'); await expect(recent).toContainText('Partner ·'); await expect(recent).not.toContainText('12498');
   if (process.env.OVERVIEW_SHOTS) { await page.screenshot({ path: '/tmp/overview-top.png', clip: { x: 0, y: 0, width: 1440, height: 420 } }); await recent.screenshot({ path: '/tmp/overview-recent.png' }); }
   await page.getByLabel('Account type', { exact: true }).selectOption('partner');

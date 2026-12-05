@@ -109,3 +109,30 @@
 @media (max-width: 700px) {
   .overview-bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "reg" "cash" "live" "chart" "receipts" "mix" "split" "recent"; }
 }
+
+/* Trend cards: header that wraps instead of overlapping, value, trend chip, then a sparkline filling the card foot. */
+.overview-kpis > .trend-card { --pad-x: 18px; display: flex; flex-direction: column; overflow: hidden; padding: 16px var(--pad-x) 0; }
+.overview-kpis > .trend-card.dark { --pad-x: 24px; padding-top: 22px; }
+.trend-card > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.trend-card > header > span { font-size: 14px; font-weight: 600; }
+.trend-card > header > small { font-size: 11px; color: var(--color-success); white-space: nowrap; }
+.trend-card.dark > header > span { color: color-mix(in srgb, var(--color-white) 86%, var(--color-navy)); }
+.trend-card.dark > header > small { color: color-mix(in srgb, var(--color-sky) 85%, var(--color-white)); }
+.overview-kpis > .trend-card > strong { margin: 8px 0 6px; }
+.overview-kpis > .trend-card.dark > strong { margin: 12px 0 8px; }
+.trend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 6px; font-size: 12px; }
+.trend-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 6px; border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.trend-chip.up, .trend-chip.new { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 7%, var(--color-white)); }
+.trend-chip.down { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 7%, var(--color-white)); }
+.trend-chip.flat { color: var(--color-mutedAccessible); background: var(--color-light); }
+.trend-note { color: var(--color-mutedAccessible); font-variant-numeric: tabular-nums; }
+.trend-card .trend-detail { margin: 0; font-size: 12px; color: var(--color-mutedAccessible); min-height: 0; }
+.trend-card.dark .trend-detail, .trend-card.dark .trend-note { color: color-mix(in srgb, var(--color-white) 78%, var(--color-navy)); }
+.trend-card.dark .trend-chip.up, .trend-card.dark .trend-chip.new { color: #7EE2B8; background: color-mix(in srgb, #7EE2B8 16%, var(--color-navy)); }
+.trend-card.dark .trend-chip.down { color: #FFB4A8; background: color-mix(in srgb, #FFB4A8 16%, var(--color-navy)); }
+.trend-card.dark .trend-chip.flat { color: var(--color-white); background: color-mix(in srgb, var(--color-white) 12%, var(--color-navy)); }
+/* The sparkline takes whatever height the bento row leaves, so no card has an empty band. */
+.trend-spark { display: block; flex: 1 1 48px; min-height: 48px; max-height: 120px; margin: 0 calc(-1 * var(--pad-x)); padding-top: 12px; width: calc(100% + 2 * var(--pad-x)); color: var(--color-blue); }
+.trend-card.dark .trend-spark { min-height: 64px; color: var(--color-sky); }
+/* A card with no sparkline (live snapshot) keeps its bottom padding. */
+.overview-kpis > .trend-card:not(:has(.trend-spark)) { padding-bottom: 16px; }

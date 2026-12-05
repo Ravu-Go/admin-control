@@ -9,7 +9,9 @@ const timestamp = z.iso.datetime({ offset: true });
 const schema: z.ZodType<OverviewReport> = z.object({
   kind: z.literal('overview'), period_start: timestamp, period_end: timestamp, timezone: z.literal('Africa/Dar_es_Salaam'),
   metrics: z.array(z.object({ key: z.string(), numerator: count.nullable(), denominator: count.nullable(),
-    amount: z.object({ currency: z.literal('TZS'), amount_minor: count }).nullable(), availability: z.enum(['available','unavailable']), unavailable_reason: z.string().nullable() })),
+    amount: z.object({ currency: z.literal('TZS'), amount_minor: count }).nullable(), availability: z.enum(['available','unavailable']), unavailable_reason: z.string().nullable(),
+    // Overview only: the same measure for the equally long period before (null for live snapshots).
+    previous_numerator: count.nullable(), previous_amount_minor: count.nullable() })),
   filters: z.object({ area_id: z.string().nullable(), audience: z.enum(['both','rider','driver','partner']) }),
   areas: z.array(z.object({ id: z.string(), name: z.object({ en: z.string(), sw: z.string() }) })),
   daily: z.array(z.object({ date: z.iso.date(), riders: count, drivers: count, partners: count, membership_receipts_minor: count })),

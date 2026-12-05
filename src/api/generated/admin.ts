@@ -4715,6 +4715,10 @@ export interface components {
             /** @enum {string} */
             availability: "available" | "unavailable";
             unavailable_reason: string | null;
+            /** @description Overview only: the same count for the equally long period just before (for registered_users, the total registered before the period began); null for live snapshots. */
+            previous_numerator?: number | null;
+            /** @description Receipts in TZS minor units for the previous period; null when the metric has no amount. */
+            previous_amount_minor?: number | null;
         };
         Report: {
             /** @enum {string} */

@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, Res
 import { loadOverview, overviewPeriod } from '../../api/overview';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
+import { TrendCard, trendOf, type Trend } from './TrendCard';
 import { Button, KpiCard, Panel } from '../../design/components';
 import { Icon } from '../../design/Icon';
 import { LoadingState } from '../../design/States';
@@ -43,6 +44,21 @@ export function OverviewScreen() {
   const totalUsers = breakdown.reduce((sum, item) => sum + item.count, 0);
   const totalMemberships = report?.memberships.reduce((sum, item) => sum + item.count, 0) ?? 0;
   const percentage = (value: number, total: number) => total ? new Intl.NumberFormat(language === 'sw' ? 'sw-TZ' : 'en-TZ', { style: 'percent', maximumFractionDigits: 0 }).format(value / total) : '—';
+  // Trends: change against the equally long period before, under the same filters (API previous_* values).
+  const locale = language === 'sw' ? 'sw-TZ' : 'en-TZ';
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  const comparison = days === 1 ? copy.vsDay : days === 30 ? copy.vs30 : copy.vs7;
+  const signed = (value: number, format: (value: number) => string) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${format(Math.abs(value))}`;
+  const trendFor = (key: string, amount = false): Trend | null => { const item = metric(key); return item?.availability !== 'available' ? null : amount ? trendOf(item.amount?.amount_minor, item.previous_amount_minor) : trendOf(item.numerator, item.previous_numerator); };
+  const chip = (trend: Trend | null) => !trend ? '' : trend.direction === 'new' ? copy.newActivity : trend.direction === 'flat' ? copy.noChange : percent.format(trend.ratio ?? 0);
+  const said = (trend: Trend | null, note: string) => !trend ? '' : `${trend.direction === 'down' ? copy.down : trend.direction === 'flat' ? copy.noChange : copy.up} ${chip(trend)}, ${note}`;
+  const dailyTotals = report?.daily.map(day => day.riders + day.drivers + day.partners) ?? [];
+  const registeredTrend = trendFor('registered_users'), registrationTrend = trendFor('registrations'), receiptTrend = trendFor('membership_receipts', true);
+  const registeredNote = registeredTrend ? `${signed(registeredTrend.delta, value => number.format(value))} ${copy.thisPeriod}` : '';
+  const registrationNote = registrationTrend ? `${signed(registrationTrend.delta, value => number.format(value))} ${comparison}` : '';
+  const receiptNote = receiptTrend ? `${signed(receiptTrend.delta, money)} ${comparison}` : '';
+  // Registered users grows from the total before the period by each day's new accounts.
+  const cumulative = dailyTotals.reduce<number[]>((series, total) => [...series, series[series.length - 1]! + total], [metric('registered_users')?.previous_numerator ?? 0]);
   const chart = report?.daily.map(day => ({ ...day, label: date(`${day.date}T00:00:00+03:00`), receipts: day.membership_receipts_minor / 100_000_000 })) ?? [];
 
   return <div className="overview-screen">
@@ -59,9 +75,10 @@ export function OverviewScreen() {
       {result.isError && <p role="alert" className="overview-stale">{copy.stale}</p>}
       <div className="overview-bento">
       <div className="overview-kpis">
-        <KpiCard label={copy.registered} value={count('registered_users')} context={copy.allTime} detail={`${number.format(report.user_breakdown.riders)} ${copy.riders.toLowerCase()} · ${number.format(report.user_breakdown.drivers)} ${copy.drivers.toLowerCase()} · ${number.format(report.user_breakdown.partners)} ${copy.partners.toLowerCase()}`}/>
-        <KpiCard label={copy.registrations} value={count('registrations')} context={copy.periodLabel} detail={copy.registrationDescription}/>
-        <KpiCard label={copy.receipts} value={receipts?.availability === 'available' && receipts.amount ? money(receipts.amount.amount_minor) : null} context={copy.periodLabel} detail={`${count('membership_receipts')} · ${copy.settled}`}/>
+        <TrendCard tone="dark" label={copy.registered} value={count('registered_users')} context={copy.allTime} trend={registeredTrend} trendText={chip(registeredTrend)} trendNote={registeredNote} trendLabel={said(registeredTrend, registeredNote)} spark={cumulative}
+          detail={`${number.format(report.user_breakdown.riders)} ${copy.riders.toLowerCase()} · ${number.format(report.user_breakdown.drivers)} ${copy.drivers.toLowerCase()} · ${number.format(report.user_breakdown.partners)} ${copy.partners.toLowerCase()}`}/>
+        <TrendCard label={copy.registrations} value={count('registrations')} context={copy.periodLabel} detail={copy.registrationDescription} trend={registrationTrend} trendText={chip(registrationTrend)} trendNote={registrationNote} trendLabel={said(registrationTrend, registrationNote)} spark={dailyTotals}/>
+        <TrendCard label={copy.receipts} value={receipts?.availability === 'available' && receipts.amount ? money(receipts.amount.amount_minor) : null} context={copy.periodLabel} detail={`${count('membership_receipts')} · ${copy.settled}`} trend={receiptTrend} trendText={chip(receiptTrend)} trendNote={receiptNote} trendLabel={said(receiptTrend, receiptNote)} spark={report.daily.map(day => day.membership_receipts_minor)}/>
         <KpiCard label={copy.online} value={count('eligible_online_drivers')} context={copy.updated} detail={copy.eligible}/>
       </div>
       <div className="overview-charts">
