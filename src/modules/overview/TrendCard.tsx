@@ -1,3 +1,5 @@
+import { RollingNumber } from '../../design/RollingNumber';
+
 /** Overview stat card with a period-over-period trend chip and a sparkline drawn from the daily series. */
 export type TrendDirection = 'up' | 'down' | 'flat' | 'new';
 export type Trend = { direction: TrendDirection; delta: number; ratio: number | null };
@@ -35,7 +37,7 @@ export function TrendCard({ label, context, value, detail, trend, trendText, tre
   const gradient = `spark-${label.replace(/\W+/g, '-').toLowerCase()}`;
   return <section className={`kpi-card trend-card ${tone}`} aria-label={label}>
     <header><span>{label}</span><small>{context}</small></header>
-    <strong>{value ?? '—'}</strong>
+    <strong>{value === null ? '—' : <RollingNumber value={value}/>}</strong>
     {trend && <p className="trend-row"><span className={`trend-chip ${trend.direction}`} aria-hidden="true"><Arrow direction={trend.direction}/>{trendText}</span><span className="trend-note" aria-hidden="true">{trendNote}</span><span className="sr-only">{trendLabel}</span></p>}
     <p className="trend-detail">{detail}</p>
     {meter && <div className="trend-meter"><div className="trend-meter-track" aria-hidden="true"><div className="trend-meter-fill" style={{ width: `${Math.min(100, Math.max(0, meter.ratio * 100))}%` }}/></div><small>{meter.label}</small></div>}

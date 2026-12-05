@@ -7,6 +7,7 @@ import { BenefitList } from './MembershipDrafts';
 import { membershipMoney, useMembershipCopy } from './MembershipsScreen';
 import { Icon } from '../../design/Icon';
 import { VEHICLES, VehicleCoverage, VehicleIcon, type VehicleType } from './vehicles';
+import { RollingNumber } from '../../design/RollingNumber';
 
 export type FeeView = 'annual' | 'monthly';
 /** Monthly equivalent in minor units, rounded to whole shillings (annual / 12): a comparison, never an instalment. */
@@ -18,8 +19,9 @@ const byPrice = (a: MembershipPlan, b: MembershipPlan) => a.annual_price_minor -
 function Fee({ annualMinor, fees }: { annualMinor: number; fees: FeeView }) {
   const { text, locale } = useMembershipCopy();
   return fees === 'annual'
-    ? <><p className="membership-price">{membershipMoney(annualMinor, locale)}</p><p className="membership-caption">{text('per year', 'kwa mwaka')} · ≈ {membershipMoney(monthlyMinor(annualMinor), locale)} / {text('month', 'mwezi')}</p></>
-    : <><p className="membership-price">{membershipMoney(monthlyMinor(annualMinor), locale)}<span className="membership-price-unit"> / {text('month', 'mwezi')}</span></p>
+    ? <><p className="membership-price"><RollingNumber value={membershipMoney(annualMinor, locale)}/></p><p className="membership-caption">{text('per year', 'kwa mwaka')} · ≈ {membershipMoney(monthlyMinor(annualMinor), locale)} / {text('month', 'mwezi')}</p></>
+    
+    : <><p className="membership-price"><RollingNumber value={membershipMoney(monthlyMinor(annualMinor), locale)}/><span className="membership-price-unit"> / {text('month', 'mwezi')}</span></p>
       <p className="membership-caption">{text('monthly equivalent', 'kiwango cha mwezi')} · {membershipMoney(annualMinor, locale)} {text('paid yearly', 'hulipwa kwa mwaka')}</p></>;
 }
 

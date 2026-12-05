@@ -296,3 +296,15 @@ test('a Super Administrator changes a subscribed plan’s code directly', async 
   await page.getByLabel('Current password', { exact: true }).fill('fictional-password'); await page.getByRole('button', { name: 'Verify and continue', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Plan code changed to TXP-26'); expect(state.commands[0]?.path).toMatch(/\/membership-plans\/2\/code$/);
 });
+
+test('plan prices roll in and settle on the real digits; reduced motion shows them at rest', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 }); await mockMembershipsApi(page); await page.goto('/memberships');
+  const price = page.locator('.membership-plan').filter({ hasText: 'ELITE' }).locator('.membership-price');
+  await expect(price).toHaveText('TZS 450,000');
+  // Each rolling column must come to rest on its own digit (the column is drawn by ::before over the real glyph).
+  await expect.poll(() => price.locator('.roll-digit').evaluateAll(els => els.map(el => { const m = new DOMMatrix(getComputedStyle(el, '::before').transform); return Math.round(-m.m42 / el.getBoundingClientRect().height); }).join('')), { timeout: 5000 }).toBe('450000');
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload();
+  await expect(price.locator('.roll-digit').first()).toBeVisible();
+  expect(await price.locator('.roll-digit').first().evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('none');
+  await expect(page.locator('.membership-plan').first()).toHaveCSS('animation-name', 'none');
+});
