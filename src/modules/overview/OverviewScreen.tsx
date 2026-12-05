@@ -6,7 +6,7 @@ import { loadOverview, overviewPeriod } from '../../api/overview';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { TrendCard, trendOf, type Trend } from './TrendCard';
-import { Button, KpiCard, Panel } from '../../design/components';
+import { Button, Panel } from '../../design/components';
 import { Icon } from '../../design/Icon';
 import { LoadingState } from '../../design/States';
 import { useOverviewCopy } from './overview-copy';
@@ -59,6 +59,9 @@ export function OverviewScreen() {
   const receiptNote = receiptTrend ? `${signed(receiptTrend.delta, money)} ${comparison}` : '';
   // Registered users grows from the total before the period by each day's new accounts.
   const cumulative = dailyTotals.reduce<number[]>((series, total) => [...series, series[series.length - 1]! + total], [metric('registered_users')?.previous_numerator ?? 0]);
+  const online = metric('eligible_online_drivers'), registeredDrivers = report?.user_breakdown.drivers ?? 0;
+  const onlineShare = online?.availability === 'available' && online.numerator !== null && registeredDrivers > 0
+    ? { ratio: online.numerator / registeredDrivers, label: copy.onlineShare(number.format(online.numerator), number.format(registeredDrivers), percentage(online.numerator, registeredDrivers)) } : undefined;
   const chart = report?.daily.map(day => ({ ...day, label: date(`${day.date}T00:00:00+03:00`), receipts: day.membership_receipts_minor / 100_000_000 })) ?? [];
 
   return <div className="overview-screen">
@@ -79,7 +82,8 @@ export function OverviewScreen() {
           detail={`${number.format(report.user_breakdown.riders)} ${copy.riders.toLowerCase()} · ${number.format(report.user_breakdown.drivers)} ${copy.drivers.toLowerCase()} · ${number.format(report.user_breakdown.partners)} ${copy.partners.toLowerCase()}`}/>
         <TrendCard label={copy.registrations} value={count('registrations')} context={copy.periodLabel} detail={copy.registrationDescription} trend={registrationTrend} trendText={chip(registrationTrend)} trendNote={registrationNote} trendLabel={said(registrationTrend, registrationNote)} spark={dailyTotals}/>
         <TrendCard label={copy.receipts} value={receipts?.availability === 'available' && receipts.amount ? money(receipts.amount.amount_minor) : null} context={copy.periodLabel} detail={`${count('membership_receipts')} · ${copy.settled}`} trend={receiptTrend} trendText={chip(receiptTrend)} trendNote={receiptNote} trendLabel={said(receiptTrend, receiptNote)} spark={report.daily.map(day => day.membership_receipts_minor)}/>
-        <KpiCard label={copy.online} value={count('eligible_online_drivers')} context={copy.updated} detail={copy.eligible}/>
+        <TrendCard label={copy.online} value={count('eligible_online_drivers')} context={copy.updated} detail={copy.eligible} trend={null} trendText="" trendNote="" trendLabel=""
+          meter={onlineShare}/>
       </div>
       <div className="overview-charts">
         <Panel title={copy.registrationChart} description={copy.registrationDescription}><div className="overview-chart" role="img" aria-label={copy.registrationChart}>

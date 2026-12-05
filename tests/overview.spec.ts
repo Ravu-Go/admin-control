@@ -90,7 +90,9 @@ test('Overview is a bento grid led by the registered-users tile, and settles wit
     await page.waitForTimeout(900);
     const heroBox = (await hero.boundingBox())!;
     const second = (await page.locator('.overview-kpis > .kpi-card').nth(1).boundingBox())!;
-    if (width === 1440) { expect(heroBox.width).toBeGreaterThan(second.width * 1.6); expect(second.y).toBeCloseTo(heroBox.y, 0); }
+    // Owner request (5 December 2026): the four stat cards share one line on desktop and tablet.
+    if (width !== 390) { const cards = await page.locator('.overview-kpis > .kpi-card').evaluateAll(items => items.map(item => item.getBoundingClientRect()).map(box => ({ y: Math.round(box.y), width: Math.round(box.width) })));
+      expect(cards).toHaveLength(4); for (const card of cards) { expect(card.y).toBe(cards[0]!.y); expect(Math.abs(card.width - cards[0]!.width)).toBeLessThanOrEqual(1); } expect(second.x).toBeGreaterThan(heroBox.x); }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (process.env.BENTO_SHOTS) await page.screenshot({ path: `/tmp/bento-${width}.png`, fullPage: true });
   }

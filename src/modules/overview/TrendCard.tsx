@@ -23,11 +23,13 @@ function Arrow({ direction }: { direction: TrendDirection }) {
   return <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d={path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
 
-export function TrendCard({ label, context, value, detail, trend, trendText, trendNote, trendLabel, spark, tone = 'light' }: {
+export function TrendCard({ label, context, value, detail, trend, trendText, trendNote, trendLabel, spark, meter, tone = 'light' }: {
   label: string; context: string; value: string | null; detail: string;
   /** Chip text ("+9.4%"), the note beside it ("+1,200 vs previous 7 days") and the full sentence for assistive technology. */
   trend: Trend | null; trendText: string; trendNote: string; trendLabel: string;
   spark?: number[] | undefined; tone?: 'light' | 'dark';
+  /** A share shown as a bar at the card foot when there is no series, e.g. drivers online of registered drivers. */
+  meter?: { ratio: number; label: string } | undefined;
 }) {
   const points = spark && spark.length ? sparkPoints(spark) : '';
   const gradient = `spark-${label.replace(/\W+/g, '-').toLowerCase()}`;
@@ -36,6 +38,7 @@ export function TrendCard({ label, context, value, detail, trend, trendText, tre
     <strong>{value ?? '—'}</strong>
     {trend && <p className="trend-row"><span className={`trend-chip ${trend.direction}`} aria-hidden="true"><Arrow direction={trend.direction}/>{trendText}</span><span className="trend-note" aria-hidden="true">{trendNote}</span><span className="sr-only">{trendLabel}</span></p>}
     <p className="trend-detail">{detail}</p>
+    {meter && <div className="trend-meter"><div className="trend-meter-track" aria-hidden="true"><div className="trend-meter-fill" style={{ width: `${Math.min(100, Math.max(0, meter.ratio * 100))}%` }}/></div><small>{meter.label}</small></div>}
     {points && <svg className="trend-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <defs><linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".28"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
       <polygon points={`0,32 ${points} 100,32`} fill={`url(#${gradient})`}/>
