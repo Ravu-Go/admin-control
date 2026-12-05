@@ -79,7 +79,8 @@
 .overview-bottom > .panel:nth-child(1) { grid-area: split; }
 .overview-bottom > .panel:nth-child(2) { grid-area: mix; }
 .overview-bottom > .panel:nth-child(3) { grid-area: recent; }
-.overview-bento .overview-charts > .panel:nth-child(1) .overview-chart { height: clamp(220px, 26vw, 320px); }
+/* Owner request (6 December 2026): a compact registrations chart; no tall empty card. */
+.overview-bento .overview-charts > .panel:nth-child(1) .overview-chart { height: clamp(170px, 15vw, 210px); }
 .overview-bento .overview-bottom .panel { min-height: 0; }
 
 /* The hero tile: the platform's size, in the brand navy. Secondary text is tinted from the navy, not grey. */
@@ -154,3 +155,13 @@
 .trend-meter-track { height: 8px; border-radius: 999px; background: var(--color-light); overflow: hidden; }
 .trend-meter-fill { height: 100%; border-radius: inherit; background: var(--color-blue); }
 .overview-kpis .trend-card .trend-meter small { display: block; margin-top: 6px; font-size: 12px; color: var(--color-mutedAccessible); font-variant-numeric: tabular-nums; }
+
+/* Active memberships scrolls inside its card so it never sets the row height. */
+.overview-memberships { max-height: 196px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 6px 18px 0; margin-right: -6px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
+.overview-memberships:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 4px; border-radius: 8px; }
+/* On the bento grid the list takes the height the chart sets for the row (flex basis 0), then scrolls. */
+@media (min-width: 701px) {
+  .overview-bento .overview-bottom > .panel:nth-child(2) { display: flex; flex-direction: column; min-height: 0; }
+  .overview-bento .overview-bottom > .panel:nth-child(2) .overview-memberships { flex: 1 1 0; min-height: 120px; max-height: none; }
+}

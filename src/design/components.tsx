@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useOwnerAuthority } from '../app/StaffAuthority';
 import { Icon } from './Icon';
+import { RollingNumber } from './RollingNumber';
 
 export type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
 /** primary: the page's one main action. secondary: everything else. ghost: low-emphasis row actions. danger: destructive confirmations in dialogs only. */
@@ -48,8 +49,10 @@ export function Panel({ title, description, info, children, className = '' }: { 
   const { t } = useTranslation();
   return <section className={`panel ${className}`} aria-labelledby={id}>{info ? <div className="panel-heading"><h2 id={id}>{title}</h2><InfoTip label={`${t('moreInfo')}: ${title}`}>{info}</InfoTip></div> : <h2 id={id}>{title}</h2>}{description && <p className="panel-description">{description}</p>}{children}</section>;
 }
-export function KpiCard({ label, value, detail, context }: { label: string; value: string | null; detail: string; context: string }) {
-  return <section className="kpi-card" aria-label={label}><span>{label}</span><small>{context}</small><strong>{value ?? '—'}</strong><p>{detail}</p></section>;
+/** Stat card: settles in with a staggered spring, rolls its digits, and can carry an icon tile (bento motion). */
+export function KpiCard({ label, value, detail, context, icon, tone }: { label: string; value: string | null; detail: string; context: string; icon?: string | undefined; tone?: 'blue' | 'green' | 'amber' | 'red' | undefined }) {
+  return <section className={`kpi-card${icon ? ' has-icon' : ''}${tone ? ` tone-${tone}` : ''}`} aria-label={label}><span>{label}</span><small>{context}</small><strong>{value === null ? '—' : <RollingNumber value={value}/>}</strong><p>{detail}</p>
+    {icon && <span className="kpi-icon" aria-hidden="true"><Icon name={icon} size={18}/></span>}</section>;
 }
 export function StatusBadge({ status, label }: { status: 'success' | 'pending' | 'danger' | 'neutral'; label: string }) {
   return <span className={`status-badge ${status}`}><Icon name={status === 'success' ? 'check' : status === 'danger' ? 'alert' : status === 'pending' ? 'clock' : 'doc'} size={16}/>{label}</span>;

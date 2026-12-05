@@ -256,3 +256,31 @@ input,textarea { border: 2px solid var(--color-line); border-radius: var(--radiu
   .breadcrumbs li.is-parent .breadcrumbs-separator { transform: rotate(180deg); }
 }
 @media (prefers-reduced-motion: reduce) { .breadcrumbs a { transition: none; } }
+
+/* ── Bento motion: stat cards and plan cards settle in with a staggered spring, digits roll, cards lift on hover ── */
+.roll { display: inline-flex; align-items: flex-end; white-space: nowrap; }
+.roll-char { display: inline-block; height: 1.12em; line-height: 1.12em; white-space: pre; }
+.roll-digit { position: relative; display: inline-block; height: 1.12em; line-height: 1.12em; overflow: hidden; vertical-align: bottom; -webkit-text-fill-color: transparent; }
+.roll-digit::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; white-space: pre; position: absolute; inset: 0 0 auto; text-align: center; -webkit-text-fill-color: currentColor;
+  transform: translateY(calc(var(--d) * -10%)); animation: roll-in .9s cubic-bezier(.34, 1.25, .5, 1) both; animation-delay: calc(var(--tile, 0) * 60ms + var(--i, 0) * 45ms + 120ms); }
+@keyframes roll-in { from { transform: translateY(0); } }
+.kpi-card { position: relative; border-radius: 14px; box-shadow: 0 1px 2px color-mix(in srgb, var(--color-navy) 6%, transparent), 0 8px 24px -16px color-mix(in srgb, var(--color-navy) 22%, transparent);
+  animation: bento-card-settle .65s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--tile, 0) * 60ms); transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s ease-out, border-color .25s ease-out; }
+.kpi-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-blue) 30%, var(--color-line)); box-shadow: 0 2px 4px color-mix(in srgb, var(--color-navy) 6%, transparent), 0 16px 32px -18px color-mix(in srgb, var(--color-navy) 32%, transparent); }
+.kpi-card > strong { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+:nth-child(1 of .kpi-card) { --tile: 0; } :nth-child(2 of .kpi-card) { --tile: 1; } :nth-child(3 of .kpi-card) { --tile: 2; } :nth-child(4 of .kpi-card) { --tile: 3; } :nth-child(5 of .kpi-card) { --tile: 4; }
+/* Transform only: text keeps full contrast throughout the entrance. */
+@keyframes bento-card-settle { from { transform: translateY(12px) scale(.965); } }
+.kpi-card.has-icon { padding-right: 64px; }
+.kpi-card > .kpi-icon { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--color-blue); background: color-mix(in srgb, var(--color-blue) 10%, var(--color-white)); animation: kpi-icon-pop .7s cubic-bezier(.34, 1.4, .5, 1) both; animation-delay: calc(var(--tile, 0) * 60ms + 200ms); line-height: 0; }
+.kpi-card > .kpi-icon .icon { display: block; }
+@keyframes kpi-icon-pop { from { opacity: 0; transform: scale(.6) rotate(-12deg); } }
+.kpi-card.tone-green > .kpi-icon { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 9%, var(--color-white)); }
+.kpi-card.tone-amber > .kpi-icon { color: #8A5A00; background: color-mix(in srgb, var(--color-warning) 16%, var(--color-white)); }
+.kpi-card.tone-red > .kpi-icon { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 9%, var(--color-white)); }
+/* A thin accent rule under the card top marks its tone. */
+.kpi-card[class*="tone-"]::before { content: ''; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--kpi-accent, var(--color-blue)); }
+.kpi-card.tone-green { --kpi-accent: var(--color-success); } .kpi-card.tone-amber { --kpi-accent: var(--color-warning); } .kpi-card.tone-red { --kpi-accent: var(--color-danger); }
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card, .kpi-icon, .roll-digit::before { animation: none; } .kpi-card { transition: none; } .kpi-card:hover { transform: none; }
+}
