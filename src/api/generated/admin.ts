@@ -2629,9 +2629,49 @@ export interface paths {
         };
         /**
          * get report
-         * @description kind is trips, memberships, ecosystem, verification or payments. Half-open [from,to) UTC period displayed in EAT; all applied filters returned or recorded in export audit.
+         * @description kind is verification, trips, memberships or ecosystem (A21 tabs). Half-open [from,to) period (at most 92 days, default the last 7 EAT days) displayed in EAT; area_id must be one of the staff member's reports.read areas; audience all, clients or drivers. One filter set applies to every view and to its export.
          */
         get: operations["get_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/reports/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * export filtered report
+         * @description Exports exactly the report shown for the same kind and filters (kind in the body) (A21 'Export filtered report'). Needs reports.read for the scope, exports.create, a reason, confirmation and a fresh password proof. Returns a private receipt; the aggregate CSV (no names, contacts or record IDs) downloads for 15 minutes, only by its requester.
+         */
+        post: operations["create_report_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/report-exports/{export}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * download report export
+         * @description Downloads a report export receipt's CSV: only its requester, while it is unexpired (410 afterwards, when the file is removed).
+         */
+        get: operations["download_report_export"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7447,8 +7487,106 @@ export interface components {
             data: components["schemas"]["Delivery"][];
             meta: components["schemas"]["Meta"];
         };
+        ConsoleReportCell: {
+            key: string;
+            numerator: number | null;
+            denominator: number | null;
+            amount_minor: number | null;
+            /** @enum {string} */
+            availability: "available" | "unavailable";
+        };
+        /** @description A21 report. Every figure keeps its denominator (brief rule 29). Automatic verification is not connected, so its figures are unavailable with denominators kept; nothing is estimated. */
+        ConsoleReport: {
+            /** @enum {string} */
+            kind: "verification" | "trips" | "memberships" | "ecosystem";
+            /** Format: date-time */
+            period_start: string;
+            /** Format: date-time */
+            period_end: string;
+            /** @enum {string} */
+            timezone: "Africa/Dar_es_Salaam";
+            /** @description Verification only: whether automatic verification is connected; null for other kinds. */
+            automation_available: boolean | null;
+            metrics: components["schemas"]["Metric"][];
+            trend: {
+                key: string;
+                /** @enum {string} */
+                unit: "percent" | "count" | "tzs";
+                points: {
+                    /** Format: date */
+                    date: string;
+                    numerator: number;
+                    denominator: number | null;
+                    amount_minor: number | null;
+                }[];
+            };
+            breakdown: {
+                key: string;
+                total: number;
+                items: {
+                    key: string;
+                    count: number;
+                    amount_minor: number | null;
+                }[];
+            };
+            rows: {
+                key: string;
+                items: {
+                    key: string;
+                    cells: components["schemas"]["ConsoleReportCell"][];
+                }[];
+            };
+            filters: {
+                area_id: string | null;
+                /** @enum {string} */
+                audience: "all" | "clients" | "drivers";
+            };
+            areas: {
+                id: string;
+                name: {
+                    en: string;
+                    sw: string;
+                };
+            }[];
+        };
+        ConsoleReportFilters: {
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+            area_id?: string | null;
+            /** @enum {string} */
+            audience?: "all" | "clients" | "drivers";
+        };
+        ConsoleReportExportRequest: {
+            /** @enum {string} */
+            kind: "verification" | "trips" | "memberships" | "ecosystem";
+            filters: components["schemas"]["ConsoleReportFilters"];
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+        };
+        ConsoleReportExport: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            kind: "verification" | "trips" | "memberships" | "ecosystem";
+            row_count: number;
+            sha256: string;
+            /** @enum {string} */
+            status: "ready";
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ConsoleReportExportResponse: {
+            data: components["schemas"]["ConsoleReportExport"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
         get_reportResponse: {
-            data: components["schemas"]["Report"];
+            data: components["schemas"]["ConsoleReport"];
             meta: components["schemas"]["Meta"];
         };
         get_automation_healthResponse: {
@@ -14859,7 +14997,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "trips" | "memberships" | "ecosystem" | "verification" | "payments";
+                kind: "verification" | "trips" | "memberships" | "ecosystem";
             };
             cookie?: never;
         };
@@ -14878,6 +15016,79 @@ export interface operations {
             403: components["responses"]["Error403"];
             404: components["responses"]["Error404"];
             409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_report_export: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleReportExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Private report export receipt; download by the requester within 15 minutes. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReportExportResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    download_report_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private CSV, no public URL. No payer phone, account name or raw provider reference. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            /** @description Export expired or unavailable. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             419: components["responses"]["Error419"];
             422: components["responses"]["Error422"];
             429: components["responses"]["Error429"];
