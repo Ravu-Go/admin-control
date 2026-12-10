@@ -69,7 +69,7 @@ export function OfferDirectory() {
     { id: 'savings', header: text('Confirmed savings', 'Akiba iliyothibitishwa'), cell: ({ row }) => money(row.original.confirmed_savings.amount_minor) },
     { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => <StatusBadge status={tone(row.original.status)}
       label={row.original.status === 'expired' ? text('Expired', 'Imeisha muda') : statusLabel(row.original.status, text)}/> },
-    { id: 'actions', header: '', cell: ({ row }) => row.original.status === 'published' && approve
+    { id: 'actions', header: text('Action', 'Hatua'), cell: ({ row }) => row.original.status === 'published' && approve
       ? <Button kind="secondary" onClick={() => setPause(row.original)}>{text('Pause…', 'Sitisha…')}</Button> : null },
   ];
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
