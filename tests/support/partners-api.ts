@@ -30,6 +30,7 @@ export const partnerFixture = (id = '7'): Partner => ({
   id, version: 3, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: '1', updated_by: '1',
   name: 'Example Café', category: 'Restaurants', contact_masked: '+255 *** *** 678', address: 'Samora Avenue', contact_verified: true, address_verified: true,
   consent_evidence_id: 'consent-1', copy: { en: 'Ten percent off coffee.', sw: 'Punguzo la asilimia kumi kwa kahawa.' }, status: 'draft',
+  shop: null,
   reviews: [{ language: 'en', status: 'approved', copy_hash: 'a'.repeat(64), reviewer_id: '2', reviewed_at: '2026-12-01T09:00:00Z' },
     { language: 'sw', status: 'approved', copy_hash: 'b'.repeat(64), reviewer_id: '2', reviewed_at: '2026-12-01T09:00:00Z' }],
   policy_approval: { status: 'not_approved', request_hash: null, requested_by: null, approved_by: null, approved_at: null },

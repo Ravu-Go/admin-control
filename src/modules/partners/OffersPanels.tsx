@@ -143,18 +143,20 @@ export function Onboarding() {
   const [shopPage, setShopPage] = useState(1);
   const partners = useQuery({ queryKey: ['partners', 'onboarding', page], placeholderData: keepPreviousData, retry: false,
     queryFn: ({ signal }) => loadPartners({ page, status: 'onboarding' }, signal) });
-  const shops = useQuery({ queryKey: ['shops', 'pending', shopPage], placeholderData: keepPreviousData, retry: false,
-    queryFn: ({ signal }) => loadShops({ page: shopPage, status: 'pending' }, signal) });
+  const shops = useQuery({ queryKey: ['shops', 'onboarding', shopPage], placeholderData: keepPreviousData, retry: false,
+    queryFn: ({ signal }) => loadShops({ page: shopPage, status: 'onboarding' }, signal) });
   useExpiry(partners.error ?? shops.error);
   const stage = (partner: Partner) => partner.status === 'pending' ? { tone: 'pending' as const, label: text('Awaiting approval', 'Inasubiri idhini') }
-    : partner.status === 'approved' ? { tone: 'success' as const, label: text('Approved · ready to publish', 'Imeidhinishwa · tayari kuchapishwa') }
-      : { tone: 'neutral' as const, label: text('Preparing', 'Inaandaliwa') };
+    : { tone: 'neutral' as const, label: text('Preparing', 'Inaandaliwa') };
   const next = (partner: Partner) => partner.status === 'pending' ? text('Independent approval by another staff member', 'Idhini huru ya mfanyakazi mwingine')
-    : partner.status === 'approved' ? text('Publish the listing', 'Chapisha uorodheshaji')
-      : partner.publish_blockers[0] ? blockerLabel(partner.publish_blockers[0], text) : text('Submit for approval', 'Wasilisha kwa idhini');
+    : partner.publish_blockers[0] ? blockerLabel(partner.publish_blockers[0], text) : text('Submit for approval', 'Wasilisha kwa idhini');
   const partnerColumns: ColumnDef<Partner>[] = [
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <strong>{row.original.name}</strong> },
     { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.category },
+    { id: 'documents', header: text('Documents', 'Hati'), cell: ({ row }) => {
+      const parts = [row.original.business_licence_document && text('Partner licence', 'Leseni ya mshirika'), row.original.shop?.business_licence_document && text('Shop licence', 'Leseni ya duka')].filter(Boolean);
+      return parts.length ? <span>{parts.join(' · ')}</span> : <span className="muted">{text('No licence yet', 'Bado hakuna leseni')}</span>;
+    } },
     { id: 'added', header: text('Added', 'Iliongezwa'), cell: ({ row }) => eatDate(row.original.created_at) },
     { id: 'stage', header: text('Stage', 'Hatua'), cell: ({ row }) => { const value = stage(row.original); return <StatusBadge status={value.tone} label={value.label}/>; } },
     { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => <span>{next(row.original)}{row.original.status === 'draft' && row.original.publish_blockers.length > 1
@@ -165,6 +167,8 @@ export function Onboarding() {
   const shopColumns: ColumnDef<ConsoleShop>[] = [
     { id: 'shop', header: text('Shop', 'Duka'), cell: ({ row }) => <strong>{row.original.name}</strong> },
     { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.business_category },
+    { id: 'documents', header: text('Documents', 'Hati'), cell: ({ row }) => row.original.business_licence_document
+      ? <span>{text('Licence on file', 'Leseni ipo')}</span> : <span className="muted">{text('No licence yet', 'Bado hakuna leseni')}</span> },
     { id: 'added', header: text('Registered', 'Ilisajiliwa'), cell: ({ row }) => eatDate(row.original.created_at) },
     { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => row.original.approval_blockers[0]
       ? blockerLabel(row.original.approval_blockers[0], text) : text('Review and approve', 'Kagua na uidhinishe') },
@@ -174,7 +178,7 @@ export function Onboarding() {
   return <div className="partners-onboarding">
     {partners.isPending ? <LoadingState previousTimestamp={null}/> : partners.isError ? <Failure error={partners.error} retry={() => void partners.refetch()}/>
       : <Panel title={text('Partners in onboarding', 'Washirika wanaoandaliwa')}
-        info={<p>{text('Partners not yet live, oldest first: being prepared (contact, address, licence and both languages checked), awaiting independent approval, or approved and ready to publish.', 'Washirika ambao bado hawajaanza, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa), wanaosubiri idhini huru, au walioidhinishwa na tayari kuchapishwa.')}</p>}>
+        info={<p>{text('Partners not yet approved, oldest first: being prepared (contact, address, licence and both languages checked) or awaiting independent approval. Once approved they move to the directory to be published.', 'Washirika ambao bado hawajaidhinishwa, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa) au wanaosubiri idhini huru. Wakishaidhinishwa huhamia kwenye orodha ili kuchapishwa.')}</p>}>
         <ListToolbar count={`${partners.data.meta.pagination.total} ${text('partners', 'washirika')}`}/>
         <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
         <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>

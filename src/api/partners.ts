@@ -12,6 +12,7 @@ export type PartnerCategory = components['schemas']['PartnerCategory'];
 export type PartnerCategoryCreate = components['schemas']['PartnerCategoryCreate'];
 export type PartnerStatus = Partner['status'];
 export type ShopStatus = ConsoleShop['status'];
+export type PartnerShopLink = components['schemas']['PartnerShopLink'];
 export type ConsoleOffer = components['schemas']['ConsoleOffer'];
 export type ConsoleRedemption = components['schemas']['ConsoleRedemption'];
 export type Audience = ConsoleOffer['audience'];
@@ -26,6 +27,7 @@ const location: z.ZodType<BusinessLocation> = z.object({
   uses_business_licence: z.boolean(), business_licence_number: z.string().nullable(), business_licence_expires_on: date.nullable(),
 });
 const document = z.object({ mime: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']), size: z.number().int().positive(), uploaded_at: timestamp }).nullable();
+const partnerShop: z.ZodType<PartnerShopLink> = z.object({ id, name: z.string(), status: z.enum(['pending', 'approved', 'rejected', 'suspended', 'archived']), business_licence_document: document });
 const metadata = { id, version: z.number().int().positive(), created_at: timestamp, updated_at: timestamp, created_by: id.nullable(), updated_by: id.nullable() };
 const partner: z.ZodType<Partner> = z.object({
   ...metadata, name: z.string(), category: z.string(), contact_masked: z.string(), address: z.string(),
@@ -38,6 +40,7 @@ const partner: z.ZodType<Partner> = z.object({
     requested_by: id.nullable(), approved_by: id.nullable(), approved_at: timestamp.nullable() }),
   // Null only on legacy partners created before registration became mandatory; publish_blockers then names what to add.
   tin: z.string().nullable(), business_licence_number: z.string().nullable(), business_licence_expires_on: date.nullable(), business_licence_document: document,
+  shop: partnerShop.nullable(),
   locations: z.array(location), publish_blockers: z.array(z.string()),
 });
 const shop: z.ZodType<ConsoleShop> = z.object({
@@ -102,7 +105,7 @@ export async function createPartnerCategory(command: PartnerCategoryCreate, key:
   return parse(z.object({ data: category }), await staffRequest(`${base}/partner-categories`, command, undefined, false, key)).data;
 }
 
-export async function loadShops(filters: { page: number; status?: ShopStatus; q?: string }, signal?: AbortSignal) {
+export async function loadShops(filters: { page: number; status?: ShopStatus | 'onboarding'; q?: string }, signal?: AbortSignal) {
   const params = new URLSearchParams({ page: String(filters.page) });
   if (filters.status) params.set('status', filters.status);
   if (filters.q) params.set('q', filters.q);
