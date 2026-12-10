@@ -143,8 +143,8 @@ export function Onboarding() {
   const [shopPage, setShopPage] = useState(1);
   const partners = useQuery({ queryKey: ['partners', 'onboarding', page], placeholderData: keepPreviousData, retry: false,
     queryFn: ({ signal }) => loadPartners({ page, status: 'onboarding' }, signal) });
-  const shops = useQuery({ queryKey: ['shops', 'pending', shopPage], placeholderData: keepPreviousData, retry: false,
-    queryFn: ({ signal }) => loadShops({ page: shopPage, status: 'pending' }, signal) });
+  const shops = useQuery({ queryKey: ['shops', 'onboarding', shopPage], placeholderData: keepPreviousData, retry: false,
+    queryFn: ({ signal }) => loadShops({ page: shopPage, status: 'onboarding' }, signal) });
   useExpiry(partners.error ?? shops.error);
   const stage = (partner: Partner) => partner.status === 'pending' ? { tone: 'pending' as const, label: text('Awaiting approval', 'Inasubiri idhini') }
     : partner.status === 'approved' ? { tone: 'success' as const, label: text('Approved · ready to publish', 'Imeidhinishwa · tayari kuchapishwa') }
@@ -155,6 +155,10 @@ export function Onboarding() {
   const partnerColumns: ColumnDef<Partner>[] = [
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <strong>{row.original.name}</strong> },
     { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.category },
+    { id: 'documents', header: text('Documents', 'Hati'), cell: ({ row }) => {
+      const parts = [row.original.business_licence_document && text('Partner licence', 'Leseni ya mshirika'), row.original.shop?.business_licence_document && text('Shop licence', 'Leseni ya duka')].filter(Boolean);
+      return parts.length ? <span>{parts.join(' · ')}</span> : <span className="muted">{text('No licence yet', 'Bado hakuna leseni')}</span>;
+    } },
     { id: 'added', header: text('Added', 'Iliongezwa'), cell: ({ row }) => eatDate(row.original.created_at) },
     { id: 'stage', header: text('Stage', 'Hatua'), cell: ({ row }) => { const value = stage(row.original); return <StatusBadge status={value.tone} label={value.label}/>; } },
     { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => <span>{next(row.original)}{row.original.status === 'draft' && row.original.publish_blockers.length > 1
@@ -165,6 +169,8 @@ export function Onboarding() {
   const shopColumns: ColumnDef<ConsoleShop>[] = [
     { id: 'shop', header: text('Shop', 'Duka'), cell: ({ row }) => <strong>{row.original.name}</strong> },
     { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.business_category },
+    { id: 'documents', header: text('Documents', 'Hati'), cell: ({ row }) => row.original.business_licence_document
+      ? <span>{text('Licence on file', 'Leseni ipo')}</span> : <span className="muted">{text('No licence yet', 'Bado hakuna leseni')}</span> },
     { id: 'added', header: text('Registered', 'Ilisajiliwa'), cell: ({ row }) => eatDate(row.original.created_at) },
     { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => row.original.approval_blockers[0]
       ? blockerLabel(row.original.approval_blockers[0], text) : text('Review and approve', 'Kagua na uidhinishe') },
@@ -175,16 +181,24 @@ export function Onboarding() {
     {partners.isPending ? <LoadingState previousTimestamp={null}/> : partners.isError ? <Failure error={partners.error} retry={() => void partners.refetch()}/>
       : <Panel title={text('Partners in onboarding', 'Washirika wanaoandaliwa')}
         info={<p>{text('Partners not yet live, oldest first: being prepared (contact, address, licence and both languages checked), awaiting independent approval, or approved and ready to publish.', 'Washirika ambao bado hawajaanza, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa), wanaosubiri idhini huru, au walioidhinishwa na tayari kuchapishwa.')}</p>}>
-        <ListToolbar count={`${partners.data.meta.pagination.total} ${text('partners', 'washirika')}`}/>
-        <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
-        <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
+        {partners.data.meta.pagination.total === 0
+          ? <p className="onboarding-empty">{text('No partners are in onboarding right now. New partners appear here while they are prepared, reviewed and approved, until they are published.', 'Hakuna washirika wanaoandaliwa kwa sasa. Washirika wapya huonekana hapa wakiandaliwa, kukaguliwa na kuidhinishwa, hadi watakapochapishwa.')}</p>
+          : <>
+            <ListToolbar count={`${partners.data.meta.pagination.total} ${text('partners', 'washirika')}`}/>
+            <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
+            <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
+          </>}
       </Panel>}
     {shops.isPending ? <LoadingState previousTimestamp={null}/> : shops.isError ? <Failure error={shops.error} retry={() => void shops.refetch()}/>
       : <Panel title={text('Merchant shops awaiting review', 'Maduka yanayosubiri ukaguzi')}
         info={<p>{text('Shops merchants registered in the app, waiting for a staff decision.', 'Maduka yaliyosajiliwa na wafanyabiashara kwenye programu, yanayosubiri uamuzi wa mfanyakazi.')}</p>}>
-        <ListToolbar count={`${shops.data.meta.pagination.total} ${text('shops', 'maduka')}`}/>
-        <DataTable rows={shops.data.data} columns={shopColumns} filterable={false} externalPagination loading={shops.isFetching} previousTimestamp={null}/>
-        <Pager page={shopPage} last={shops.data.meta.pagination.last_page} onPage={setShopPage} labels={pagerLabels(text)}/>
+        {shops.data.meta.pagination.total === 0
+          ? <p className="onboarding-empty">{text('No merchant shops are waiting for review right now.', 'Hakuna maduka ya wafanyabiashara yanayosubiri ukaguzi kwa sasa.')}</p>
+          : <>
+            <ListToolbar count={`${shops.data.meta.pagination.total} ${text('shops', 'maduka')}`}/>
+            <DataTable rows={shops.data.data} columns={shopColumns} filterable={false} externalPagination loading={shops.isFetching} previousTimestamp={null}/>
+            <Pager page={shopPage} last={shops.data.meta.pagination.last_page} onPage={setShopPage} labels={pagerLabels(text)}/>
+          </>}
       </Panel>}
   </div>;
 }

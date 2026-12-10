@@ -74,3 +74,4 @@
 .category-added { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-button); background: color-mix(in srgb, var(--color-success) 10%, var(--color-white)); color: var(--color-success); font-size: 13px; font-weight: 600; }
 .category-empty { display: grid; justify-items: start; gap: 16px; padding: 24px 0 8px; }
 .category-empty p { margin: 0; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }
+.onboarding-empty { margin: 0; padding: 20px 0 8px; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }

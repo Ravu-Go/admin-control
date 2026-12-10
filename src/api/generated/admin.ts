@@ -13755,7 +13755,7 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                /** @description Archived (deleted) partners are listed only when status=archived. onboarding lists partners not yet approved (draft, pending), oldest first. The default directory excludes draft and pending, so an unapproved partner appears only under onboarding until it is approved. */
+                /** @description Archived (deleted) partners are listed only when status=archived. onboarding lists partners not yet live (draft, pending, approved), oldest first; a partner stays there until it is published. The default directory excludes draft and pending, so an unapproved partner appears only under onboarding until it is approved. */
                 status?: "draft" | "pending" | "approved" | "published" | "suspended" | "archived" | "onboarding";
             };
             header?: never;
@@ -14337,7 +14337,7 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                /** @description onboarding lists shops tied to a partner that is not yet approved (by the partner shop_id, else a shared TIN), or standalone pending shops; the default list excludes them until approved. */
+                /** @description onboarding lists shops tied to a partner that is not yet published (by the partner shop_id, else a shared TIN), or standalone pending shops; the default list excludes them until the partner is published. */
                 status?: "pending" | "approved" | "rejected" | "suspended" | "archived" | "onboarding";
             };
             header?: never;

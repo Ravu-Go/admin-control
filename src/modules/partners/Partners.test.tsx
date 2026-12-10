@@ -19,8 +19,9 @@ vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.f
 function partner(overrides: Partial<Partner> = {}): Partner {
   return {
     id: '7', version: 3, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: '1', updated_by: '1',
-    shop: null, name: 'Example Café', category: 'Restaurants', contact_masked: '+255 *** *** 678', address: 'Samora Avenue', contact_verified: false, address_verified: false,
+    name: 'Example Café', category: 'Restaurants', contact_masked: '+255 *** *** 678', address: 'Samora Avenue', contact_verified: false, address_verified: false,
     consent_evidence_id: 'consent-1', copy: { en: 'Ten percent off.', sw: 'Punguzo la asilimia kumi.' }, status: 'draft',
+    shop: null,
     reviews: [{ language: 'en', status: 'not_reviewed', copy_hash: 'a'.repeat(64), reviewer_id: null, reviewed_at: null },
       { language: 'sw', status: 'not_reviewed', copy_hash: 'b'.repeat(64), reviewer_id: null, reviewed_at: null }],
     policy_approval: { status: 'not_approved', request_hash: null, requested_by: null, approved_by: null, approved_at: null },
@@ -187,6 +188,14 @@ describe('Partner record', () => {
     expect(screen.getByRole('button', { name: 'Review Swahili copy…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit partner…' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Submit for approval…' })).not.toBeInTheDocument();
+  });
+  it('shows the linked merchant shop and a link to its review', async () => {
+    vi.mocked(loadPartner).mockResolvedValue(partner({ shop: { id: '55', name: 'Kahawa Shop', status: 'pending',
+      business_licence_document: { mime: 'application/pdf', size: 2048, uploaded_at: '2026-12-02T10:00:00Z' } } }));
+    mountRecord();
+    expect(await screen.findByText('Merchant shop')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kahawa Shop' })).toHaveAttribute('href', '/partners/shops/55');
+    expect(screen.getByText(/PDF · uploaded/)).toBeInTheDocument();
   });
 });
 

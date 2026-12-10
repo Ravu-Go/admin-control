@@ -132,7 +132,7 @@ test('A17 offers show partner, audience and confirmed redemptions; redemptions a
   await expect(page.getByRole('row', { name: /Example Spares/ })).toContainText('Add the business TIN before approval.');
   await expect(page.getByRole('link', { name: 'Review shop Example Spares' })).toBeVisible();
   expect(state.queries).toContain('/partners?page=1&status=onboarding');
-  expect(state.queries).toContain('/shops?page=1&status=pending');
+  expect(state.queries).toContain('/shops?page=1&status=onboarding');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: /Switch to Swahili/ }).click();
   await page.getByRole('tab', { name: 'Ofa' }).click();
