@@ -59,7 +59,7 @@ export function TopBar({ onMenu }: { onMenu: () => void }) {
       {canOpenRoute(session?.permissions ?? [], '/sos') && <NavLink to="/sos" className="button danger topbar-sos">{sosCount === null ? t('sos') : t('openSos', { count: sosCount })}</NavLink>}
       <NotificationBell/>
       <button className="language" aria-label={i18n.language === 'en' ? 'EN · Switch to Swahili' : 'SW · Badili kwenda Kiingereza'} onClick={() => void i18n.changeLanguage(i18n.language === 'en' ? 'sw' : 'en')}>{i18n.language === 'en' ? 'EN' : 'SW'}</button>
-      <NavLink to="/account/security" className="role-chip"><strong>{session?.role}</strong><small>{t('changePassword')}</small></NavLink>
+      <NavLink to="/account/security" className="role-chip"><strong>{session?.role}</strong><small>{t('accountSecurityTitle')}</small></NavLink>
     </div>
   </header>;
 }

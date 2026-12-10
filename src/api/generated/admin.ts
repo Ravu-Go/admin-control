@@ -2071,6 +2071,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/offer-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List offer requests submitted from the website
+         * @description Offers shop owners submitted from the website, newest first, with each shop's linked partner. Requests carry a discount code generated from the business name and percentage (e.g. JUMAD10).
+         */
+        get: operations["list_offer_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/offer-requests/{offerRequest}/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn an offer request into a governed proposal
+         * @description Creates an ordinary offer proposal for the chosen partner from a submitted request, with the acting staff member as its maker. Bilingual review, approval and publishing then follow the usual rules, and the request's discount code stays with the proposal. The first proposal for a shop links the shop to that partner.
+         */
+        post: operations["propose_offer_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/offer-requests/{offerRequest}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline an offer request
+         * @description Declines a submitted request with the reason shown to the shop owner. The request and its code are retained.
+         */
+        post: operations["decline_offer_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/offers/{offer}": {
         parameters: {
             query?: never;
@@ -2909,6 +2969,70 @@ export interface paths {
         put?: never;
         /** revoke staff session */
         post: operations["revoke_staff_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in staff member's own name, email and phone
+         * @description Any signed-in staff member, for their own account only. Reads do not renew idle expiry.
+         */
+        get: operations["get_own_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the signed-in staff member's own display name
+         * @description Owner decision (10 December 2026): staff rename themselves with confirmation and the current version; no reason. The old and new name are audited. A stale version returns 409 version_conflict.
+         */
+        patch: operations["update_own_profile"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/auth/phone/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a code to the staff member's new phone number
+         * @description Requires a complete MFA session and the current password. The number must be +255 6/7 followed by eight digits and not used by another account. The code is hashed, bound to this console session, expires after 5 minutes, allows five attempts and one request a minute. The account's number does not change here. Never returns the code.
+         */
+        post: operations["staff_phone_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/auth/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prove the new phone number and replace the old one
+         * @description Consumes a correct code once, then sets the number as verified. Failed attempts are kept and audited as staff.phone_code_rejected. Ravu app sessions for the account end because the number can sign in to the app; the console session continues. Numbers are never written to the audit trail.
+         */
+        post: operations["staff_phone_verify"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4603,6 +4727,8 @@ export interface components {
             /** Format: date-time */
             ends_at: string;
             redemption_limit: number | null;
+            discount_percent: number | null;
+            discount_code: string | null;
             redemptions: {
                 confirmed: number;
                 pending: number;
@@ -4676,6 +4802,55 @@ export interface components {
             } | null;
             /** @description Whether the signed-in staff member dismissed the alert. */
             dismissed: boolean;
+        };
+        StaffProfile: {
+            staff_id: string;
+            display_name: string;
+            /** Format: email */
+            email: string;
+            phone: string | null;
+            phone_verified: boolean;
+            version: number;
+        };
+        staff_profileResponse: {
+            data: components["schemas"]["StaffProfile"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        /** @description Own display name. Confirmation and current version; no reason (owner decision, 10 December 2026). */
+        StaffProfileUpdate: {
+            name: string;
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+        };
+        StaffPhoneCodeRequest: {
+            phone: string;
+            current_password: string;
+        };
+        StaffPhoneCodeSent: {
+            /** Format: uuid */
+            challenge_id: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @constant */
+            expires_in: 300;
+            /** @constant */
+            resend_after: 60;
+        };
+        staff_phone_codeResponse: {
+            data: components["schemas"]["StaffPhoneCodeSent"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        StaffPhoneVerifyRequest: {
+            /** Format: uuid */
+            challenge_id: string;
+            code: string;
         };
         /** @description Dismiss and Done need only the current version (owner decision); both are audited. */
         NotificationVersionCommand: {
@@ -8380,6 +8555,10 @@ export interface components {
             redemption_limit: number | null;
             starts_at: string | null;
             ends_at: string | null;
+            /** @description Whole discount percentage. Optional; when set the proposal always carries a discount code. */
+            discount_percent?: number | null;
+            /** @description Unique code members quote, e.g. JUMAD10 (business prefix, D, percentage). Generated from the partner name when a percentage is given without one; stored uppercase. */
+            discount_code?: string | null;
         };
         ConsoleOfferProposal: {
             id: string;
@@ -8464,6 +8643,92 @@ export interface components {
                 /** @enum {boolean} */
                 savings_changed: false;
             };
+        };
+        /** @description An offer a shop owner submitted from the website. Staff turn it into an ordinary governed proposal or decline it; a request never publishes anything itself. */
+        ConsoleOfferRequest: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "submitted" | "withdrawn" | "proposed" | "declined";
+            shop_id: string;
+            shop_name: string | null;
+            requested_by: string;
+            title: {
+                en: string;
+                sw: string;
+            };
+            terms: {
+                en: string;
+                sw: string;
+            };
+            /** @enum {string} */
+            audience: "all" | "clients" | "drivers";
+            eligible_plans: string[] | null;
+            discount_percent: number;
+            discount_code: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            redemption_limit: number | null;
+            /** @description The marketplace partner this shop is linked to, if any. */
+            partner: {
+                id: string;
+                name: string;
+                version: number;
+            } | null;
+            draft_id: string | null;
+            decline_reason: string | null;
+            created_at: string | null;
+        };
+        ConsoleOfferRequestListResponse: {
+            data: {
+                requests: components["schemas"]["ConsoleOfferRequest"][];
+                pagination: {
+                    page: number;
+                    per_page: number;
+                    last_page: number;
+                    total: number;
+                };
+            };
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                savings_changed: false;
+            };
+        };
+        ConsoleOfferRequestResponse: {
+            data: {
+                request: components["schemas"]["ConsoleOfferRequest"];
+            };
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                savings_changed: false;
+            };
+        };
+        ConsoleOfferRequestProposalResponse: {
+            data: {
+                request: components["schemas"]["ConsoleOfferRequest"];
+                proposal: components["schemas"]["ConsoleOfferProposal"];
+            };
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                savings_changed: false;
+            };
+        };
+        OfferRequestProposal: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            partner_id: number;
+            partner_version: number;
         };
         OwnerOptionalOfferGovernanceCreate: {
             /** @enum {boolean} */
@@ -13659,6 +13924,116 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    list_offer_requests: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                status?: "submitted" | "withdrawn" | "proposed" | "declined";
+                /** @description Matches the shop name or discount code. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferRequestListResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    propose_offer_request: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                offerRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferRequestProposal"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferRequestProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    decline_offer_request: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                offerRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferRequestResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     get_offer: {
         parameters: {
             query?: never;
@@ -15627,6 +16002,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["revoke_staff_sessionResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_own_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["staff_profileResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    update_own_profile: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["staff_profileResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    staff_phone_code: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPhoneCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["staff_phone_codeResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    staff_phone_verify: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPhoneVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["staff_profileResponse"];
                 };
             };
             401: components["responses"]["Error401"];

@@ -14,7 +14,9 @@
     "test:e2e": "playwright test",
     "generate:api": "openapi-typescript",
     "verify:contract": "node scripts/verify-contract.mjs",
-    "test:visual:private": "playwright test -c playwright.private.config.ts"
+    "test:visual:private": "playwright test -c playwright.private.config.ts",
+    "ci:local": "bash scripts/ci-local.sh",
+    "ci:install-hook": "git config core.hooksPath .githooks && echo \"pre-push now runs scripts/ci-local.sh (RAVU_PREPUSH_CI=off git push to skip once)\""
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

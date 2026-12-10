@@ -11,10 +11,10 @@ const stamp = { version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '202
 
 export const offerFixtures = (): Offer[] => [
   { ...stamp, id: '51', partner_id: '7', partner_name: 'Example Café', title: { en: 'Free coffee with breakfast', sw: 'Kahawa bure na kifungua kinywa' }, audience: 'clients',
-    status: 'published', starts_at: '2026-11-20T00:00:00Z', ends_at: '2026-12-31T21:00:00Z', redemption_limit: 100, redemptions: { confirmed: 12, pending: 3 },
+    status: 'published', starts_at: '2026-11-20T00:00:00Z', ends_at: '2026-12-31T21:00:00Z', redemption_limit: 100, discount_percent: 10, discount_code: 'CAFE10', redemptions: { confirmed: 12, pending: 3 },
     confirmed_savings: { currency: 'TZS', amount_minor: 3600000 } },
   { ...stamp, id: '52', partner_id: '8', partner_name: 'Mafundi Garage', title: { en: 'Oil change discount', sw: 'Punguzo la kubadilisha oili' }, audience: 'drivers',
-    status: 'expired', starts_at: '2026-10-01T00:00:00Z', ends_at: '2026-11-01T00:00:00Z', redemption_limit: null, redemptions: { confirmed: 4, pending: 0 },
+    status: 'expired', starts_at: '2026-10-01T00:00:00Z', ends_at: '2026-11-01T00:00:00Z', redemption_limit: null, discount_percent: null, discount_code: null, redemptions: { confirmed: 4, pending: 0 },
     confirmed_savings: { currency: 'TZS', amount_minor: 6000000 } },
 ];
 export const redemptionFixtures = (): Redemption[] => [
