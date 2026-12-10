@@ -19,6 +19,12 @@ const accountKind = (kind: string | undefined, text: Text) => ({
   driver: text('Driver', 'Dereva'), partner: text('Partner', 'Mshirika'), client: text('Client', 'Mteja'),
 } as Record<string, string>)[kind ?? ''] ?? text('Member', 'Mwanachama');
 
+/** A neutral leading icon per kind, from the navigation sprite, to anchor each notification for scanning. */
+export const kindIcon: Record<StaffNotification['kind'], string> = {
+  'sos.raised': 'support', 'trip.dispute': 'trips', 'access.request': 'shield',
+  'verification.waiting': 'doc', 'partner.approval': 'market', 'shop.review': 'market',
+};
+
 /** Words an item from its kind and non-personal context, and links to the record to work on. */
 export function describe(item: StaffNotification, text: Text): { title: string; detail: string; link: string } {
   const id = encodeURIComponent(item.subject.id);
