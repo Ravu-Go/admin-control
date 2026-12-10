@@ -97,8 +97,8 @@ test('changing the phone sends a code to the new number first; the old number st
   expect(api.calls[0]).toMatchObject({ path: '/api/v1/admin/console/auth/phone/code', body: { phone: '+255713000002', current_password: 'fictional-test-password' } });
   await expect(contact.getByText('+255712000001')).toBeVisible();
   expect((await new AxeBuilder({ page }).include('.account-contact').analyze()).violations).toEqual([]);
-  await contact.getByLabel('Code from your phone').fill('123456');
-  await contact.getByRole('button', { name: 'Verify and save' }).click();
+  // Six digits submit the code on their own, like the other verification forms.
+  await contact.getByLabel('Code from your phone').pressSequentially('123456');
   await expect(contact.getByRole('status').filter({ hasText: 'Your phone number is verified and saved.' })).toBeVisible();
   await expect(contact.getByText('+255713000002')).toBeVisible();
   expect(api.calls[1]).toMatchObject({ path: '/api/v1/admin/console/auth/phone/verify', body: { challenge_id: '6f1c2b8e-1a2b-4c3d-8e9f-0a1b2c3d4e5f', code: '123456' } });

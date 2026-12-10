@@ -44,7 +44,7 @@ function NameEditor({ profile, onSaved, onConflict, onExpired }: { profile: Staf
     setBusy(true); setMessage(null);
     try {
       const saved = await updateOwnName(cleaned, profile.version, key.current);
-      key.current = null; setConfirming(false); setMessage({ kind: 'status', key: 'nameSaved' }); onSaved(saved);
+      key.current = null; setConfirming(false); setName(saved.display_name); setMessage({ kind: 'status', key: 'nameSaved' }); onSaved(saved);
     } catch (failure) {
       if (expiredSession(failure)) { onExpired(); return; }
       key.current = null; setConfirming(false);
@@ -180,7 +180,7 @@ function ContactDetails() {
     {!profile && !failed && <p className="account-loading" role="status">{t('loading')}</p>}
     {failed && <p role="alert" className="login-error">{t('profileUnavailable')} <button type="button" className="button secondary" onClick={reload}>{t('retry')}</button></p>}
     {profile && <>
-      <NameEditor key={`${profile.version}:${profile.display_name}`} profile={profile} onSaved={saved} onConflict={() => { setConflict(true); reload(); }} onExpired={clear}/>
+      <NameEditor key={attempt} profile={profile} onSaved={saved} onConflict={() => { setConflict(true); reload(); }} onExpired={clear}/>
       {conflict && <p role="alert" className="login-error">{t('profileChanged')}</p>}
       <div className="account-field">
         <span className="account-field-label">{t('staffEmail')}</span>
