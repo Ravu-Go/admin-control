@@ -4,6 +4,8 @@ import { Button } from '../design/components';
 import { IDLE_LIMIT_MS, IDLE_WARNING_MS, KEEPALIVE_MS, idleFor, markActivity } from './idle';
 
 const INPUT = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
+/** Deliberate input: it also answers the warning, so someone who keeps working is not signed out. Movement and scrolling are not. */
+const DELIBERATE = new Set<string>(['pointerdown', 'keydown', 'touchstart']);
 
 /** Tracks input while signed in, warns a minute before the idle limit and signs out when it is reached. */
 export function IdleSignOut({ onIdle, onKeepAlive }: { onIdle: () => void; onKeepAlive: () => void }) {
@@ -29,9 +31,19 @@ export function IdleSignOut({ onIdle, onKeepAlive }: { onIdle: () => void; onKee
       markActivity(now); lastMark = now;
       if (now - lastKeepAlive >= KEEPALIVE_MS) { lastKeepAlive = now; handlers.current.onKeepAlive(); }
     };
-    // While the warning is open only its buttons (or Escape) keep the session; stray movement does not.
-    const input = () => { if (!warning && Date.now() - lastMark >= 1_000) stay(); };
     stayRef.current = () => { stay(); check(); };
+    // While the warning is open, stray movement or scrolling does not keep the session, but a click, tap or key press does
+    // (on the page behind it or in the dialog). Clicking, Enter or Space on "Sign out now" is left to that button.
+    const input = (event: Event) => {
+      if (warning) {
+        const target = event.target instanceof Element ? event.target : null;
+        const signOutButton = !!target?.closest('[data-idle-sign-out]');
+        const pressesSignOut = signOutButton && (event.type !== 'keydown' || ['Enter', ' '].includes((event as KeyboardEvent).key));
+        if (DELIBERATE.has(event.type) && !pressesSignOut) stayRef.current();
+        return;
+      }
+      if (Date.now() - lastMark >= 1_000) stay();
+    };
     markActivity();
     INPUT.forEach(name => window.addEventListener(name, input, { capture: true, passive: true }));
     const timer = window.setInterval(check, 1_000);
@@ -48,7 +60,11 @@ export function IdleSignOut({ onIdle, onKeepAlive }: { onIdle: () => void; onKee
   const open = remaining !== null;
   useEffect(() => {
     const element = dialog.current;
-    if (open && element && !element.open) element.showModal();
+    if (open && element && !element.open) {
+      element.showModal();
+      // showModal focuses the first button; staying signed in is the safe default for someone who is typing.
+      element.querySelector<HTMLButtonElement>('[data-idle-stay]')?.focus();
+    }
     if (!open && element?.open) element.close();
   }, [open]);
 
@@ -57,8 +73,8 @@ export function IdleSignOut({ onIdle, onKeepAlive }: { onIdle: () => void; onKee
       <h2 id="idle-title">{t('idleWarningTitle')}</h2>
       <p id="idle-body">{t('idleWarningBody', { count: remaining })}</p>
       <div className="dialog-actions">
-        <Button kind="secondary" onClick={() => handlers.current.onIdle()}>{t('signOutNow')}</Button>
-        <Button kind="primary" autoFocus onClick={() => stayRef.current()}>{t('staySignedIn')}</Button>
+        <Button kind="secondary" data-idle-sign-out onClick={() => handlers.current.onIdle()}>{t('signOutNow')}</Button>
+        <Button kind="primary" data-idle-stay onClick={() => stayRef.current()}>{t('staySignedIn')}</Button>
       </div>
     </>}
   </dialog>;
