@@ -12,13 +12,14 @@ import { PartnersScreen } from './PartnersScreen';
 const permissions = vi.hoisted(() => ({ list: ['marketplace.read', 'marketplace.manage'] as string[] }));
 vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: { permissions: permissions.list } }) }));
 const category = (id: string, name: string, name_sw: string | null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw });
+vi.mock('../../api/partner-documents', () => ({ loadRegistrationDocuments: vi.fn(async () => ({ data: [], meta: { record_version: 3, business_version: null, server_time: '2026-12-01T08:00:00Z', request_id: null } })), readRegistrationDocument: vi.fn() }));
 vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), loadPartners: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn(),
   loadShops: vi.fn(), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn() }));
 
 function partner(overrides: Partial<Partner> = {}): Partner {
   return {
     id: '7', version: 3, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: '1', updated_by: '1',
-    name: 'Example Café', category: 'Restaurants', contact_masked: '+255 *** *** 678', address: 'Samora Avenue', contact_verified: false, address_verified: false,
+    shop: null, name: 'Example Café', category: 'Restaurants', contact_masked: '+255 *** *** 678', address: 'Samora Avenue', contact_verified: false, address_verified: false,
     consent_evidence_id: 'consent-1', copy: { en: 'Ten percent off.', sw: 'Punguzo la asilimia kumi.' }, status: 'draft',
     reviews: [{ language: 'en', status: 'not_reviewed', copy_hash: 'a'.repeat(64), reviewer_id: null, reviewed_at: null },
       { language: 'sw', status: 'not_reviewed', copy_hash: 'b'.repeat(64), reviewer_id: null, reviewed_at: null }],

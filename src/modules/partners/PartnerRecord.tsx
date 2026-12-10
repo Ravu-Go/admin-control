@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadPartner, runPartnerStep, uploadPartnerLicence, type Partner, type PartnerStep } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
@@ -70,6 +70,7 @@ export function PartnerRecordScreen() {
     <div className="partner-record-grid">
       <div className="partner-column">
         <RegistrationPanel record={partner} kind="partners" recordId={partner.id} version={partner.version}>
+          {partner.shop && <Link to={`/partners/shops/${encodeURIComponent(partner.shop.id)}`}>{text('Review linked shop uploads', 'Kagua hati za duka husika')} · {partner.shop.name}</Link>}
           {canManage && partner.status !== 'archived' && step !== 'licence' && <Button kind="secondary" onClick={() => { setNotice(''); setStep('licence'); }}>{partner.business_licence_document ? text('Replace licence document…', 'Badilisha hati ya leseni…') : text('Upload licence document…', 'Pakia hati ya leseni…')}</Button>}
           {step === 'licence' && <LicenceUpload partner={partner} onCancel={() => setStep(null)} onSaved={updated => void saved(updated, text('Licence document uploaded. Any earlier approval was withdrawn.', 'Hati ya leseni imepakiwa. Idhini ya awali imeondolewa.'))}/>}
         </RegistrationPanel>

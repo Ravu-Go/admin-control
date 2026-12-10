@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RegistrationDocuments } from './RegistrationDocuments';
 import { readLicence, type BusinessLocation } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
@@ -25,6 +26,7 @@ export function RegistrationPanel({ record, kind, recordId, version, children }:
         : <StatusBadge status="danger" label={text('Not uploaded', 'Haijapakiwa')}/>}</dd>
     </dl>
     {record.business_licence_document && <LicenceViewer kind={kind} recordId={recordId} version={version}/>}
+    <RegistrationDocuments kind={kind} recordId={recordId} version={version}/>
     {children}
   </Panel>;
 }

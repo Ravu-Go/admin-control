@@ -15,7 +15,7 @@ beforeEach(() => vi.mocked(staffRequest).mockReset());
 // Records created before TIN and licence became mandatory have none on file; they must still list so staff can complete them.
 describe('legacy business records', () => {
   it('lists a partner that has no TIN or licence yet', async () => {
-    vi.mocked(staffRequest).mockResolvedValue({ meta, data: [{ ...metadata, ...registration, name: 'Old cafe', category: 'cafes', contact_masked: '+255 *** *** 111',
+    vi.mocked(staffRequest).mockResolvedValue({ meta, data: [{ ...metadata, ...registration, shop: null, name: 'Old cafe', category: 'cafes', contact_masked: '+255 *** *** 111',
       address: 'Kariakoo', contact_verified: false, address_verified: false, consent_evidence_id: null, copy: null, status: 'draft',
       reviews: [{ language: 'en', status: 'not_reviewed', copy_hash: '', reviewer_id: null, reviewed_at: null }],
       policy_approval: { status: 'not_approved', request_hash: null, requested_by: null, approved_by: null, approved_at: null },

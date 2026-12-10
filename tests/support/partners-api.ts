@@ -28,7 +28,7 @@ export const redemptionFixtures = (): Redemption[] => [
 
 export const partnerFixture = (id = '7'): Partner => ({
   id, version: 3, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: '1', updated_by: '1',
-  name: 'Example Café', category: 'Restaurants', contact_masked: '+255 *** *** 678', address: 'Samora Avenue', contact_verified: true, address_verified: true,
+  shop: null, name: 'Example Café', category: 'Restaurants', contact_masked: '+255 *** *** 678', address: 'Samora Avenue', contact_verified: true, address_verified: true,
   consent_evidence_id: 'consent-1', copy: { en: 'Ten percent off coffee.', sw: 'Punguzo la asilimia kumi kwa kahawa.' }, status: 'draft',
   reviews: [{ language: 'en', status: 'approved', copy_hash: 'a'.repeat(64), reviewer_id: '2', reviewed_at: '2026-12-01T09:00:00Z' },
     { language: 'sw', status: 'approved', copy_hash: 'b'.repeat(64), reviewer_id: '2', reviewed_at: '2026-12-01T09:00:00Z' }],
@@ -86,6 +86,7 @@ export async function mockPartners(page: Page, permissions: components['schemas'
         policy_approval: { status: 'pending', request_hash: 'c'.repeat(64), requested_by: '1', approved_by: null, approved_at: null } };
       return json(state.partner);
     }
+    if (url.pathname.endsWith('/registration-documents')) return route.fulfill({ status: 200, headers, body: JSON.stringify({ data: [], meta: { record_version: url.pathname.includes('/shops/') ? shopFixture().version : state.partner.version, business_version: null, server_time: meta.server_time, request_id: meta.request_id } }) });
     if (url.pathname.endsWith('/partner-categories')) return json(state.categories);
     if (url.pathname.endsWith('/offers')) {
       const audience = url.searchParams.get('audience');

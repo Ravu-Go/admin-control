@@ -28,6 +28,7 @@ const location: z.ZodType<BusinessLocation> = z.object({
 const document = z.object({ mime: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']), size: z.number().int().positive(), uploaded_at: timestamp }).nullable();
 const metadata = { id, version: z.number().int().positive(), created_at: timestamp, updated_at: timestamp, created_by: id.nullable(), updated_by: id.nullable() };
 const partner: z.ZodType<Partner> = z.object({
+  shop: z.object({ id, name: z.string(), status: z.enum(['pending', 'approved', 'rejected', 'suspended', 'archived']), business_licence_document: document }).nullable(),
   ...metadata, name: z.string(), category: z.string(), contact_masked: z.string(), address: z.string(),
   contact_verified: z.boolean(), address_verified: z.boolean(), consent_evidence_id: id.nullable(),
   copy: z.object({ en: z.string(), sw: z.string() }).nullable(),
