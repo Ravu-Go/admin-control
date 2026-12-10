@@ -1,3 +1,4 @@
+import { useStaffSession } from '../../app/StaffSession';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -108,6 +109,7 @@ function AlertCard({ item }: { item: StaffNotification }) {
 
 /** Full Notification Center page (sidebar Notifications). */
 export function NotificationsScreen() {
+  const { session } = useStaffSession();
   const { text } = useCopy();
   const { list, failed, notice } = useNotifications();
   const [view, setView] = useQueryChoice('view', ['open', 'done'] as const, 'open');
@@ -116,7 +118,7 @@ export function NotificationsScreen() {
   const loading = view === 'open' ? !list && !failed : history.isPending;
   const error = view === 'open' ? failed : history.isError;
   return <div className="notifications-screen">
-    <PageHeader title={text('Notifications', 'Arifa')} subtitle={text('What needs your attention across the console', 'Kinachohitaji umakini wako kwenye console')}
+    <PageHeader action={session?.permissions.includes('communications.read') ? <Link className="button secondary" to="/notifications/manage">{text('Templates & campaigns', 'Violezo na kampeni')}</Link> : undefined} title={text('Notifications', 'Arifa')} subtitle={text('What needs your attention across the console', 'Kinachohitaji umakini wako kwenye console')}
       tabs={<Tabs label={text('Notification views', 'Mionekano ya arifa')} idPrefix="notifications" value={view} onChange={value => setView(value as typeof view)}
         items={[{ id: 'open', label: list ? text(`Open (${list.meta.counts.open})`, `Wazi (${list.meta.counts.open})`) : text('Open', 'Wazi') }, { id: 'done', label: text('Done', 'Zimekamilika') }]}/>}/>
     <TabPanel id={view} idPrefix="notifications">

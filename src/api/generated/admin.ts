@@ -2511,10 +2511,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** list templates */
+        /**
+         * list templates
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         get: operations["list_templates"];
         put?: never;
-        /** create template */
+        /**
+         * create template
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         post: operations["create_template"];
         delete?: never;
         options?: never;
@@ -2529,14 +2535,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** get template */
+        /**
+         * get template
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         get: operations["get_template"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** edit template */
+        /**
+         * edit template
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         patch: operations["edit_template"];
         trace?: never;
     };
@@ -2549,7 +2561,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** review template copy */
+        /**
+         * review template copy
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         post: operations["review_template_copy"];
         delete?: never;
         options?: never;
@@ -2566,7 +2581,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** publish template */
+        /**
+         * publish template
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         post: operations["publish_template"];
         delete?: never;
         options?: never;
@@ -2581,10 +2599,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** list campaigns */
+        /**
+         * list campaigns
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         get: operations["list_campaigns"];
         put?: never;
-        /** create campaign */
+        /**
+         * create campaign
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         post: operations["create_campaign"];
         delete?: never;
         options?: never;
@@ -2599,7 +2623,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** get campaign */
+        /**
+         * get campaign
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         get: operations["get_campaign"];
         put?: never;
         post?: never;
@@ -2618,7 +2645,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** preview campaign */
+        /**
+         * preview campaign
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         post: operations["preview_campaign"];
         delete?: never;
         options?: never;
@@ -2637,7 +2667,7 @@ export interface paths {
         put?: never;
         /**
          * schedule campaign
-         * @description Requires published separately EN/SW-reviewed template, matching preview hash, explicit classification and consent/opt-out filtering. Schedule only in the future.
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
          */
         post: operations["schedule_campaign"];
         delete?: never;
@@ -2655,7 +2685,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** cancel campaign */
+        /**
+         * cancel campaign
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         post: operations["cancel_campaign"];
         delete?: never;
         options?: never;
@@ -2670,7 +2703,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** list deliveries */
+        /**
+         * list deliveries
+         * @description Global assignment-bound communications scope. Every write requires a fresh capability-bound password proof, confirmation, exact version/context hash and audit. Owner administrative publication may omit typed reasons and second-person approval, but rejected copy remains blocked. Separate language reviews bind exact copy revision and hash. Campaign previews disclose counts only, expire after five minutes and bind actor/session/current audience consent. Scheduling pins published copy and records intent only; no provider submission or delivery is claimed. Real queued dispatch with current consent rechecks remains Phase 6.
+         */
         get: operations["list_deliveries"];
         put?: never;
         post?: never;
@@ -5005,7 +5041,7 @@ export interface components {
              */
             code?: string;
             /** @enum {string} */
-            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage" | "marketplace.manage" | "marketplace.approve" | "services.manage" | "support.manage";
+            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage" | "marketplace.manage" | "marketplace.approve" | "services.manage" | "support.manage" | "communications.manage" | "communications.approve";
         };
         StepUp: {
             action: string;
@@ -9494,6 +9530,323 @@ export interface components {
             confirmed: true;
             reason: string;
             purpose: string;
+        };
+        CommunicationCopy: {
+            en: {
+                title: string;
+                body: string;
+            };
+            sw: {
+                title: string;
+                body: string;
+            };
+        };
+        CommunicationCommand: {
+            version: number;
+            request_hash: string;
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason: string;
+        };
+        CommunicationTemplateCreate: {
+            key: string;
+            /** @enum {string} */
+            classification: "transactional" | "marketing";
+            /** @enum {string} */
+            channel: "in_app" | "sms" | "whatsapp" | "email" | "push";
+            /** @enum {string} */
+            preference: "reminders" | "trip_updates" | "receipts" | "offers";
+            copy: components["schemas"]["CommunicationCopy"];
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason: string;
+        };
+        CommunicationTemplateEdit: {
+            version: number;
+            request_hash: string;
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason: string;
+            key: string;
+            /** @enum {string} */
+            classification: "transactional" | "marketing";
+            /** @enum {string} */
+            channel: "in_app" | "sms" | "whatsapp" | "email" | "push";
+            /** @enum {string} */
+            preference: "reminders" | "trip_updates" | "receipts" | "offers";
+            copy: components["schemas"]["CommunicationCopy"];
+        };
+        CommunicationTemplateReview: {
+            version: number;
+            request_hash: string;
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason: string;
+            /** @enum {string} */
+            language: "en" | "sw";
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            copy_hash: string;
+        };
+        ConsoleCommunicationTemplate: {
+            id: string;
+            key: string;
+            revision: number;
+            version: number;
+            request_hash: string;
+            /** @enum {string} */
+            classification: "transactional" | "marketing";
+            /** @enum {string} */
+            channel: "in_app" | "sms" | "whatsapp" | "email" | "push";
+            /** @enum {string} */
+            preference: "reminders" | "trip_updates" | "receipts" | "offers";
+            copy: components["schemas"]["CommunicationCopy"];
+            copy_hash: string;
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "published" | "retired";
+            /** Format: date-time */
+            created_at: string;
+            can_manage: boolean;
+            can_review: boolean;
+            can_publish: boolean;
+            reviews: {
+                /** @enum {string} */
+                language: "en" | "sw";
+                /** @enum {string} */
+                decision: "approved" | "rejected";
+            }[];
+            legacy_record: boolean;
+        };
+        CommunicationCampaignCreate: {
+            template_id: string;
+            template_version: number;
+            copy_hash: string;
+            audience: {
+                /** @enum {string} */
+                kind: "all" | "clients" | "drivers";
+            };
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason: string;
+        };
+        ConsoleCommunicationCampaign: {
+            id: string;
+            version: number;
+            request_hash: string;
+            template_id: string;
+            template_version: number;
+            /** @enum {string} */
+            classification: "transactional" | "marketing";
+            /** @enum {string} */
+            channel: "in_app" | "sms" | "whatsapp" | "email" | "push";
+            /** @enum {string} */
+            preference: "reminders" | "trip_updates" | "receipts" | "offers";
+            copy: components["schemas"]["CommunicationCopy"] | null;
+            copy_hash: string | null;
+            audience: {
+                /** @enum {string} */
+                kind: "all" | "clients" | "drivers" | "unknown";
+            };
+            /** @enum {string} */
+            timezone: "Africa/Dar_es_Salaam";
+            scheduled_at: string | null;
+            /** @enum {string} */
+            status: "draft" | "scheduled" | "sending" | "completed" | "cancelled";
+            /** @enum {string} */
+            transport_status: "not_connected";
+            can_manage: boolean;
+            can_send: boolean;
+            legacy_record: boolean;
+        };
+        CommunicationRecipientPreview: {
+            campaign_id: string;
+            version: number;
+            eligible_count: number;
+            excluded_count: number;
+            preview_hash: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @enum {string} */
+            transport_status: "not_connected";
+        };
+        CommunicationSchedule: {
+            version: number;
+            request_hash: string;
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason: string;
+            preview_hash: string;
+            /** Format: date-time */
+            scheduled_at: string;
+            /** @enum {string} */
+            timezone: "Africa/Dar_es_Salaam";
+        };
+        ConsoleCommunicationDelivery: {
+            id: string;
+            campaign_id: string;
+            channel: string;
+            /** @enum {string} */
+            status: "queued" | "submitted" | "delivered" | "failed" | "opted_out";
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        CommunicationTemplateResponse: {
+            data: components["schemas"]["ConsoleCommunicationTemplate"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        CommunicationCampaignResponse: {
+            data: components["schemas"]["ConsoleCommunicationCampaign"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        CommunicationPreviewResponse: {
+            data: components["schemas"]["CommunicationRecipientPreview"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        CommunicationTemplateList: {
+            data: components["schemas"]["ConsoleCommunicationTemplate"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                page: number;
+                last_page: number;
+                total: number;
+            };
+        };
+        CommunicationCampaignList: {
+            data: components["schemas"]["ConsoleCommunicationCampaign"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                page: number;
+                last_page: number;
+                total: number;
+            };
+        };
+        CommunicationDeliveryList: {
+            data: components["schemas"]["ConsoleCommunicationDelivery"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                page: number;
+                last_page: number;
+                total: number;
+            };
+        };
+        OwnerOptionalCommunicationTemplateCreate: {
+            key: string;
+            /** @enum {string} */
+            classification: "transactional" | "marketing";
+            /** @enum {string} */
+            channel: "in_app" | "sms" | "whatsapp" | "email" | "push";
+            /** @enum {string} */
+            preference: "reminders" | "trip_updates" | "receipts" | "offers";
+            copy: components["schemas"]["CommunicationCopy"];
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason?: string;
+        };
+        OwnerOptionalCommunicationTemplateEdit: {
+            version: number;
+            request_hash: string;
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason?: string;
+            key: string;
+            /** @enum {string} */
+            classification: "transactional" | "marketing";
+            /** @enum {string} */
+            channel: "in_app" | "sms" | "whatsapp" | "email" | "push";
+            /** @enum {string} */
+            preference: "reminders" | "trip_updates" | "receipts" | "offers";
+            copy: components["schemas"]["CommunicationCopy"];
+        };
+        OwnerOptionalCommunicationTemplateReview: {
+            version: number;
+            request_hash: string;
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason?: string;
+            /** @enum {string} */
+            language: "en" | "sw";
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            copy_hash: string;
+        };
+        OwnerOptionalCommunicationCommand: {
+            version: number;
+            request_hash: string;
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason?: string;
+        };
+        OwnerOptionalCommunicationCampaignCreate: {
+            template_id: string;
+            template_version: number;
+            copy_hash: string;
+            audience: {
+                /** @enum {string} */
+                kind: "all" | "clients" | "drivers";
+            };
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason?: string;
+        };
+        OwnerOptionalCommunicationSchedule: {
+            version: number;
+            request_hash: string;
+            /**
+             * @constant
+             * @enum {unknown}
+             */
+            confirmed: true;
+            reason?: string;
+            preview_hash: string;
+            /** Format: date-time */
+            scheduled_at: string;
+            /** @enum {string} */
+            timezone: "Africa/Dar_es_Salaam";
         };
     };
     responses: {
@@ -14896,12 +15249,8 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
                 status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -14915,7 +15264,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_templatesResponse"];
+                    "application/json": components["schemas"]["CommunicationTemplateList"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -14933,25 +15282,23 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TemplateCreate"];
+                "application/json": components["schemas"]["OwnerOptionalCommunicationTemplateCreate"];
             };
         };
         responses: {
             /** @description Successful response. */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["create_templateResponse"];
+                    "application/json": components["schemas"]["CommunicationTemplateResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -14981,7 +15328,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["get_templateResponse"];
+                    "application/json": components["schemas"]["CommunicationTemplateResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -14999,8 +15346,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 template: string;
@@ -15009,7 +15354,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TemplateEdit"];
+                "application/json": components["schemas"]["OwnerOptionalCommunicationTemplateEdit"];
             };
         };
         responses: {
@@ -15019,7 +15364,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["edit_templateResponse"];
+                    "application/json": components["schemas"]["CommunicationTemplateResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15037,8 +15382,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 template: string;
@@ -15047,7 +15390,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CopyReview"];
+                "application/json": components["schemas"]["OwnerOptionalCommunicationTemplateReview"];
             };
         };
         responses: {
@@ -15057,7 +15400,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["review_template_copyResponse"];
+                    "application/json": components["schemas"]["CommunicationTemplateResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15075,8 +15418,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 template: string;
@@ -15085,7 +15426,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["OwnerOptionalCommunicationCommand"];
             };
         };
         responses: {
@@ -15095,7 +15436,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["publish_templateResponse"];
+                    "application/json": components["schemas"]["CommunicationTemplateResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15113,12 +15454,7 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
                 status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
             };
             header?: never;
             path?: never;
@@ -15132,7 +15468,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_campaignsResponse"];
+                    "application/json": components["schemas"]["CommunicationCampaignList"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15150,25 +15486,23 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CampaignCreate"];
+                "application/json": components["schemas"]["OwnerOptionalCommunicationCampaignCreate"];
             };
         };
         responses: {
             /** @description Successful response. */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["create_campaignResponse"];
+                    "application/json": components["schemas"]["CommunicationCampaignResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15198,7 +15532,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["get_campaignResponse"];
+                    "application/json": components["schemas"]["CommunicationCampaignResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15216,8 +15550,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 campaign: string;
@@ -15226,7 +15558,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["CommunicationCommand"];
             };
         };
         responses: {
@@ -15236,7 +15568,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["preview_campaignResponse"];
+                    "application/json": components["schemas"]["CommunicationPreviewResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15254,8 +15586,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 campaign: string;
@@ -15264,7 +15594,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CampaignSchedule"];
+                "application/json": components["schemas"]["OwnerOptionalCommunicationSchedule"];
             };
         };
         responses: {
@@ -15274,7 +15604,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["schedule_campaignResponse"];
+                    "application/json": components["schemas"]["CommunicationCampaignResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15292,8 +15622,6 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": string;
-                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
-                "X-XSRF-TOKEN": string;
             };
             path: {
                 campaign: string;
@@ -15302,7 +15630,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["CommunicationCommand"];
             };
         };
         responses: {
@@ -15312,7 +15640,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["cancel_campaignResponse"];
+                    "application/json": components["schemas"]["CommunicationCampaignResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -15330,12 +15658,8 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
                 status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
-                audience?: "all" | "clients" | "drivers";
+                campaign_id?: string;
             };
             header?: never;
             path?: never;
@@ -15349,7 +15673,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_deliveriesResponse"];
+                    "application/json": components["schemas"]["CommunicationDeliveryList"];
                 };
             };
             401: components["responses"]["Error401"];
