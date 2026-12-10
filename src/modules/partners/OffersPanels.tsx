@@ -147,9 +147,11 @@ export function Onboarding() {
     queryFn: ({ signal }) => loadShops({ page: shopPage, status: 'onboarding' }, signal) });
   useExpiry(partners.error ?? shops.error);
   const stage = (partner: Partner) => partner.status === 'pending' ? { tone: 'pending' as const, label: text('Awaiting approval', 'Inasubiri idhini') }
-    : { tone: 'neutral' as const, label: text('Preparing', 'Inaandaliwa') };
+    : partner.status === 'approved' ? { tone: 'success' as const, label: text('Approved · ready to publish', 'Imeidhinishwa · tayari kuchapishwa') }
+      : { tone: 'neutral' as const, label: text('Preparing', 'Inaandaliwa') };
   const next = (partner: Partner) => partner.status === 'pending' ? text('Independent approval by another staff member', 'Idhini huru ya mfanyakazi mwingine')
-    : partner.publish_blockers[0] ? blockerLabel(partner.publish_blockers[0], text) : text('Submit for approval', 'Wasilisha kwa idhini');
+    : partner.status === 'approved' ? text('Publish the listing', 'Chapisha uorodheshaji')
+      : partner.publish_blockers[0] ? blockerLabel(partner.publish_blockers[0], text) : text('Submit for approval', 'Wasilisha kwa idhini');
   const partnerColumns: ColumnDef<Partner>[] = [
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <strong>{row.original.name}</strong> },
     { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.category },
@@ -178,7 +180,7 @@ export function Onboarding() {
   return <div className="partners-onboarding">
     {partners.isPending ? <LoadingState previousTimestamp={null}/> : partners.isError ? <Failure error={partners.error} retry={() => void partners.refetch()}/>
       : <Panel title={text('Partners in onboarding', 'Washirika wanaoandaliwa')}
-        info={<p>{text('Partners not yet approved, oldest first: being prepared (contact, address, licence and both languages checked) or awaiting independent approval. Once approved they move to the directory to be published.', 'Washirika ambao bado hawajaidhinishwa, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa) au wanaosubiri idhini huru. Wakishaidhinishwa huhamia kwenye orodha ili kuchapishwa.')}</p>}>
+        info={<p>{text('Partners not yet live, oldest first: being prepared (contact, address, licence and both languages checked), awaiting independent approval, or approved and ready to publish.', 'Washirika ambao bado hawajaanza, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa), wanaosubiri idhini huru, au walioidhinishwa na tayari kuchapishwa.')}</p>}>
         <ListToolbar count={`${partners.data.meta.pagination.total} ${text('partners', 'washirika')}`}/>
         <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
         <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
