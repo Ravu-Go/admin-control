@@ -1,0 +1,17 @@
+#!/bin/sh
+# Run the local CI (scripts/ci-local.sh) before every push. Install once per checkout:
+#   npm run ci:install-hook
+# Choose jobs:  RAVU_PREPUSH_CI="quality" git push      or  git config ravu.prepushCi "quality e2e"
+# Skip once:    RAVU_PREPUSH_CI=off git push
+# Pushes that only delete a branch are not checked.
+set -eu
+jobs=${RAVU_PREPUSH_CI:-$(git config --get ravu.prepushCi || true)}
+[ "$jobs" = "off" ] && exit 0
+deleting_only=true
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  case "$local_sha" in *[!0]*) deleting_only=false ;; esac
+done
+[ "$deleting_only" = true ] && exit 0
+root=$(git rev-parse --show-toplevel)
+# shellcheck disable=SC2086
+exec bash "$root/scripts/ci-local.sh" $jobs

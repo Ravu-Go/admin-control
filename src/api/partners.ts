@@ -128,6 +128,7 @@ const offer: z.ZodType<ConsoleOffer> = z.object({
   ...metadata, partner_id: id, partner_name: z.string(), title: copy, audience: z.enum(['all', 'clients', 'drivers']),
   status: z.enum(['draft', 'published', 'suspended', 'expired']), starts_at: timestamp, ends_at: timestamp,
   redemption_limit: z.number().int().positive().nullable(),
+  discount_percent: z.number().int().min(1).max(100).nullable(), discount_code: z.string().regex(/^[A-Z0-9]{3,24}$/).nullable(),
   redemptions: z.object({ confirmed: z.number().int().nonnegative(), pending: z.number().int().nonnegative() }), confirmed_savings: money,
 });
 const redemption: z.ZodType<ConsoleRedemption> = z.object({

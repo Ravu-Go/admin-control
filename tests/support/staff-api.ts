@@ -25,6 +25,9 @@ export async function mockStaffApi(page: Page, options: { superAdmin?: boolean; 
     // Every console page polls the Notification Center; default to nothing open. tests/support/notifications-api.ts overrides this.
     if (path.endsWith('/admin/console/notifications')) return route.fulfill({ status: 200, headers, body: JSON.stringify({ data: [],
       meta: { server_time: new Date().toISOString(), request_id: 'fixture-request', counts: { open: 0, urgent: 0, alerts: 0 } } }) });
+    // Account & security reads the signed-in staff member's own profile; tests/account-security.spec.ts overrides this.
+    if (path.endsWith('/admin/console/profile') && route.request().method() === 'GET') return route.fulfill({ status: 200, headers, body: JSON.stringify({
+      data: { staff_id: '1', display_name: 'Fictional Administrator', email: 'staff@example.test', phone: null, phone_verified: false, version: 1 }, meta: { server_time: new Date().toISOString() } }) });
     if (path.endsWith('/bootstrap')) {
       state.bootstrapCalls++;
       if (options.bootstrapStatus) return json(options.bootstrapStatus, null);

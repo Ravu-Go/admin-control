@@ -48,6 +48,18 @@ The frontend does not seed a database. Backend fictional seed commands and repor
 
 Branch from current `staging` into `admin/phase-N-description`. Conventional commit, PR into staging, green quality/browser/secrets checks and the private native-design visual check, squash merge, verify the deployed staging commit and Playwright smoke, then delete the merged work branch. Preserve `main` and `staging`; production promotion requires explicit owner sign-off. The README-only initial main commit bootstrapped this originally empty repository; no app code was committed directly to main.
 
+### Local CI
+
+GitHub Actions is not paid for, so its checks fail at once and are not a signal. Run the same jobs as `.github/workflows/ci.yml` here before pushing or merging:
+
+```bash
+npm run ci:local                      # quality, e2e, secrets, container
+bash scripts/ci-local.sh quality      # one job
+npm run ci:install-hook               # once per checkout: run it before every push
+```
+
+The pre-push hook runs every job unless `RAVU_PREPUSH_CI` (or `git config ravu.prepushCi`) names some, for example `"quality e2e"`; `RAVU_PREPUSH_CI=off git push` skips it once. `secrets` needs gitleaks and `container` needs Docker; without them the job is reported as skipped, never as passed.
+
 Owner-selected hostname: **admin.ravultd.com**, serving staging. See [Dokploy settings](deploy/DOKPLOY.md). Deployment and branch-protection configuration must be verified in the external services; source files alone do not establish them.
 
 Draft persistence is session-scoped and only accepts non-sensitive copy. Callers must scope draft keys to staff/session/record, clear them on sign-out/expiry, and re-fetch record versions on reconnect. No action is retried automatically. Confirmation retries retain their idempotency identity for unchanged input. Backend policies and audits remain mandatory in Phase 4.
