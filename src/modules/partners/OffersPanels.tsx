@@ -181,16 +181,24 @@ export function Onboarding() {
     {partners.isPending ? <LoadingState previousTimestamp={null}/> : partners.isError ? <Failure error={partners.error} retry={() => void partners.refetch()}/>
       : <Panel title={text('Partners in onboarding', 'Washirika wanaoandaliwa')}
         info={<p>{text('Partners not yet live, oldest first: being prepared (contact, address, licence and both languages checked), awaiting independent approval, or approved and ready to publish.', 'Washirika ambao bado hawajaanza, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa), wanaosubiri idhini huru, au walioidhinishwa na tayari kuchapishwa.')}</p>}>
-        <ListToolbar count={`${partners.data.meta.pagination.total} ${text('partners', 'washirika')}`}/>
-        <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
-        <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
+        {partners.data.meta.pagination.total === 0
+          ? <p className="onboarding-empty">{text('No partners are in onboarding right now. New partners appear here while they are prepared, reviewed and approved, until they are published.', 'Hakuna washirika wanaoandaliwa kwa sasa. Washirika wapya huonekana hapa wakiandaliwa, kukaguliwa na kuidhinishwa, hadi watakapochapishwa.')}</p>
+          : <>
+            <ListToolbar count={`${partners.data.meta.pagination.total} ${text('partners', 'washirika')}`}/>
+            <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
+            <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
+          </>}
       </Panel>}
     {shops.isPending ? <LoadingState previousTimestamp={null}/> : shops.isError ? <Failure error={shops.error} retry={() => void shops.refetch()}/>
       : <Panel title={text('Merchant shops awaiting review', 'Maduka yanayosubiri ukaguzi')}
         info={<p>{text('Shops merchants registered in the app, waiting for a staff decision.', 'Maduka yaliyosajiliwa na wafanyabiashara kwenye programu, yanayosubiri uamuzi wa mfanyakazi.')}</p>}>
-        <ListToolbar count={`${shops.data.meta.pagination.total} ${text('shops', 'maduka')}`}/>
-        <DataTable rows={shops.data.data} columns={shopColumns} filterable={false} externalPagination loading={shops.isFetching} previousTimestamp={null}/>
-        <Pager page={shopPage} last={shops.data.meta.pagination.last_page} onPage={setShopPage} labels={pagerLabels(text)}/>
+        {shops.data.meta.pagination.total === 0
+          ? <p className="onboarding-empty">{text('No merchant shops are waiting for review right now.', 'Hakuna maduka ya wafanyabiashara yanayosubiri ukaguzi kwa sasa.')}</p>
+          : <>
+            <ListToolbar count={`${shops.data.meta.pagination.total} ${text('shops', 'maduka')}`}/>
+            <DataTable rows={shops.data.data} columns={shopColumns} filterable={false} externalPagination loading={shops.isFetching} previousTimestamp={null}/>
+            <Pager page={shopPage} last={shops.data.meta.pagination.last_page} onPage={setShopPage} labels={pagerLabels(text)}/>
+          </>}
       </Panel>}
   </div>;
 }

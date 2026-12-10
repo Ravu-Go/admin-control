@@ -8,7 +8,7 @@ import { Icon } from '../../design/Icon';
 import { PageHeader } from '../../design/PageHeader';
 import { LoadingState } from '../../design/States';
 import { Tabs, TabPanel, useQueryChoice } from '../../design/Tabs';
-import { ago, describe, useCopy } from './notification-copy';
+import { ago, describe, kindIcon, useCopy } from './notification-copy';
 import { notificationKeys, useNotifications } from './NotificationsProvider';
 import './Notifications.css';
 
@@ -31,6 +31,7 @@ function Row({ item, compact = false, onOpen }: { item: StaffNotification; compa
   const { text, sw } = useCopy();
   const { title, detail } = describe(item, text);
   return <li className={`notification-row${item.urgency === 'urgent' && item.status === 'open' ? ' is-urgent' : ''}`}>
+    <span className="notification-icon" aria-hidden="true"><Icon name={kindIcon[item.kind]} size={20}/></span>
     <div className="notification-text">
       <div className="notification-heading">
         {item.urgency === 'urgent' && item.status === 'open' && <StatusBadge status="danger" label={text('Urgent', 'Dharura')}/>}
