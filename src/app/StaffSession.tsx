@@ -20,7 +20,13 @@ export function StaffSessionProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     const request = ++generation.current;
     try { const result = await loadStaffSession(); if (request !== generation.current) return false; setSession(result); setIdleSignedOut(false); setUnavailable(false); setChecking(false); return true; }
-    catch (error) { if (request === generation.current) { clear(); setUnavailable(!(error instanceof StaffAuthError && error.status === 401)); setChecking(false); } return false; }
+    catch (error) {
+      if (request !== generation.current) return false;
+      // Only an ended session signs out. A rate limit, timeout or dropped connection during a keepalive keeps the
+      // signed-in console; the server still refuses any request once the session has really expired.
+      if (error instanceof StaffAuthError && [401, 419].includes(error.status)) { clear(); setUnavailable(false); setChecking(false); }
+      return false;
+    }
   }, [clear]);
   useEffect(() => {
     markActivity();
