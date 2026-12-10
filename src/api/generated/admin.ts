@@ -6141,6 +6141,14 @@ export interface components {
             amount: components["schemas"]["Money"];
             evidence_ids: string[];
         };
+        /** @description Compact summary of the merchant shop a partner belongs to, so onboarding shows the partner shop and its documents. Metadata only. */
+        PartnerShopLink: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "suspended" | "archived";
+            business_licence_document: components["schemas"]["BusinessLicenceDocument"] | null;
+        };
         Partner: {
             id: string;
             /** Format: int64 */
@@ -6171,6 +6179,8 @@ export interface components {
             business_licence_number: string | null;
             business_licence_expires_on: string | null;
             business_licence_document: components["schemas"]["BusinessLicenceDocument"] | null;
+            /** @description The merchant shop this partner belongs to (by shop_id, else a shared TIN); null when none is linked. */
+            shop: components["schemas"]["PartnerShopLink"] | null;
             locations: components["schemas"]["BusinessLocation"][];
             /** @description Everything still preventing publication; empty once publishable or published. */
             publish_blockers: string[];
@@ -13488,7 +13498,7 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                /** @description Archived (deleted) partners are listed only when status=archived. onboarding lists partners not yet live (draft, pending, approved), oldest first. */
+                /** @description Archived (deleted) partners are listed only when status=archived. onboarding lists partners not yet approved (draft, pending), oldest first. The default directory excludes draft and pending, so an unapproved partner appears only under onboarding until it is approved. */
                 status?: "draft" | "pending" | "approved" | "published" | "suspended" | "archived" | "onboarding";
             };
             header?: never;
@@ -14070,7 +14080,8 @@ export interface operations {
                 page?: number;
                 per_page?: number;
                 q?: string;
-                status?: "pending" | "approved" | "rejected" | "suspended" | "archived";
+                /** @description onboarding lists shops tied to a partner that is not yet approved (by the partner shop_id, else a shared TIN), or standalone pending shops; the default list excludes them until approved. */
+                status?: "pending" | "approved" | "rejected" | "suspended" | "archived" | "onboarding";
             };
             header?: never;
             path?: never;

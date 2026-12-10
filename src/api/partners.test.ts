@@ -16,7 +16,7 @@ beforeEach(() => vi.mocked(staffRequest).mockReset());
 describe('legacy business records', () => {
   it('lists a partner that has no TIN or licence yet', async () => {
     vi.mocked(staffRequest).mockResolvedValue({ meta, data: [{ ...metadata, ...registration, name: 'Old cafe', category: 'cafes', contact_masked: '+255 *** *** 111',
-      address: 'Kariakoo', contact_verified: false, address_verified: false, consent_evidence_id: null, copy: null, status: 'draft',
+      address: 'Kariakoo', contact_verified: false, address_verified: false, consent_evidence_id: null, copy: null, status: 'draft', shop: null,
       reviews: [{ language: 'en', status: 'not_reviewed', copy_hash: '', reviewer_id: null, reviewed_at: null }],
       policy_approval: { status: 'not_approved', request_hash: null, requested_by: null, approved_by: null, approved_at: null },
       publish_blockers: ['Add the business TIN before approval.'] }] });
