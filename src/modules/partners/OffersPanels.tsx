@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { loadOffers, loadPartners, loadRedemptions, loadShops, type Audience, type ConsoleOffer, type ConsoleRedemption, type ConsoleShop, type Partner } from '../../api/partners';
-import { Panel, StatusBadge } from '../../design/components';
+import { Button, Panel, StatusBadge } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { LoadingState } from '../../design/States';
 import { ListToolbar, Pager } from '../administration/ListToolbar';
 import { blockerLabel, eatDate, statusLabel, useCopy, useExpiry, type Text } from './partner-copy';
 import { Failure } from './PartnersScreen';
+import { useStaffSession } from '../../app/StaffSession';
+import { pauseGovernedOffer, type OfferPublication } from '../../api/offer-governance';
+import { ProtectedOfferAction } from './ProtectedOfferAction';
 
 const pagerLabels = (text: Text) => ({ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') });
 const money = (minor: number) => { const value = BigInt(minor); const cents = value % 100n; return `TZS ${(value / 100n).toLocaleString('en-GB')}${cents ? '.' + String(cents).padStart(2, '0') : ''}`; };
@@ -49,6 +52,10 @@ export function OfferDirectory() {
     queryFn: ({ signal }) => loadOffers({ page: controls.page, q: controls.q, audience: controls.audience }, signal) });
   useExpiry(result.error);
   const tone = (status: ConsoleOffer['status']) => status === 'published' ? 'success' : status === 'suspended' ? 'danger' : 'neutral';
+  const { session } = useStaffSession();
+  const approve = session?.permissions.includes('marketplace.approve') ?? false;
+  const client = useQueryClient();
+  const [pause, setPause] = useState<ConsoleOffer | null>(null);
   const columns: ColumnDef<ConsoleOffer>[] = [
     { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row }) => <strong>{sw ? row.original.title.sw : row.original.title.en}</strong> },
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <Link to={`/partners/${encodeURIComponent(row.original.partner_id)}/offers`}>{row.original.partner_name}</Link> },
@@ -62,6 +69,8 @@ export function OfferDirectory() {
     { id: 'savings', header: text('Confirmed savings', 'Akiba iliyothibitishwa'), cell: ({ row }) => money(row.original.confirmed_savings.amount_minor) },
     { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => <StatusBadge status={tone(row.original.status)}
       label={row.original.status === 'expired' ? text('Expired', 'Imeisha muda') : statusLabel(row.original.status, text)}/> },
+    { id: 'actions', header: '', cell: ({ row }) => row.original.status === 'published' && approve
+      ? <Button kind="secondary" onClick={() => setPause(row.original)}>{text('Pause…', 'Sitisha…')}</Button> : null },
   ];
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
@@ -72,6 +81,12 @@ export function OfferDirectory() {
     {controls.toolbar(`${total} ${text('offers', 'ofa')}`)}
     <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
     <Pager page={controls.page} last={last_page} onPage={controls.setPage} labels={pagerLabels(text)}/>
+    {pause && <ProtectedOfferAction title={text(`Pause offer #${pause.id}`, `Sitisha ofa #${pause.id}`)} permission="marketplace.approve"
+      contextKey={`pause:${pause.id}:${pause.version}`} version={pause.version} currentVersion={pause.version} valid={approve && pause.status === 'published'}
+      onCancel={() => setPause(null)} execute={async command => {
+        const publication: OfferPublication = { id: pause.id, version: pause.version, status: 'published' };
+        await pauseGovernedOffer(publication, command); setPause(null); await client.invalidateQueries({ queryKey: ['offers'] });
+      }}/>}
   </Panel>;
 }
 

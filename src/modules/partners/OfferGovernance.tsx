@@ -1,12 +1,12 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { StaffAuthError } from '../../api/staff-auth';
 import { loadOfferContext, offerCommand, offerGovernanceKeys, pauseGovernedOffer, type OfferAction, type OfferContext, type OfferFields, type OfferProposal, type OfferPublication } from '../../api/offer-governance';
 import { useStaffSession } from '../../app/StaffSession';
-import { CriticalActionDialog } from '../../app/CriticalActionDialog';
-import { Button, ConfirmDialog, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
+import { Button, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
+import { ProtectedOfferAction } from './ProtectedOfferAction';
 import { PageHeader } from '../../design/PageHeader';
 import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { DataTable } from '../../design/DataTable';
@@ -180,12 +180,3 @@ function OfferHistory({ rows, onOpen }: { rows: OfferProposal[]; onOpen: (id: st
   return <Panel title={text('Offer proposal history', 'Historia ya mapendekezo ya ofa')} description={text('Published terms and earlier decisions are retained', 'Masharti yaliyochapishwa na maamuzi ya awali yanahifadhiwa')}><DataTable rows={rows} columns={columns} scrollLabel={text('Offer proposal history table', 'Jedwali la historia ya mapendekezo ya ofa')} filterable={false} externalPagination previousTimestamp={null}/></Panel>;
 }
 
-function ProtectedOfferAction({ title, permission, contextKey, version, currentVersion, valid, onCancel, execute, reasonOptional = false }: {
-  title: string; permission: 'marketplace.manage' | 'marketplace.approve'; contextKey: string; version: number; currentVersion: number;
-  valid: boolean; onCancel: () => void; execute: (command: ConfirmedCommand) => Promise<void>; reasonOptional?: boolean;
-}) {
-  const { text } = useCopy(); const [command, setCommand] = useState<ConfirmedCommand | null>(null); const [failed, setFailed] = useState(false); const inFlight = useRef(false);
-  if (failed) return <Panel title={text('Action was not confirmed', 'Hatua haijathibitishwa')}><p role="alert">{text('Reload current records before retrying. Your request key is retained and a fresh password check is required.', 'Pakia rekodi za sasa kabla ya kurudia. Ufunguo wa ombi lako umehifadhiwa na uhakiki mpya wa nenosiri unahitajika.')}</p><div className="offer-actions"><Button disabled={!valid || version !== currentVersion} onClick={() => setFailed(false)}>{text('Verify and retry', 'Thibitisha na ujaribu tena')}</Button><Button kind="secondary" onClick={onCancel}>{text('Close', 'Funga')}</Button></div></Panel>;
-  if (command) return <CriticalActionDialog action={permission} actionLabel={title} contextKey={contextKey} onCancel={onCancel} onVerified={() => { if (!valid || version !== currentVersion || inFlight.current) { setFailed(true); return; } inFlight.current = true; void execute(command).catch(() => setFailed(true)).finally(() => { inFlight.current = false; }); }}/ >;
-  return <ConfirmDialog title={title} reasonOptional={reasonOptional} version={version} currentVersion={currentVersion} canConfirm={valid} onCancel={onCancel} onConfirm={async value => setCommand(value)}/>;
-}
