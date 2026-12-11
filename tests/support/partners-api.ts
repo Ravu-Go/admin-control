@@ -87,6 +87,7 @@ export async function mockPartners(page: Page, permissions: components['schemas'
         policy_approval: { status: 'pending', request_hash: 'c'.repeat(64), requested_by: '1', approved_by: null, approved_at: null } };
       return json(state.partner);
     }
+    if (url.pathname.endsWith('/registration-documents')) return route.fulfill({ status: 200, headers, body: JSON.stringify({ data: [], meta: { record_version: url.pathname.includes('/shops/') ? shopFixture().version : state.partner.version, business_version: null, server_time: meta.server_time, request_id: meta.request_id } }) });
     if (url.pathname.endsWith('/partner-categories')) return json(state.categories);
     if (url.pathname.endsWith('/offers')) {
       const audience = url.searchParams.get('audience');

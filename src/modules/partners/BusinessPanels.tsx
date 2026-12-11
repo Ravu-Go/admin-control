@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RegistrationDocuments } from './RegistrationDocuments';
 import { readLicence, type BusinessLocation } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
@@ -22,9 +23,10 @@ export function RegistrationPanel({ record, kind, recordId, version, children }:
       <dt>{text('Licence expiry', 'Kuisha kwa leseni')}</dt><dd>{record.business_licence_expires_on ? <>{eatDate(`${record.business_licence_expires_on}T12:00:00+03:00`)}{expired && <> <StatusBadge status="danger" label={text('Expired', 'Imeisha muda')}/></>}</> : '—'}</dd>
       <dt>{text('Licence document', 'Hati ya leseni')}</dt><dd>{record.business_licence_document
         ? `${record.business_licence_document.mime === 'application/pdf' ? 'PDF' : text('Image', 'Picha')} · ${text('uploaded', 'imepakiwa')} ${eatDate(record.business_licence_document.uploaded_at)}`
-        : <StatusBadge status="danger" label={text('Not uploaded', 'Haijapakiwa')}/>}</dd>
+        : <span>{text('Check partner uploads below', 'Kagua hati za mshirika hapa chini')}</span>}</dd>
     </dl>
     {record.business_licence_document && <LicenceViewer kind={kind} recordId={recordId} version={version}/>}
+    <RegistrationDocuments kind={kind} recordId={recordId} version={version}/>
     {children}
   </Panel>;
 }

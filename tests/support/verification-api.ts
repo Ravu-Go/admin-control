@@ -40,7 +40,7 @@ export async function openEvidence(page:Page, waitForRender=true){
 }
 
 
-function fictionalPdf(){
+export function fictionalPdf(){
   const stream='BT /F1 18 Tf 36 220 Td (FICTIONAL PDF - NOT A REAL LICENCE) Tj 0 -40 Td (SAMPLE 123456 - Expires 18 June 2029) Tj ET';
   const objects=[
     '<< /Type /Catalog /Pages 2 0 R >>',

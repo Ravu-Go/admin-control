@@ -12,6 +12,7 @@ import { PartnersScreen } from './PartnersScreen';
 const permissions = vi.hoisted(() => ({ list: ['marketplace.read', 'marketplace.manage'] as string[] }));
 vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: { permissions: permissions.list } }) }));
 const category = (id: string, name: string, name_sw: string | null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw });
+vi.mock('../../api/partner-documents', () => ({ loadRegistrationDocuments: vi.fn(async () => ({ data: [], meta: { record_version: 3, business_version: null, server_time: '2026-12-01T08:00:00Z', request_id: null } })), readRegistrationDocument: vi.fn() }));
 vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), loadPartners: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn(),
   loadShops: vi.fn(), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn() }));
 
@@ -173,7 +174,8 @@ describe('Partner record', () => {
     vi.mocked(loadPartner).mockResolvedValue(partner());
     mountRecord();
     expect(await screen.findByText('Upload the business licence document before approval.')).toBeInTheDocument();
-    expect(screen.getByText('Not uploaded')).toBeInTheDocument();
+    expect(screen.queryByText('Not uploaded')).not.toBeInTheDocument();
+    expect(screen.getByText('Check partner uploads below')).toBeInTheDocument();
     expect(screen.getByText(/BL-2 · expires/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit for approval…' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Publish listing…' })).not.toBeInTheDocument();

@@ -4,6 +4,86 @@
  */
 
 export interface paths {
+    "/api/v1/admin/console/partners/{partner}/registration-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * list uploaded registration documents for manual review
+         * @description Read the linked merchant shop portal uploads independently of OCR outcome. Metadata excludes storage paths, original filenames and checksums. No approval state changes. availability=false means private storage is unavailable.
+         */
+        get: operations["list_partner_registration_documents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/registration-documents/{document}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * open uploaded registration evidence for manual review
+         * @description Requires current global marketplace.read and pii.disclose, MFA and a freshly consumed password proof for pii.disclose. Confirms record, linked shop and document versions. Audits purpose before returning checksum/MIME-verified private bytes. Single-use key; never stores or replays file bytes. Foreign business/branch, traversal and substituted files are denied. Opening evidence does not approve the business.
+         */
+        post: operations["read_partner_registration_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/shops/{shop}/registration-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * list uploaded registration documents for manual review
+         * @description Read the linked merchant shop portal uploads independently of OCR outcome. Metadata excludes storage paths, original filenames and checksums. No approval state changes. availability=false means private storage is unavailable.
+         */
+        get: operations["list_shop_registration_documents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/shops/{shop}/registration-documents/{document}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * open uploaded registration evidence for manual review
+         * @description Requires current global marketplace.read and pii.disclose, MFA and a freshly consumed password proof for pii.disclose. Confirms record, linked shop and document versions. Audits purpose before returning checksum/MIME-verified private bytes. Single-use key; never stores or replays file bytes. Foreign business/branch, traversal and substituted files are denied. Opening evidence does not approve the business.
+         */
+        post: operations["read_shop_registration_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/managed-users/{user}/status": {
         parameters: {
             query?: never;
@@ -4026,6 +4106,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RegistrationDocument: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            type: "business_licence" | "tin_certificate" | "brela_registration" | "owner_id" | "branch_licence";
+            location_id: string | null;
+            location_label: string | null;
+            /** @enum {string} */
+            mime: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
+            size: number;
+            /** Format: date-time */
+            uploaded_at: string;
+            available: boolean;
+        };
+        RegistrationDocumentsResponse: {
+            data: components["schemas"]["RegistrationDocument"][];
+            meta: {
+                record_version: number;
+                business_version: number | null;
+                /** Format: date-time */
+                server_time: string;
+                request_id: string | null;
+            };
+        };
+        RegistrationDocumentEvidenceRequest: {
+            version: number;
+            business_version: number;
+            document_version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            purpose: string;
+        };
         /** @description status active on a closed or deleted (archived) account reinstates it: closed_at and archived_at are cleared and the member signs in again with existing credentials; history is unchanged and the change is audited as account.reinstated. status erased permanently deletes an already deleted (archived) account: personal data, sign-in material and personal lists are erased and stored files removed, while the anonymous row keeps audit, trip, payment and ledger history linked; audited as account.erased. An erased account cannot be reinstated or changed. */
         ManagedUserStatusCommand: {
             /** @enum {string} */
@@ -9940,6 +10053,150 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_partner_registration_documents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationDocumentsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    read_partner_registration_document: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationDocumentEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Private response; no-store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_shop_registration_documents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shop: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationDocumentsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    read_shop_registration_document: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                shop: string;
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationDocumentEvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Private response; no-store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     change_managed_user_status: {
         parameters: {
             query?: never;
