@@ -174,7 +174,8 @@ describe('Partner record', () => {
     vi.mocked(loadPartner).mockResolvedValue(partner());
     mountRecord();
     expect(await screen.findByText('Upload the business licence document before approval.')).toBeInTheDocument();
-    expect(screen.getByText('Not uploaded')).toBeInTheDocument();
+    expect(screen.queryByText('Not uploaded')).not.toBeInTheDocument();
+    expect(screen.getByText('Check partner uploads below')).toBeInTheDocument();
     expect(screen.getByText(/BL-2 · expires/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit for approval…' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Publish listing…' })).not.toBeInTheDocument();
