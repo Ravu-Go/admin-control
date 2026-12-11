@@ -13,6 +13,7 @@ import { useStaffSession } from '../../app/StaffSession';
 import { pauseGovernedOffer, type OfferPublication } from '../../api/offer-governance';
 import { ProtectedOfferAction } from './ProtectedOfferAction';
 import { DeleteShopButton } from './DeleteShopButton';
+import { MerchantRegistrationsTable, useMerchantRegistrations } from './MerchantRegistrations';
 
 const pagerLabels = (text: Text) => ({ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') });
 const money = (minor: number) => { const value = BigInt(minor); const cents = value % 100n; return `TZS ${(value / 100n).toLocaleString('en-GB')}${cents ? '.' + String(cents).padStart(2, '0') : ''}`; };
@@ -148,7 +149,8 @@ export function Onboarding() {
     queryFn: ({ signal }) => loadPartners({ page, status: 'onboarding' }, signal) });
   const shops = useQuery({ queryKey: ['shops', 'onboarding', shopPage], placeholderData: keepPreviousData, retry: false,
     queryFn: ({ signal }) => loadShops({ page: shopPage, status: 'onboarding' }, signal) });
-  useExpiry(partners.error ?? shops.error);
+  const registrations = useMerchantRegistrations();
+  useExpiry(partners.error ?? shops.error ?? registrations.query.error);
   const stage = (partner: Partner) => partner.status === 'pending' ? { tone: 'pending' as const, label: text('Awaiting approval', 'Inasubiri idhini') }
     : partner.status === 'approved' ? { tone: 'success' as const, label: text('Approved · ready to publish', 'Imeidhinishwa · tayari kuchapishwa') }
       : { tone: 'neutral' as const, label: text('Preparing', 'Inaandaliwa') };
@@ -187,16 +189,28 @@ export function Onboarding() {
     </div> },
   ];
   return <div className="partners-onboarding">
-    {partners.isPending ? <LoadingState previousTimestamp={null}/> : partners.isError ? <Failure error={partners.error} retry={() => void partners.refetch()}/>
+    {partners.isPending || registrations.query.isPending ? <LoadingState previousTimestamp={null}/>
+      : partners.isError ? <Failure error={partners.error} retry={() => void partners.refetch()}/>
+      : registrations.query.isError ? <Failure error={registrations.query.error} retry={() => void registrations.query.refetch()}/>
       : <Panel title={text('Partners in onboarding', 'Washirika wanaoandaliwa')}
-        info={<p>{text('Partners not yet live, oldest first: being prepared (contact, address, licence and both languages checked), awaiting independent approval, or approved and ready to publish.', 'Washirika ambao bado hawajaanza, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa), wanaosubiri idhini huru, au walioidhinishwa na tayari kuchapishwa.')}</p>}>
-        {partners.data.meta.pagination.total === 0
-          ? <p className="onboarding-empty">{text('No partners are in onboarding right now. New partners appear here while they are prepared, reviewed and approved, until they are published.', 'Hakuna washirika wanaoandaliwa kwa sasa. Washirika wapya huonekana hapa wakiandaliwa, kukaguliwa na kuidhinishwa, hadi watakapochapishwa.')}</p>
-          : <>
-            <ListToolbar count={`${partners.data.meta.pagination.total} ${text('partners', 'washirika')}`}/>
-            <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
-            <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
-          </>}
+        info={<><p>{text('Partners not yet live, oldest first: being prepared (contact, address, licence and both languages checked), awaiting independent approval, or approved and ready to publish.', 'Washirika ambao bado hawajaanza, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa), wanaosubiri idhini huru, au walioidhinishwa na tayari kuchapishwa.')}</p>
+          <p>{text('Merchants who registered in the app show as Pending review until their TIN and business licence are verified and approved.', 'Wafanyabiashara waliosajiliwa kwenye programu huonekana kama Inasubiri ukaguzi hadi TIN na leseni ya biashara zao zithibitishwe na kuidhinishwa.')}</p></>}>
+        {(() => {
+          const linked = new Set(partners.data.data.flatMap(partner => partner.shop ? [partner.shop.id] : []));
+          const pending = registrations.query.data.data.filter(shop => !linked.has(shop.id));
+          const total = partners.data.meta.pagination.total + registrations.query.data.meta.pagination.total
+            - (registrations.query.data.data.length - pending.length);
+          if (total === 0) return <p className="onboarding-empty">{text('No partners are in onboarding right now. New partners appear here while they are prepared, reviewed and approved, until they are published.', 'Hakuna washirika wanaoandaliwa kwa sasa. Washirika wapya huonekana hapa wakiandaliwa, kukaguliwa na kuidhinishwa, hadi watakapochapishwa.')}</p>;
+          return <>
+            <ListToolbar count={`${total} ${text('partners', 'washirika')}`}/>
+            {partners.data.meta.pagination.total > 0 && <>
+              <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
+              <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
+            </>}
+            {pending.length > 0 && <MerchantRegistrationsTable rows={pending} loading={registrations.query.isFetching} page={registrations.page}
+              last={registrations.query.data.meta.pagination.last_page} onPage={registrations.setPage} pager={pagerLabels(text)} text={text}/>}
+          </>;
+        })()}
       </Panel>}
     {shops.isPending ? <LoadingState previousTimestamp={null}/> : shops.isError ? <Failure error={shops.error} retry={() => void shops.refetch()}/>
       : <Panel title={text('Merchant shops awaiting review', 'Maduka yanayosubiri ukaguzi')}
