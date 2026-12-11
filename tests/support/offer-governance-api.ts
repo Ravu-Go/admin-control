@@ -5,7 +5,7 @@ import { mockPartners, redemptionFixtures } from './partners-api';
 import { bootstrapFixture } from './staff-api';
 import { testOrigin } from './test-origin';
 
-export async function mockOfferGovernance(page: Page, options: { owner?: boolean; reviewer?: boolean; pending?: boolean; approved?: boolean; published?: boolean; readOnly?: boolean; copyApproved?: boolean; empty?: boolean } = {}) {
+export async function mockOfferGovernance(page: Page, options: { owner?: boolean; reviewer?: boolean; pending?: boolean; approved?: boolean; published?: boolean; readOnly?: boolean; copyApproved?: boolean; empty?: boolean; partnerMade?: boolean } = {}) {
   const permissions: components['schemas']['Bootstrap']['permissions'] = options.readOnly ? ['marketplace.read'] : options.owner ? ['marketplace.read', 'marketplace.manage', 'marketplace.approve'] : options.reviewer || options.pending || options.approved || options.published ? ['marketplace.read', 'marketplace.approve'] : ['marketplace.read', 'marketplace.manage'];
   const directory = await mockPartners(page, permissions);
   const actor = options.reviewer || options.pending || options.approved || options.published ? '2' : '1';
@@ -63,6 +63,14 @@ export async function mockOfferGovernance(page: Page, options: { owner?: boolean
     const url = new URL(route.request().url()); state.queries.push(url.pathname + url.search);
     const rows = state.redemptions.filter(item => !url.searchParams.get('partner_id') || item.partner_id === url.searchParams.get('partner_id'));
     return route.fulfill({ headers, json: { data: rows, meta: { server_time: new Date().toISOString(), pagination: { page: 1, per_page: 25, total: rows.length, last_page: 1 } } } });
+  });
+  const request = (id: string, status: 'submitted' | 'proposed', draft: string | null, en: string) => ({ id, version: 1, status, shop_id: '31', shop_name: 'TEST Example workshop shop', requested_by: '501',
+    title: { en, sw: en }, terms: { en: 'Fictional terms', sw: 'Masharti ya majaribio' }, audience: 'all' as const, eligible_plans: null, discount_percent: 10, discount_code: `TESTD${id}`,
+    starts_at: '2027-02-01T00:00:00Z', ends_at: '2027-03-01T00:00:00Z', redemption_limit: null, partner: { id: '7', name: 'TEST Example workshop', version: 3 }, draft_id: draft, decline_reason: null, created_at: '2026-12-01T00:00:00Z' });
+  const offerRequests = [request('61', 'submitted', null, 'Fictional partner request awaiting staff'), ...(options.partnerMade ? [request('60', 'proposed', '51', 'Fictional partner request')] : [])];
+  await page.route('**/api/v1/admin/console/offer-requests**', async route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    return route.fulfill({ headers, json: { data: { requests: offerRequests, pagination: { page: 1, per_page: 100, last_page: 1, total: offerRequests.length } }, meta: { server_time: new Date().toISOString(), savings_changed: false } } });
   });
   await page.route(/\/api\/v1\/admin\/console\/(partners\/7\/(offer-governance|offer-drafts)|offers\/\d+\/pause)/, async route => {
     const request = route.request(); const path = new URL(request.url()).pathname;

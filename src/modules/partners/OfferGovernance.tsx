@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { StaffAuthError } from '../../api/staff-auth';
-import { loadOfferContext, offerCommand, offerGovernanceKeys, pauseGovernedOffer, type OfferAction, type OfferContext, type OfferFields, type OfferProposal, type OfferPublication } from '../../api/offer-governance';
+import { loadOfferContext, loadOfferRequests, offerCommand, offerGovernanceKeys, pauseGovernedOffer, type OfferAction, type OfferContext, type OfferFields, type OfferProposal, type OfferPublication, type OfferRequest } from '../../api/offer-governance';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
 import { ProtectedOfferAction } from './ProtectedOfferAction';
@@ -15,7 +15,7 @@ import { Pager } from '../administration/ListToolbar';
 import { PartnerRecordTabs } from './PartnerRecordTabs';
 import { RedemptionList } from './OffersPanels';
 import { Failure } from './PartnersScreen';
-import { blockerLabel, useCopy, useExpiry, type Text } from './partner-copy';
+import { blockerLabel, eatDate, useCopy, useExpiry, type Text } from './partner-copy';
 import './Partners.css';
 import './OfferGovernance.css';
 
@@ -48,11 +48,12 @@ export function OfferGovernance() {
   const accessLost = query.error instanceof StaffAuthError && [401, 403, 419].includes(query.error.status);
   if (denied || accessLost || query.isError && !query.data) return <Failure error={denied ? new StaffAuthError(403, 'forbidden') : query.error} retry={() => { setDenied(false); void query.refetch(); }}/>;
   if (query.isPending || !query.data) return <LoadingState previousTimestamp={null}/>;
-  const data = query.data.data; const selected = params.get('draft') ?? data.drafts[0]?.id ?? 'new';
+  const data = query.data.data; const selected = params.get('draft');
   const row = data.drafts.find(item => item.id === selected) ?? null;
   const view = params.get('view') === 'history' ? 'history' : params.get('view') === 'redemptions' ? 'redemptions' : 'offers';
   const manage = session?.permissions.includes('marketplace.manage') ?? false; const approve = session?.permissions.includes('marketplace.approve') ?? false;
   const choose = (id: string) => setParams(old => { const next = new URLSearchParams(old); next.set('draft', id); next.set('view', 'offers'); return next; });
+  const closeEditor = () => setParams(old => { const next = new URLSearchParams(old); next.delete('draft'); return next; });
   const saved = async (record: OfferProposal) => {
     await client.invalidateQueries({ queryKey: offerGovernanceKeys.all(partnerId) });
     await client.invalidateQueries({ queryKey: ['offers'] });
@@ -64,20 +65,20 @@ export function OfferGovernance() {
     <PageHeader title={`${data.partner.name} · ${text('Partner record', 'Rekodi ya mshirika')}`} subtitle={data.partner.category}
       above={<Breadcrumbs items={[{ label: text('Partners and offers', 'Washirika na ofa'), to: '/partners' }, { label: data.partner.name }]}/>}
       action={approve && row?.publication?.status === 'published' ? <Button kind="secondary" disabled={query.isError || query.isFetching} onClick={() => setPause(row.publication)}>{text('Pause offer…', 'Sitisha ofa…')} #{row.publication.id}</Button> : undefined}/>
-    <div className="offer-navigation"><PartnerRecordTabs partnerId={partnerId} active={view} query={params}/>{view === 'offers' && <div className="offer-toolbar"><label>{text('Offer draft', 'Rasimu ya ofa')}<select value={selected} onChange={event => choose(event.target.value)}>
-        {manage && <option value="new">{text('New draft', 'Rasimu mpya')}</option>}
-        {data.drafts.map(item => <option key={item.id} value={item.id}>#{item.id} · {statusLabel(item.status, text)}</option>)}
-      </select></label><Button kind="secondary" disabled={query.isFetching} onClick={() => { void query.refetch(); }}>{text('Reload', 'Pakia upya')}</Button></div>}</div>
+    <div className="offer-navigation"><PartnerRecordTabs partnerId={partnerId} active={view} query={params}/>{view === 'offers' && <div className="offer-toolbar">
+        {selected !== null ? <Button kind="secondary" onClick={closeEditor}>← {text('All offers', 'Ofa zote')}</Button>
+          : manage && <Button onClick={() => choose('new')}>{text('Add offer', 'Ongeza ofa')}</Button>}
+        <Button kind="secondary" disabled={query.isFetching} onClick={() => { void query.refetch(); }}>{text('Reload', 'Pakia upya')}</Button></div>}</div>
     {notice && <p role="status">{notice}</p>}
     {query.isError && <Failure error={query.error} retry={() => { void query.refetch(); }}/>}
-    {view === 'offers' && <>
-
+    {view === 'offers' && selected === null && <PartnerOfferList partnerId={partnerId} rows={data.drafts} canAdd={manage} onOpen={choose}/>}
+    {view === 'offers' && selected !== null && <>
       {selected !== 'new' && !row ? <Panel title={text('Draft unavailable', 'Rasimu haipatikani')}><p>{text('Choose a draft on this page or load another page.', 'Chagua rasimu kwenye ukurasa huu au pakia ukurasa mwingine.')}</p></Panel>
         : !row && !manage ? <Panel title={text('No offer draft selected', 'Hakuna rasimu ya ofa iliyochaguliwa')}><p>{text('Choose a submitted draft to review. No offer has been published from this view.', 'Chagua rasimu iliyowasilishwa ili ukague. Hakuna ofa iliyochapishwa kutoka hapa.')}</p></Panel>
           : <OfferEditor key={row?.id ?? 'new'} partner={data.partner} live={row} plans={data.plans} unavailable={query.isError} canCreate={manage} onSaved={saved} onDenied={onDenied}/>}
     </>}
     {view === 'history' && <OfferHistory rows={data.drafts} onOpen={choose}/>}
-    {view !== 'redemptions' && <Pager page={page} last={data.pagination.last_page} onPage={value => setParams(old => { const next = new URLSearchParams(old); next.set('page', String(value)); next.delete('draft'); return next; })}
+    {(view === 'history' || view === 'offers' && selected === null) && <Pager page={page} last={data.pagination.last_page} onPage={value => setParams(old => { const next = new URLSearchParams(old); next.set('page', String(value)); next.delete('draft'); return next; })}
       labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/ >}
     {view !== 'history' && <RedemptionList partnerId={partnerId} evidence/>}
     {pause && <ProtectedOfferAction title={text(`Pause offer #${pause.id}`, `Sitisha ofa #${pause.id}`)} permission="marketplace.approve" contextKey={`pause:${pause.id}:${pause.version}`} version={pause.version} currentVersion={publication?.version ?? -1} valid={canPause} onCancel={() => setPause(null)} execute={async command => {
@@ -180,3 +181,48 @@ function OfferHistory({ rows, onOpen }: { rows: OfferProposal[]; onOpen: (id: st
   return <Panel title={text('Offer proposal history', 'Historia ya mapendekezo ya ofa')} description={text('Published terms and earlier decisions are retained', 'Masharti yaliyochapishwa na maamuzi ya awali yanahifadhiwa')}><DataTable rows={rows} columns={columns} scrollLabel={text('Offer proposal history table', 'Jedwali la historia ya mapendekezo ya ofa')} filterable={false} externalPagination previousTimestamp={null}/></Panel>;
 }
 
+
+type Origin = { kind: 'partner' | 'staff' | 'unknown'; request?: OfferRequest };
+function originOf(draft: OfferProposal, requests: { requests: OfferRequest[]; complete: boolean } | undefined): Origin {
+  if (!requests) return { kind: 'unknown' };
+  const request = requests.requests.find(item => item.draft_id === draft.id);
+  // A proposal made from a shop owner's request keeps the request's draft_id. Without every request loaded, an unmatched proposal is not proven staff-made.
+  return request ? { kind: 'partner', request } : requests.complete ? { kind: 'staff' } : { kind: 'unknown' };
+}
+
+/** Every proposal for this partner, whether its shop owner sent it from the merchant app or Ravu staff drafted it. The draft form opens only from here. */
+function PartnerOfferList({ partnerId, rows, canAdd, onOpen }: { partnerId: string; rows: OfferProposal[]; canAdd: boolean; onOpen: (id: string) => void }) {
+  const { text, sw } = useCopy();
+  const requests = useQuery({ queryKey: ['partners', 'offer-requests'], queryFn: ({ signal }) => loadOfferRequests(signal), retry: false, refetchInterval: 30_000 });
+  const known = requests.data;
+  const waiting = (known?.requests ?? []).filter(item => item.status === 'submitted' && item.partner?.id === partnerId);
+  const title = (copy: { en: string; sw: string }) => (sw ? copy.sw || copy.en : copy.en || copy.sw);
+  const when = (value: string | null) => value ? eatDate(value) : text('Not set', 'Haijawekwa');
+  const status = (row: OfferProposal) => row.publication
+    ? <StatusBadge status={row.publication.status === 'published' ? 'success' : 'danger'} label={row.publication.status === 'published' ? text('Live', 'Inatumika') : text('Paused', 'Imesitishwa')}/>
+    : <StatusBadge status={row.status === 'rejected' ? 'danger' : row.status === 'draft' ? 'neutral' : 'pending'} label={statusLabel(row.status, text)}/>;
+  const source = (row: OfferProposal) => {
+    const origin = originOf(row, known);
+    if (origin.kind === 'partner') return <span>{text('Partner', 'Mshirika')}<small className="muted"> · {text('merchant app', 'programu ya mfanyabiashara')}{origin.request?.discount_code ? ` · ${origin.request.discount_code}` : ''}</small></span>;
+    if (origin.kind === 'staff') return <span>{text('Ravu staff', 'Wafanyakazi wa Ravu')}<small className="muted"> · #{row.requested_by}</small></span>;
+    return <span>{text('Not confirmed', 'Haijathibitishwa')}<small className="muted"> · {text('drafted by', 'imeandaliwa na')} #{row.requested_by}</small></span>;
+  };
+  const columns: ColumnDef<OfferProposal>[] = [
+    { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row }) => <Button kind="ghost" onClick={() => onOpen(row.original.id)}>{title(row.original.fields.title) || text('Untitled offer', 'Ofa isiyo na jina')} · #{row.original.id}</Button> },
+    { id: 'source', header: text('Added by', 'Imeongezwa na'), cell: ({ row }) => source(row.original) },
+    { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => status(row.original) },
+    { id: 'starts', header: text('Starts · EAT', 'Inaanza · EAT'), cell: ({ row }) => when(row.original.fields.starts_at) },
+    { id: 'ends', header: text('Ends · EAT', 'Inaisha · EAT'), cell: ({ row }) => when(row.original.fields.ends_at) },
+    { id: 'open', header: text('Action', 'Hatua'), cell: ({ row }) => <Button kind="secondary" onClick={() => onOpen(row.original.id)}>{row.original.can_edit ? text('Edit', 'Hariri') : text('Open', 'Fungua')}</Button> },
+  ];
+  return <Panel title={text('Offers', 'Ofa')} description={text('Offers this partner sent from the merchant app and offers Ravu staff drafted. Publishing still needs Super Administrator approval.', 'Ofa ambazo mshirika huyu alituma kutoka programu ya mfanyabiashara na ofa zilizoandaliwa na wafanyakazi wa Ravu. Uchapishaji bado unahitaji idhini ya Msimamizi Mkuu.')}>
+    {requests.isError && <p className="offer-caption" role="status">{text('Who published each offer could not be loaded. Reload to try again.', 'Imeshindikana kupakia aliyechapisha kila ofa. Pakia upya ujaribu tena.')}</p>}
+    <DataTable rows={rows} columns={columns} scrollLabel={text('Partner offers table', 'Jedwali la ofa za mshirika')} filterable={false} externalPagination previousTimestamp={null}
+      emptyMessage={canAdd ? text('No offers yet. Use Add offer to draft the first one.', 'Hakuna ofa bado. Tumia Ongeza ofa kuandaa ya kwanza.') : text('No offers yet.', 'Hakuna ofa bado.')}/>
+    {waiting.length > 0 && <div className="offer-requests">
+      <h3>{text('Sent by the partner, waiting for staff', 'Zilizotumwa na mshirika, zinasubiri wafanyakazi')}</h3>
+      <ul>{waiting.map(item => <li key={item.id}><strong>{title(item.title)}</strong> · {item.discount_code} · {eatDate(item.starts_at)} – {eatDate(item.ends_at)}</li>)}</ul>
+      <p className="offer-caption">{text('These are not offers yet. Staff turn each request into a proposal before review and publishing.', 'Hizi bado si ofa. Wafanyakazi hubadilisha kila ombi kuwa pendekezo kabla ya ukaguzi na uchapishaji.')}</p>
+    </div>}
+  </Panel>;
+}
