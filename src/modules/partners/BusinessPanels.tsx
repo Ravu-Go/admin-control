@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { RegistrationDocuments } from './RegistrationDocuments';
+import { DocumentChecklist, useUploads } from './DocumentStatus';
 import { readLicence, type BusinessLocation } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
@@ -15,16 +16,15 @@ interface Registration {
 
 export function RegistrationPanel({ record, kind, recordId, version, children }: { record: Registration; kind: 'partners' | 'shops'; recordId: string; version: number; children?: React.ReactNode }) {
   const { text } = useCopy();
+  const uploads = useUploads(kind, recordId, version);
   const expired = record.business_licence_expires_on !== null && new Date(`${record.business_licence_expires_on}T23:59:59+03:00`) < new Date();
   return <Panel title={text('Tax and licence', 'Kodi na leseni')} description={text('Branches reuse these unless they carry their own.', 'Matawi hutumia hizi isipokuwa yana zake.')}>
     <dl className="partner-facts">
       <dt>TIN</dt><dd>{record.tin ? tinLabel(record.tin) : <StatusBadge status="danger" label={text('Missing', 'Haipo')}/>}</dd>
       <dt>{text('Business licence', 'Leseni ya biashara')}</dt><dd>{record.business_licence_number ?? <StatusBadge status="danger" label={text('Missing', 'Haipo')}/>}</dd>
       <dt>{text('Licence expiry', 'Kuisha kwa leseni')}</dt><dd>{record.business_licence_expires_on ? <>{eatDate(`${record.business_licence_expires_on}T12:00:00+03:00`)}{expired && <> <StatusBadge status="danger" label={text('Expired', 'Imeisha muda')}/></>}</> : '—'}</dd>
-      <dt>{text('Licence document', 'Hati ya leseni')}</dt><dd>{record.business_licence_document
-        ? `${record.business_licence_document.mime === 'application/pdf' ? 'PDF' : text('Image', 'Picha')} · ${text('uploaded', 'imepakiwa')} ${eatDate(record.business_licence_document.uploaded_at)}`
-        : <span>{text('Check partner uploads below', 'Kagua hati za mshirika hapa chini')}</span>}</dd>
     </dl>
+    <DocumentChecklist appLicence={record.business_licence_document} uploads={uploads} label={text('Registration documents', 'Hati za usajili')}/>
     {record.business_licence_document && <LicenceViewer kind={kind} recordId={recordId} version={version}/>}
     <RegistrationDocuments kind={kind} recordId={recordId} version={version}/>
     {children}

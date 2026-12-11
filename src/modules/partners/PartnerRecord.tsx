@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadPartner, runPartnerStep, uploadPartnerLicence, type Partner, type PartnerStep } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
@@ -9,10 +9,11 @@ import { PageHeader } from '../../design/PageHeader';
 import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { LoadingState } from '../../design/States';
 import { Blockers, LocationsPanel, RegistrationPanel } from './BusinessPanels';
+import { BusinessDetailsPanel, MerchantShopsPanel } from './BusinessProfile';
 import { PartnerRecordTabs } from './PartnerRecordTabs';
 import { PartnerForm } from './PartnerForm';
 import { Failure } from './PartnersScreen';
-import { blockerLabel, eatDate, failureMessage, partnerStatusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
+import { blockerLabel, failureMessage, partnerStatusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
 import './Partners.css';
 
 type StepKind = 'verification' | 'copy-en' | 'copy-sw' | 'submit' | 'review' | 'publish';
@@ -69,21 +70,13 @@ export function PartnerRecordScreen() {
     {partner.status === 'archived' && <p role="status">{text('This partner was deleted. Its history is kept; reinstate it from Deleted in the partner directory to make changes.', 'Mshirika huyu amefutwa. Historia yake imehifadhiwa; mrejeshe kutoka Zilizofutwa kwenye orodha ya washirika ili kufanya mabadiliko.')}</p>}
     <div className="partner-record-grid">
       <div className="partner-column">
+        <BusinessDetailsPanel partner={partner}/>
         <RegistrationPanel record={partner} kind="partners" recordId={partner.id} version={partner.version}>
           {canManage && partner.status !== 'archived' && step !== 'licence' && <Button kind="secondary" onClick={() => { setNotice(''); setStep('licence'); }}>{partner.business_licence_document ? text('Replace licence document…', 'Badilisha hati ya leseni…') : text('Upload licence document…', 'Pakia hati ya leseni…')}</Button>}
           {step === 'licence' && <LicenceUpload partner={partner} onCancel={() => setStep(null)} onSaved={updated => void saved(updated, text('Licence document uploaded. Any earlier approval was withdrawn.', 'Hati ya leseni imepakiwa. Idhini ya awali imeondolewa.'))}/>}
         </RegistrationPanel>
         <LocationsPanel locations={partner.locations}/>
-        {partner.shop && <Panel title={text('Merchant shop', 'Duka la mfanyabiashara')}
-          description={text('This partner belongs to a merchant shop. Open it to review the shop and its uploaded documents.', 'Mshirika huyu ni wa duka la mfanyabiashara. Lifungue kukagua duka na hati zake zilizopakiwa.')}>
-          <dl className="partner-facts">
-            <dt>{text('Shop', 'Duka')}</dt><dd><Link to={`/partners/shops/${encodeURIComponent(partner.shop.id)}`}>{partner.shop.name}</Link></dd>
-            <dt>{text('Status', 'Hali')}</dt><dd>{partner.shop.status}</dd>
-            <dt>{text('Licence document', 'Hati ya leseni')}</dt><dd>{partner.shop.business_licence_document
-              ? `${partner.shop.business_licence_document.mime === 'application/pdf' ? 'PDF' : text('Image', 'Picha')} · ${text('uploaded', 'imepakiwa')} ${eatDate(partner.shop.business_licence_document.uploaded_at)}`
-              : text('Not uploaded', 'Haijapakiwa')}</dd>
-          </dl>
-        </Panel>}
+        <MerchantShopsPanel partner={partner}/>
         <Panel title={text('Member-facing copy', 'Maandishi kwa wanachama')} description={text('Each language is reviewed separately by someone other than its author.', 'Kila lugha hukaguliwa kando na mtu asiye mwandishi wake.')}>
           {partner.copy ? <dl className="partner-facts">{partner.reviews.map(review => <div key={review.language} className="partner-copy">
             <dt>{review.language === 'en' ? text('English', 'Kiingereza') : text('Swahili', 'Kiswahili')} <StatusBadge status={review.status === 'approved' ? 'success' : review.status === 'rejected' ? 'danger' : 'neutral'}

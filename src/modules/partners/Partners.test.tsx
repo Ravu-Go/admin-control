@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../app/i18n';
+import { loadRegistrationDocuments } from '../../api/partner-documents';
 import { createPartner, createPartnerCategory, editPartner, loadPartner, loadPartners, runPartnerStep, type Partner } from '../../api/partners';
 import { PartnerForm, partnerCommand } from './PartnerForm';
 import { PartnerRecordScreen } from './PartnerRecord';
@@ -14,14 +15,14 @@ vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.f
 const category = (id: string, name: string, name_sw: string | null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw });
 vi.mock('../../api/partner-documents', () => ({ loadRegistrationDocuments: vi.fn(async () => ({ data: [], meta: { record_version: 3, business_version: null, server_time: '2026-12-01T08:00:00Z', request_id: null } })), readRegistrationDocument: vi.fn() }));
 vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), loadPartners: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn(),
-  loadShops: vi.fn(), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn() }));
+  loadShops: vi.fn(), loadShop: vi.fn(async () => { throw new Error('not loaded'); }), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn() }));
 
 function partner(overrides: Partial<Partner> = {}): Partner {
   return {
     id: '7', version: 3, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: '1', updated_by: '1',
     name: 'Example Café', category: 'Restaurants', contact_masked: '+255 *** *** 678', address: 'Samora Avenue', contact_verified: false, address_verified: false,
     consent_evidence_id: 'consent-1', copy: { en: 'Ten percent off.', sw: 'Punguzo la asilimia kumi.' }, status: 'draft',
-    shop: null,
+    shop: null, owner: null, shops: [],
     reviews: [{ language: 'en', status: 'not_reviewed', copy_hash: 'a'.repeat(64), reviewer_id: null, reviewed_at: null },
       { language: 'sw', status: 'not_reviewed', copy_hash: 'b'.repeat(64), reviewer_id: null, reviewed_at: null }],
     policy_approval: { status: 'not_approved', request_hash: null, requested_by: null, approved_by: null, approved_at: null },
@@ -174,8 +175,9 @@ describe('Partner record', () => {
     vi.mocked(loadPartner).mockResolvedValue(partner());
     mountRecord();
     expect(await screen.findByText('Upload the business licence document before approval.')).toBeInTheDocument();
-    expect(screen.queryByText('Not uploaded')).not.toBeInTheDocument();
-    expect(screen.getByText('Check partner uploads below')).toBeInTheDocument();
+    const documents = await screen.findByRole('region', { name: 'Registration documents' });
+    expect(await within(documents).findByText('0 of 4 documents on file')).toBeInTheDocument();
+    expect(within(documents).getAllByText('Not uploaded')).toHaveLength(4);
     expect(screen.getByText(/BL-2 · expires/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit for approval…' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Publish listing…' })).not.toBeInTheDocument();
@@ -196,11 +198,52 @@ describe('Partner record', () => {
     mountRecord();
     expect(await screen.findByText('Merchant shop')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Kahawa Shop' })).toHaveAttribute('href', '/partners/shops/55');
-    expect(screen.getByText(/PDF · uploaded/)).toBeInTheDocument();
+    const shopDocuments = screen.getByRole('region', { name: 'Shop documents' });
+    expect(await within(shopDocuments).findByText(/Uploaded · PDF · 2 Dec 2026/)).toBeInTheDocument();
+  });
+  it('marks a business licence uploaded on the partner portal as on file, the same as the licence document', async () => {
+    vi.mocked(loadPartner).mockResolvedValue(partner());
+    vi.mocked(loadRegistrationDocuments).mockResolvedValueOnce({ data: [
+      { id: '1', version: 1, type: 'business_licence', location_id: null, location_label: null, mime: 'image/jpeg', size: 140_000, uploaded_at: '2026-12-11T08:00:00Z', available: true },
+      { id: '2', version: 1, type: 'tin_certificate', location_id: null, location_label: null, mime: 'application/pdf', size: 826_000, uploaded_at: '2026-12-10T08:00:00Z', available: true },
+    ], meta: { record_version: 3, business_version: 1, server_time: '2026-12-11T08:00:00Z', request_id: null } });
+    mountRecord();
+    const documents = await screen.findByRole('region', { name: 'Registration documents' });
+    expect(await within(documents).findByText('2 of 4 documents on file')).toBeInTheDocument();
+    const licence = within(documents).getByText('Business licence').closest('li')!;
+    expect(licence).toHaveClass('is-on-file');
+    expect(licence).toHaveTextContent('Uploaded · Image · 11 Dec 2026');
+    expect(within(documents).getByText('TIN certificate').closest('li')).toHaveClass('is-on-file');
+    expect(within(documents).getByText('Owner’s ID').closest('li')).toHaveClass('is-missing');
+  });
+  it('shows the merchant behind the partner with a masked email and lists the merchant’s other shops', async () => {
+    const shop = (id: string, name: string, status: 'approved' | 'pending') => ({ id, name, status, business_licence_document: null });
+    vi.mocked(loadPartner).mockResolvedValue(partner({ shop: shop('55', 'Kahawa Shop', 'approved'), shops: [shop('55', 'Kahawa Shop', 'approved'), shop('56', 'Kahawa Two', 'pending')],
+      owner: { name: 'Asha Merchant', email_masked: 'a***@example.test', phone_masked: '+255 *** *** 678', status: 'active' } }));
+    mountRecord();
+    expect(await screen.findByText('Merchant shops · 2')).toBeInTheDocument();
+    expect(screen.getByText('Asha Merchant')).toBeInTheDocument();
+    expect(screen.getByText('a***@example.test')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kahawa Two' })).toHaveAttribute('href', '/partners/shops/56');
+    expect(screen.getByText(/Passwords are never shown/)).toBeInTheDocument();
   });
 });
 
 describe('Partner directory actions', () => {
+  it('shows each partner’s merchant, masked email, shops on hover, category and listing', async () => {
+    const user = userEvent.setup();
+    const shop = (id: string, name: string) => ({ id, name, status: 'approved' as const, business_licence_document: null });
+    vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'published', shop: shop('55', 'Kahawa Shop'), shops: [shop('55', 'Kahawa Shop'), shop('56', 'Kahawa Two')],
+      owner: { name: 'Asha Merchant', email_masked: 'a***@example.test', phone_masked: null, status: 'active' } })]));
+    wrap(<PartnersScreen/>, '/partners');
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'Business category' })).toBeInTheDocument();
+    expect(within(table).getByText('Asha Merchant')).toBeInTheDocument();
+    expect(within(table).getByText('a***@example.test')).toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: 'Kahawa Shop' })).toHaveAttribute('href', '/partners/shops/55');
+    await user.click(within(table).getByRole('button', { name: 'Show all 2 shops of Example Café' }));
+    expect(await screen.findByRole('link', { name: /Kahawa Two/ })).toHaveAttribute('href', '/partners/shops/56');
+  });
   it('offers edit to managers and disable or delete to approvers, each confirmed and versioned', async () => {
     const user = userEvent.setup();
     permissions.list = ['marketplace.read', 'marketplace.manage', 'marketplace.approve'];
