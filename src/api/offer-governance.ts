@@ -65,7 +65,7 @@ export async function pauseGovernedOffer(publication: OfferPublication, command:
 }
 
 const offerRequestSchema = z.object({
-  id, status: z.enum(['submitted', 'withdrawn', 'proposed', 'declined']), shop_id: id, shop_name: z.string().nullable(), requested_by: id,
+  id, version, status: z.enum(['submitted', 'withdrawn', 'proposed', 'declined']), shop_id: id, shop_name: z.string().nullable(), requested_by: id,
   title: copy, audience: z.enum(['all', 'clients', 'drivers']), discount_percent: z.number().int(), discount_code: z.string(),
   starts_at: date, ends_at: date, partner: z.object({ id, name: z.string(), version }).nullable(), draft_id: id.nullable(),
 });
@@ -80,4 +80,18 @@ const offerRequests = z.object({
 export async function loadOfferRequests(signal?: AbortSignal) {
   const body = parse(offerRequests, await staffRequest(`${base}/offer-requests?per_page=100`, undefined, signal)).data;
   return { requests: body.requests, complete: body.pagination.total <= body.requests.length };
+}
+const proposed = z.object({ data: z.object({ request: offerRequestSchema, proposal: offerProposalSchema, published: z.boolean().optional() }), meta });
+/**
+ * Turn a partner's request into a proposal for this partner. With `publish`, a Super Administrator approves and
+ * publishes it in the same step when its terms are complete; otherwise the proposal stays open for editing.
+ */
+export async function proposeOfferRequest(request: OfferRequest, partner: { id: string; version: number }, publish: boolean, command: ConfirmedCommand) {
+  const body = { version: command.version, reason: command.reason, confirmed: command.confirmed, partner_id: Number(partner.id), partner_version: partner.version, ...(publish ? { publish: true } : {}) };
+  const data = parse(proposed, await staffRequest(`${base}/offer-requests/${encodeURIComponent(request.id)}/proposal`, body, undefined, false, command.idempotencyKey)).data;
+  return { request: data.request, proposal: data.proposal, published: data.published === true };
+}
+export async function declineOfferRequest(request: OfferRequest, command: ConfirmedCommand) {
+  const body = { version: command.version, reason: command.reason, confirmed: command.confirmed };
+  return parse(z.object({ data: z.object({ request: offerRequestSchema }), meta }), await staffRequest(`${base}/offer-requests/${encodeURIComponent(request.id)}/decline`, body, undefined, false, command.idempotencyKey)).data.request;
 }
