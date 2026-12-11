@@ -89,7 +89,7 @@ export function MembershipDrafts() {
             {benefits.length > 0 ? <details className="proposal-card-benefits"><summary>{text(`${benefits.length} benefits`, `Manufaa ${benefits.length}`)}</summary><BenefitList items={benefits} bilingual/></details>
               : <p className="proposal-card-meta">{text('Benefits not proposed', 'Manufaa hayajapendekezwa')}</p>}
             <div className="proposal-card-actions">
-              {record.status === 'draft' && mine && canManage && <><Button kind="secondary" disabled={proposals.isFetching} onClick={() => open({ plan: live ?? null, draft: record })}>{text('Edit draft', 'Hariri rasimu')}</Button>
+              {record.status === 'draft' && (mine || owner) && canManage && <><Button kind="secondary" disabled={proposals.isFetching} onClick={() => open({ plan: live ?? null, draft: record })}>{text('Edit draft', 'Hariri rasimu')}</Button>
                 {!owner && <Button disabled={proposals.isFetching} onClick={() => setAction({ record, action: 'submit', decision: 'approve' })}>{text('Submit for review', 'Wasilisha kwa ukaguzi')}</Button>}</>}
               {record.status === 'pending' && canReview && <><Button disabled={proposals.isFetching} onClick={() => setAction({ record, action: 'review', decision: 'approve' })}>{text('Approve', 'Idhinisha')}</Button><Button kind="secondary" disabled={proposals.isFetching} onClick={() => setAction({ record, action: 'review', decision: 'reject' })}>{text('Reject', 'Kataa')}</Button></>}
               {record.status === 'pending' && !owner && <p className="proposal-card-wait">{text('Waiting for a Super Administrator to review.', 'Inasubiri Msimamizi Mkuu aikague.')}</p>}

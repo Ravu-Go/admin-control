@@ -4784,6 +4784,8 @@ export interface components {
             status: "pending" | "approved" | "rejected" | "executing" | "awaiting_provider" | "completed" | "failed";
             requested_by: string;
             reviewed_by: string | null;
+            /** @description True when a Super Administrator decided a request they raised themselves. */
+            owner_approval?: boolean;
             amount_minor: number;
             /** @enum {string} */
             currency: "TZS";
@@ -8932,6 +8934,8 @@ export interface components {
             data: {
                 request: components["schemas"]["ConsoleOfferRequest"];
                 proposal: components["schemas"]["ConsoleOfferProposal"];
+                /** @description True when a Super Administrator converted and published the request in one step. */
+                published?: boolean;
             };
             meta: {
                 /** Format: date-time */
@@ -8948,6 +8952,8 @@ export interface components {
             reason: string;
             partner_id: number;
             partner_version: number;
+            /** @description Super Administrator only: approve and publish the offer in the same step when its terms are complete. */
+            publish?: boolean;
         };
         OwnerOptionalOfferGovernanceCreate: {
             /** @enum {boolean} */

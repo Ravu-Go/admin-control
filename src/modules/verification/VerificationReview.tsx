@@ -46,7 +46,8 @@ function ReviewWorkspace({caseRecord,document:doc,rejecting,setMode,selectDocume
   const canDisclose=!!session?.permissions.includes('pii.disclose');
   const canClaim=!!session?.permissions.includes('verification.review')&&!caseRecord.closed_at&&(!caseRecord.assigned_to||caseRecord.assigned_to===session.staff_id||session.is_super_admin===true);
   const owned=caseRecord.assigned_to===session?.staff_id;
-  const canReview=owned&&!caseRecord.closed_at&&!!session?.permissions.includes('verification.review')&&['under_review','pending'].includes(doc.status);
+  // A Super Administrator decides any open case; deciding takes it over and is audited.
+  const canReview=(owned||session?.is_super_admin===true)&&!caseRecord.closed_at&&!!session?.permissions.includes('verification.review')&&['under_review','pending'].includes(doc.status);
   // The expiry timer effect clears privateView, so render needs no clock read.
   const visiblePrivate=canDisclose&&privateView?.document_id===doc.id&&doc.version<=privateView.document_version?privateView:null;
   const ready=!!visiblePrivate?.viewed&&!busy;
