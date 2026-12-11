@@ -2153,6 +2153,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/shops/{shop}/permanent-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Permanently delete a merchant shop
+         * @description Current Super Administrator only, with fresh access.manage proof, reason, confirmation and current version. Deletes the shop, its locations, products, product images, licence document and registration uploads; a partner linked to the shop is unlinked. The audit entry shop.deleted_permanently keeps who deleted which shop and why. A shop that an offer request refers to returns 409 shop_in_use; archive it instead.
+         */
+        post: operations["delete_shop_permanently"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/shops/{shop}/business-licence/evidence": {
         parameters: {
             query?: never;
@@ -14547,6 +14567,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["get_shopResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    delete_shop_permanently: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                shop: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Shop deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            deleted: true;
+                        };
+                    };
                 };
             };
             401: components["responses"]["Error401"];
