@@ -19,7 +19,7 @@ test('tabs, server audience filters and ledger keep separate recorded states',as
   const state=await mockReferralsApi(page);await page.goto('/referrals');await expect(page.getByRole('heading',{name:'Referral cases',exact:true})).toBeVisible();
   await page.getByLabel('Referral audience').selectOption('client');await expect(page.locator('.referral-table tbody tr')).toHaveCount(1);expect(state.queries.some(q=>q.includes('audience=client'))).toBe(true);
   await page.getByLabel('Referral audience').selectOption('all');await page.getByRole('tab',{name:'Needs review',exact:true}).click();await expect(page.locator('.referral-table tbody tr')).toHaveCount(2);
-  await page.getByRole('tab',{name:'Reward ledger',exact:true}).click();await expect(page.getByRole('heading',{name:'Reward ledger',exact:true})).toBeVisible();await expect(page.getByText('TZS 5,000',{exact:true})).toBeVisible();await expect(page.getByText(/not a cash balance or a payout/)).toBeVisible();expect(state.writes).toEqual([]);
+  await page.getByRole('tab',{name:'Reward ledger',exact:true}).click();await expect(page.getByRole('heading',{name:'Reward ledger',exact:true})).toBeVisible();await expect(page.getByText('TZS 5,000',{exact:true})).toBeVisible();await expect(page.getByText(/not a cash balance or a payout/)).toBeAttached();expect(state.writes).toEqual([]);
 });
 test('programme status does not invent amounts or expose publication actions',async({page})=>{
   const state=await mockReferralsApi(page);await page.goto('/referrals');await page.getByRole('button',{name:'View programme status',exact:true}).click();

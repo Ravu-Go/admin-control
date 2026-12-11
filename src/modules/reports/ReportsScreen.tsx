@@ -104,7 +104,7 @@ function ReportBody({ report }: { report: Report }) {
       {cards.map(({ metric, copy }) => <KpiCard key={metric.key} icon={copy.icon} label={pick(copy.label)} context="" value={value(metric, copy)} detail={detail(metric, copy)}/>)}
     </div>
     <div className="report-charts">
-      <Panel title={pick(TREND[kind].title)} description={kind === 'verification' && approvals ? `${pick(TREND[kind].description)} · ${number.format(approvals.numerator ?? 0)} / ${number.format(approvals.denominator ?? 0)} ${text('decisions approved', 'maamuzi yameidhinishwa')}` : pick(TREND[kind].description)}>
+      <Panel title={pick(TREND[kind].title)} showDescription description={kind === 'verification' && approvals ? `${pick(TREND[kind].description)} · ${number.format(approvals.numerator ?? 0)} / ${number.format(approvals.denominator ?? 0)} ${text('decisions approved', 'maamuzi yameidhinishwa')}` : pick(TREND[kind].description)}>
         <div className="report-trend" role="img" aria-label={`${pick(TREND[kind].title)}: ${chart.map(point => `${point.label} ${point.text}`).join(', ')}`}>
           <ResponsiveContainer width="100%" height="100%"><BarChart data={chart} margin={{ top: 24, right: 12, left: 12, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--color-line)"/><XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={8}/><YAxis hide domain={[0, unit === 'percent' ? 100 : 'auto']}/>

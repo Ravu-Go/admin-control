@@ -204,7 +204,8 @@ input,textarea { border: 2px solid var(--color-line); border-radius: var(--radiu
 @media (prefers-reduced-motion: reduce) { .mfa-manual summary::before { transition: none; } }
 
 /* InfoTip: secondary guidance behind an info icon. Hover, focus or tap reveals it. */
-.panel-heading { display: flex; align-items: center; gap: 6px; }
+.panel-heading { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.hint { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0; font-size: 12px; color: var(--color-mutedAccessible); vertical-align: middle; }
 .info-tip { position: relative; display: inline-flex; vertical-align: middle; }
 .info-tip-trigger { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px 0; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--color-mutedAccessible); cursor: help; transition: color 120ms ease-out, background-color 120ms ease-out, transform 100ms ease-out; }
 .info-tip-trigger:hover, .info-tip.is-open .info-tip-trigger { color: var(--color-navy); background: var(--color-pale); }

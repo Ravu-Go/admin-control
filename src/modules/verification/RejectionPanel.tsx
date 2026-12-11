@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button, BilingualPreview, Panel, StatusBadge } from '../../design/components';
+import { Button, BilingualPreview, Panel, StatusBadge, Hint } from '../../design/components';
 import { Icon } from '../../design/Icon';
 import { PageHeader } from '../../design/PageHeader';
 import { decideDocument, previewRejection, type DecisionResult, type RejectionPreview, type ReviewDocument } from '../../api/verification';
@@ -62,7 +62,7 @@ export function RejectionPanel({ document, disclosureId, active, onBack, onDecid
         {form.formState.errors.reason_code&&<p role="alert">{text('Choose the reason that applies to this document.','Chagua sababu inayohusu hati hii.')}</p>}
         <label className="verification-input-label" htmlFor="rejection-reason">{text('Internal decision reason','Sababu ya ndani ya uamuzi')}<textarea className="resize-none" id="rejection-reason" {...form.register('reason')} disabled={busy||!!preview} aria-invalid={!!form.formState.errors.reason} aria-describedby={form.formState.errors.reason?'rejection-reason-error':undefined}/></label>
         {form.formState.errors.reason&&<p role="alert" id="rejection-reason-error">{form.formState.errors.reason.message}</p>}
-        <p className="verification-caption">{text('Reject opens this preview. Only Confirm rejection records a decision.','Kukataa hufungua hakiki hii. Thibitisha kukataa pekee ndiko kunakohifadhi uamuzi.')}</p>
+        <Hint>{text('Reject opens this preview. Only Confirm rejection records a decision.','Kukataa hufungua hakiki hii. Thibitisha kukataa pekee ndiko kunakohifadhi uamuzi.')}</Hint>
       </Panel>
       <div className="verification-rejection-message">
         <Panel title={text('Exact message to driver','Ujumbe kamili kwa dereva')} description={text('The same reviewed copy is saved in the app and used for WhatsApp when configured and consented','Ujumbe uleule uliohakikiwa huhifadhiwa kwenye programu na kutumika WhatsApp inapokuwa imesanidiwa na kuidhinishwa')}>
@@ -74,7 +74,7 @@ export function RejectionPanel({ document, disclosureId, active, onBack, onDecid
               {form.formState.errors[locale==='en'?'reviewed_en':'reviewed_sw']&&<p role="alert">{form.formState.errors[locale==='en'?'reviewed_en':'reviewed_sw']?.message}</p>}
             </div>)}
           </form>}
-          <p className="verification-caption">{text('Message version, reviewer and evidence references are retained. Queued is not delivered.','Toleo la ujumbe, mhakiki na rejea za ushahidi zinahifadhiwa. Kuwa kwenye foleni si uthibitisho wa kufika.')}</p>
+          <Hint>{text('Message version, reviewer and evidence references are retained. Queued is not delivered.','Toleo la ujumbe, mhakiki na rejea za ushahidi zinahifadhiwa. Kuwa kwenye foleni si uthibitisho wa kufika.')}</Hint>
         </Panel>
         <Panel className="verification-notice" title={text('Reject only this document','Kataa hati hii pekee')}><Icon name="shield" size={24}/><p>{text('Other approved documents remain approved. Account and membership status stay separate.','Hati nyingine zilizoidhinishwa hubaki hivyo. Hali ya akaunti na uanachama ni tofauti.')}</p></Panel>
         {preview&&<><label className="checkbox verification-final-check"><input type="checkbox" checked={confirmed} disabled={busy||!active} onChange={event=>setConfirmed(event.target.checked)}/>{text('I confirm rejection of only this document using the exact preview above.','Nathibitisha kukataa hati hii pekee kwa kutumia ujumbe kamili uliohakikiwa hapo juu.')}</label><p className="verification-caption">{text('Preview expires at','Hakiki inaisha saa')} {new Intl.DateTimeFormat('en-TZ',{timeZone:'Africa/Dar_es_Salaam',hour:'2-digit',minute:'2-digit'}).format(new Date(preview.expires_at))} EAT</p></>}

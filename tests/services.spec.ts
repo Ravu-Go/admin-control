@@ -13,7 +13,7 @@ for (const width of [1440,390]) for(const locale of ['en','sw']) test(`A18 bento
 });
 test('provider details preserve filter navigation and expose recorded checks without credential secrets',async({page})=>{
  await mockServices(page);await page.goto('/services?category=towing_recovery');await page.getByRole('link',{name:'Fictional Recovery',exact:true}).first().click();await expect(page).toHaveURL(/providers\/7$/);await expect(page.getByText('+255 *** *** 678')).toBeVisible();await expect(page.getByText('Fictional cancellation and dispute policy.')).toBeVisible();
- await expect(page.getByText('Recorded credentials and verification do not establish an independent review or a safety guarantee.')).toBeVisible();expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+ await expect(page.getByText('Recorded credentials and verification do not establish an independent review or a safety guarantee.')).toBeAttached();expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
  await page.getByRole('navigation',{name:'Breadcrumb'}).getByRole('link',{name:'Services',exact:true}).click();await expect(page).toHaveURL(/category=towing_recovery/);
 });
 test('requests show unquoted value and acceptance honestly and keep private fields hidden',async({page})=>{

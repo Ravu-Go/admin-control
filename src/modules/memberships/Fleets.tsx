@@ -6,7 +6,7 @@ import { addFleetVehicle, createFleet, fleetKeys, loadFleet, loadFleets, recordF
   type Fleet, type FleetDetail, type FleetFields, type FleetVehicle, type FleetVehicleType } from '../../api/fleets';
 import { useStaffSession } from '../../app/StaffSession';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
-import { Button, ConfirmDialog, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
+import { Button, ConfirmDialog, Panel, StatusBadge, type ConfirmedCommand, Hint } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { PageHeader } from '../../design/PageHeader';
 import { Breadcrumbs } from '../../design/Breadcrumbs';
@@ -95,12 +95,12 @@ function FleetForm({ fleet, busy, onSubmit, onCancel }: { fleet: FleetDetail | n
         <label>{text('Negotiated fee per vehicle (TZS/year) · Enterprise only', 'Ada iliyokubaliwa kwa chombo (TZS/mwaka) · Enterprise pekee')}<input value={values.vehicle_fee} onChange={set('vehicle_fee')} inputMode="numeric"/></label>
       </fieldset>
       : !fleet && <details className="fleet-form-optional"><summary>{text('Enterprise terms (51+ vehicles) · optional', 'Masharti ya Enterprise (vyombo 51+) · hiari')}</summary>
-        <p className="membership-caption">{text('Only for fleets of 51 or more vehicles, whose fees are negotiated. You can add them later under Fleet details.', 'Kwa makampuni ya vyombo 51 au zaidi pekee, ambayo ada zake hukubaliwa. Unaweza kuziongeza baadaye kwenye Taarifa za kampuni.')}</p>
+        <Hint>{text('Only for fleets of 51 or more vehicles, whose fees are negotiated. You can add them later under Fleet details.', 'Kwa makampuni ya vyombo 51 au zaidi pekee, ambayo ada zake hukubaliwa. Unaweza kuziongeza baadaye kwenye Taarifa za kampuni.')}</Hint>
         <div className="fleet-form-section">
         <label>{text('Negotiated account fee (TZS/year) · Enterprise only', 'Ada ya akaunti iliyokubaliwa (TZS/mwaka) · Enterprise pekee')}<input value={values.account_fee} onChange={set('account_fee')} inputMode="numeric"/></label>
         <label>{text('Negotiated fee per vehicle (TZS/year) · Enterprise only', 'Ada iliyokubaliwa kwa chombo (TZS/mwaka) · Enterprise pekee')}<input value={values.vehicle_fee} onChange={set('vehicle_fee')} inputMode="numeric"/></label>
         </div></details>}
-    {fleet && values.status !== 'active' && <p className="membership-caption">{text('A suspended or closed fleet’s drivers stop being members through the fleet.', 'Madereva wa kampuni iliyosimamishwa au kufungwa hawataendelea kuwa wanachama kupitia kampuni.')}</p>}
+    {fleet && values.status !== 'active' && <Hint>{text('A suspended or closed fleet’s drivers stop being members through the fleet.', 'Madereva wa kampuni iliyosimamishwa au kufungwa hawataendelea kuwa wanachama kupitia kampuni.')}</Hint>}
     {error && <p role="alert">{text('Check the names (2+ characters), the phone (+2557… or +2556…), the account ID and whole-shilling fees.', 'Hakiki majina (herufi 2+), simu (+2557… au +2556…), namba ya akaunti na ada kwa shilingi kamili.')}</p>}
     <div className="membership-editor-actions"><Button type="submit" disabled={busy}>{fleet ? text('Review changes', 'Kagua mabadiliko') : text('Review new fleet', 'Kagua kampuni mpya')}</Button>{onCancel && <Button kind="secondary" type="button" onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button>}</div>
   </form>;
