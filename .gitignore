@@ -13,3 +13,6 @@ private-visual-reference/
 # Per-developer agent and Impeccable settings
 .claude/settings.local.json
 .impeccable/config.local.json
+
+# CircleCI Smarter Testing JUnit output
+test-reports/
