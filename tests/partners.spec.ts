@@ -129,10 +129,16 @@ test('A17 offers show partner, audience and confirmed redemptions; redemptions a
   await expect(page.getByRole('heading', { name: 'Partners in onboarding' })).toBeVisible();
   await expect(page.getByRole('row', { name: /Example Café/ })).toContainText('Preparing');
   await expect(page.getByRole('row', { name: /Example Café/ })).toContainText('Submit and get independent approval.');
-  await expect(page.getByRole('row', { name: /Example Spares/ })).toContainText('Add the business TIN before approval.');
+  await expect(page.getByRole('row', { name: /Example Spares.*Review shop/ })).toContainText('Add the business TIN before approval.');
   await expect(page.getByRole('link', { name: 'Review shop Example Spares' })).toBeVisible();
+  // A merchant-registered shop has no partner record until its documents are verified: it shows as a partner pending review.
+  const registered = page.getByRole('row', { name: /Example Spares.*Review documents/ });
+  await expect(registered).toContainText('Pending review');
+  await expect(registered).toContainText('Missing: TIN, business licence');
+  await expect(page.getByRole('link', { name: 'Review documents Example Spares' })).toHaveAttribute('href', '/partners/shops/31');
   expect(state.queries).toContain('/partners?page=1&status=onboarding');
   expect(state.queries).toContain('/shops?page=1&status=onboarding');
+  expect(state.queries).toContain('/shops?page=1&status=pending');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: /Switch to Swahili/ }).click();
   await page.getByRole('tab', { name: 'Ofa' }).click();
