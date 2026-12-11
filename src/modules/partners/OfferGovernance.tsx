@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { StaffAuthError } from '../../api/staff-auth';
-import { loadOfferContext, loadOfferRequests, offerCommand, offerGovernanceKeys, pauseGovernedOffer, type OfferAction, type OfferContext, type OfferFields, type OfferProposal, type OfferPublication, type OfferRequest } from '../../api/offer-governance';
+import { declineOfferRequest, loadOfferContext, loadOfferRequests, offerCommand, proposeOfferRequest, offerGovernanceKeys, pauseGovernedOffer, type OfferAction, type OfferContext, type OfferFields, type OfferProposal, type OfferPublication, type OfferRequest } from '../../api/offer-governance';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
 import { ProtectedOfferAction } from './ProtectedOfferAction';
@@ -71,7 +71,7 @@ export function OfferGovernance() {
         <Button kind="secondary" disabled={query.isFetching} onClick={() => { void query.refetch(); }}>{text('Reload', 'Pakia upya')}</Button></div>}</div>
     {notice && <p role="status">{notice}</p>}
     {query.isError && <Failure error={query.error} retry={() => { void query.refetch(); }}/>}
-    {view === 'offers' && selected === null && <PartnerOfferList partnerId={partnerId} rows={data.drafts} canAdd={manage} onOpen={choose}/>}
+    {view === 'offers' && selected === null && <PartnerOfferList partner={data.partner} rows={data.drafts} canAdd={manage} onOpen={choose} onChanged={saved} onDenied={onDenied}/>}
     {view === 'offers' && selected !== null && <>
       {selected !== 'new' && !row ? <Panel title={text('Draft unavailable', 'Rasimu haipatikani')}><p>{text('Choose a draft on this page or load another page.', 'Chagua rasimu kwenye ukurasa huu au pakia ukurasa mwingine.')}</p></Panel>
         : !row && !manage ? <Panel title={text('No offer draft selected', 'Hakuna rasimu ya ofa iliyochaguliwa')}><p>{text('Choose a submitted draft to review. No offer has been published from this view.', 'Chagua rasimu iliyowasilishwa ili ukague. Hakuna ofa iliyochapishwa kutoka hapa.')}</p></Panel>
@@ -191,11 +191,48 @@ function originOf(draft: OfferProposal, requests: { requests: OfferRequest[]; co
 }
 
 /** Every proposal for this partner, whether its shop owner sent it from the merchant app or Ravu staff drafted it. The draft form opens only from here. */
-function PartnerOfferList({ partnerId, rows, canAdd, onOpen }: { partnerId: string; rows: OfferProposal[]; canAdd: boolean; onOpen: (id: string) => void }) {
-  const { text, sw } = useCopy();
+type RequestAction = { item: OfferRequest; kind: 'publish' | 'propose' | 'decline' };
+function PartnerOfferList({ partner, rows, canAdd, onOpen, onChanged, onDenied }: {
+  partner: PartnerProof; rows: OfferProposal[]; canAdd: boolean; onOpen: (id: string) => void;
+  onChanged: (row: OfferProposal) => Promise<void>; onDenied: (status: number) => void;
+}) {
+  const { text, sw } = useCopy(); const { session } = useStaffSession(); const client = useQueryClient();
+  const partnerId = partner.id;
   const requests = useQuery({ queryKey: ['partners', 'offer-requests'], queryFn: ({ signal }) => loadOfferRequests(signal), retry: false, refetchInterval: 30_000 });
+  const [act, setAct] = useState<RequestAction | null>(null); const [notice, setNotice] = useState('');
+  const manage = session?.permissions.includes('marketplace.manage') ?? false;
+  // A Super Administrator publishes a partner's request directly; the API still checks complete terms and partner proof.
+  const owner = session?.is_super_admin === true && manage && (session?.permissions.includes('marketplace.approve') ?? false);
   const known = requests.data;
   const waiting = (known?.requests ?? []).filter(item => item.status === 'submitted' && item.partner?.id === partnerId);
+  const current = act ? waiting.find(item => item.id === act.item.id) : undefined;
+  const actionTitle = (value: RequestAction) => ({
+    publish: text(`Publish “${title(value.item.title)}” now`, `Chapisha “${title(value.item.title)}” sasa`),
+    propose: text(`Turn “${title(value.item.title)}” into a proposal`, `Badilisha “${title(value.item.title)}” kuwa pendekezo`),
+    decline: text(`Decline “${title(value.item.title)}”`, `Kataa “${title(value.item.title)}”`),
+  })[value.kind];
+  const execute = async (command: ConfirmedCommand) => {
+    if (!act) return;
+    try {
+      if (act.kind === 'decline') {
+        await declineOfferRequest(act.item, command);
+        setAct(null); setNotice(text('Request declined. The partner sees your reason.', 'Ombi limekataliwa. Mshirika ataona sababu yako.'));
+        await client.invalidateQueries({ queryKey: ['partners', 'offer-requests'] });
+        return;
+      }
+      const result = await proposeOfferRequest(act.item, partner, act.kind === 'publish', command);
+      setAct(null);
+      setNotice(result.published ? text('Offer published. Members can use it from its start date.', 'Ofa imechapishwa. Wanachama wanaweza kuitumia kuanzia tarehe yake ya kuanza.')
+        : act.kind === 'publish' ? text('Proposal created, not published yet: complete the terms it still needs, then publish.', 'Pendekezo limeundwa, bado halijachapishwa: kamilisha masharti yanayohitajika, kisha uchapishe.')
+          : text('Proposal created from the partner request.', 'Pendekezo limeundwa kutoka ombi la mshirika.'));
+      await client.invalidateQueries({ queryKey: ['partners', 'offer-requests'] });
+      if (result.published) await client.invalidateQueries({ queryKey: offerGovernanceKeys.all(partnerId) }); else await onChanged(result.proposal);
+    } catch (error) {
+      if (error instanceof StaffAuthError && [401, 403, 419].includes(error.status)) onDenied(error.status);
+      if (error instanceof StaffAuthError && error.status === 409) void client.invalidateQueries({ queryKey: ['partners', 'offer-requests'] });
+      throw error;
+    }
+  };
   const title = (copy: { en: string; sw: string }) => (sw ? copy.sw || copy.en : copy.en || copy.sw);
   const when = (value: string | null) => value ? eatDate(value) : text('Not set', 'Haijawekwa');
   const status = (row: OfferProposal) => row.publication
@@ -215,14 +252,22 @@ function PartnerOfferList({ partnerId, rows, canAdd, onOpen }: { partnerId: stri
     { id: 'ends', header: text('Ends · EAT', 'Inaisha · EAT'), cell: ({ row }) => when(row.original.fields.ends_at) },
     { id: 'open', header: text('Action', 'Hatua'), cell: ({ row }) => <Button kind="secondary" onClick={() => onOpen(row.original.id)}>{row.original.can_edit ? text('Edit', 'Hariri') : text('Open', 'Fungua')}</Button> },
   ];
-  return <Panel title={text('Offers', 'Ofa')} description={text('Offers this partner sent from the merchant app and offers Ravu staff drafted. Publishing still needs Super Administrator approval.', 'Ofa ambazo mshirika huyu alituma kutoka programu ya mfanyabiashara na ofa zilizoandaliwa na wafanyakazi wa Ravu. Uchapishaji bado unahitaji idhini ya Msimamizi Mkuu.')}>
+  return <Panel title={text('Offers', 'Ofa')} description={owner ? text('Offers this partner sent from the merchant app and offers Ravu staff drafted. As Super Administrator you can publish and approve them directly; every action is audited.', 'Ofa ambazo mshirika huyu alituma kutoka programu ya mfanyabiashara na ofa zilizoandaliwa na wafanyakazi wa Ravu. Kama Msimamizi Mkuu unaweza kuzichapisha na kuziidhinisha moja kwa moja; kila hatua inarekodiwa.') : text('Offers this partner sent from the merchant app and offers Ravu staff drafted. Publishing still needs Super Administrator approval.', 'Ofa ambazo mshirika huyu alituma kutoka programu ya mfanyabiashara na ofa zilizoandaliwa na wafanyakazi wa Ravu. Uchapishaji bado unahitaji idhini ya Msimamizi Mkuu.')}>
+    {notice && <p role="status">{notice}</p>}
     {requests.isError && <p className="offer-caption" role="status">{text('Who published each offer could not be loaded. Reload to try again.', 'Imeshindikana kupakia aliyechapisha kila ofa. Pakia upya ujaribu tena.')}</p>}
     <DataTable rows={rows} columns={columns} scrollLabel={text('Partner offers table', 'Jedwali la ofa za mshirika')} filterable={false} externalPagination previousTimestamp={null}
       emptyMessage={canAdd ? text('No offers yet. Use Add offer to draft the first one.', 'Hakuna ofa bado. Tumia Ongeza ofa kuandaa ya kwanza.') : text('No offers yet.', 'Hakuna ofa bado.')}/>
     {waiting.length > 0 && <div className="offer-requests">
       <h3>{text('Sent by the partner, waiting for staff', 'Zilizotumwa na mshirika, zinasubiri wafanyakazi')}</h3>
-      <ul>{waiting.map(item => <li key={item.id}><strong>{title(item.title)}</strong> · {item.discount_code} · {eatDate(item.starts_at)} – {eatDate(item.ends_at)}</li>)}</ul>
-      <p className="offer-caption">{text('These are not offers yet. Staff turn each request into a proposal before review and publishing.', 'Hizi bado si ofa. Wafanyakazi hubadilisha kila ombi kuwa pendekezo kabla ya ukaguzi na uchapishaji.')}</p>
+      <ul>{waiting.map(item => <li key={item.id}><span><strong>{title(item.title)}</strong> · {item.discount_code} · {eatDate(item.starts_at)} – {eatDate(item.ends_at)}</span>
+        {manage && <span className="offer-request-actions">
+          {owner && <Button disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'publish' }); }}>{text('Publish now…', 'Chapisha sasa…')}</Button>}
+          <Button kind="secondary" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'propose' }); }}>{text('Turn into proposal…', 'Badilisha kuwa pendekezo…')}</Button>
+          <Button kind="ghost" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'decline' }); }}>{text('Decline…', 'Kataa…')}</Button>
+        </span>}</li>)}</ul>
+      <p className="offer-caption">{owner ? text('Publish now approves and publishes the partner’s terms in one step when they are complete. Otherwise it opens a proposal for you to finish.', 'Chapisha sasa huidhinisha na kuchapisha masharti ya mshirika kwa hatua moja yakiwa kamili. Vinginevyo hufungua pendekezo ili ulikamilishe.') : text('These are not offers yet. Staff turn each request into a proposal before review and publishing.', 'Hizi bado si ofa. Wafanyakazi hubadilisha kila ombi kuwa pendekezo kabla ya ukaguzi na uchapishaji.')}</p>
     </div>}
+    {act && <ProtectedOfferAction key={`${act.kind}:${act.item.id}:${act.item.version}`} title={actionTitle(act)} permission="marketplace.manage" contextKey={`offer-request:${act.kind}:${act.item.id}:${act.item.version}:${partner.version}`}
+      version={act.item.version} currentVersion={current?.version ?? -1} valid={!!current && current.status === 'submitted' && !requests.isError} onCancel={() => setAct(null)} execute={execute}/>}
   </Panel>;
 }
