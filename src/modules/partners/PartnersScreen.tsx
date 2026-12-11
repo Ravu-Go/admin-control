@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { loadPartners, loadShops, runPartnerStep, type ConsoleShop, type Partner } from '../../api/partners';
+import { Popover } from '@base-ui/react/popover';
+import { loadPartners, loadShops, runPartnerStep, type ConsoleShop, type Partner, type PartnerShopLink } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, ConfirmDialog, Panel, StatusBadge } from '../../design/components';
@@ -62,9 +63,9 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
   const actionLabel = (kind: LifecycleAction, partner: Partner) => kind === 'archive' ? text('Delete…', 'Futa…')
     : kind === 'suspend' ? text('Disable…', 'Zima…') : partner.status === 'archived' ? text('Reinstate…', 'Rejesha…') : text('Enable…', 'Washa…');
   const columns: ColumnDef<Partner>[] = [
-    { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <strong>{row.original.name}</strong> },
-    { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.category },
-    { id: 'locations', header: text('Locations', 'Maeneo'), cell: ({ row }) => row.original.locations.length },
+    { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <PartnerIdentity partner={row.original}/> },
+    { id: 'shop', header: text('Shop', 'Duka'), cell: ({ row }) => <PartnerShops partner={row.original}/> },
+    { id: 'category', header: text('Business category', 'Aina ya biashara'), cell: ({ row }) => row.original.category },
     { id: 'listing', header: text('Listing', 'Uorodheshaji'), cell: ({ row }) => <StatusBadge status={statusTone(row.original.status)} label={partnerStatusLabel(row.original.status, text)}/> },
     { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => {
       const partner = row.original;
@@ -88,7 +89,7 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
     reinstate: partner.status === 'archived' ? text('Reinstate partner · returns as a draft', 'Rejesha mshirika · atarudi kama rasimu')
       : text('Enable partner · returns to its earlier status if nothing changed', 'Washa mshirika · atarudi hali yake ya awali ikiwa hakuna kilichobadilika'),
   })[kind]} · ${partner.name}`;
-  return <Panel title={({ partners: text('Partner directory', 'Orodha ya washirika'), deleted: text('Deleted partners', 'Washirika waliofutwa') })[view]}
+  return <Panel className="partner-directory" title={({ partners: text('Partner directory', 'Orodha ya washirika'), deleted: text('Deleted partners', 'Washirika waliofutwa') })[view]}
     info={view === 'deleted' ? <p>{text('Deleted partners are archived: hidden from members and the directory, with their history kept. Reinstate brings one back as a draft that must be approved again.', 'Washirika waliofutwa huhifadhiwa: hufichwa kwa wanachama na kwenye orodha, historia yao ikibaki. Kurejesha humrudisha kama rasimu inayohitaji kuidhinishwa tena.')}</p>
       : <><p>{text('Partner identity, consent, contacts, TIN, licence and copy are verified before publication.', 'Utambulisho, ridhaa, mawasiliano, TIN, leseni na maandishi huthibitishwa kabla ya kuchapisha.')}</p>
         <p>{text('Disable hides a partner from members; Enable restores it. Delete archives it and keeps its history.', 'Kuzima humficha mshirika kwa wanachama; kuwasha humrejesha. Kufuta humhifadhi na kubakiza historia yake.')}</p></>}>
@@ -110,6 +111,40 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
         await client.invalidateQueries({ queryKey: ['partners'] });
       }}/>}
   </Panel>;
+}
+
+/** Name first, then the merchant behind it. Email is masked like every console list; passwords are never sent to the console. */
+function PartnerIdentity({ partner }: { partner: Partner }) {
+  const { text } = useCopy();
+  const owner = partner.owner;
+  return <div className="partner-identity">
+    <strong>{partner.name}</strong>
+    {owner ? <>
+      {owner.name !== partner.name && <span>{owner.name}</span>}
+      <span>{owner.email_masked ?? text('No email on file', 'Hakuna barua pepe')}</span>
+    </> : <span>{partner.contact_masked}</span>}
+  </div>;
+}
+
+/** The linked shop, and when the merchant runs more than one, the rest on hover, focus or tap. */
+function PartnerShops({ partner }: { partner: Partner }) {
+  const { text } = useCopy();
+  const shops = partner.shops.length ? partner.shops : partner.shop ? [partner.shop] : [];
+  const first = shops[0];
+  if (!first) return <span className="muted">{text('No shop linked', 'Hakuna duka')}</span>;
+  const link = (shop: PartnerShopLink) => `/partners/shops/${encodeURIComponent(shop.id)}`;
+  return <div className="partner-shop-cell">
+    <Link to={link(first)}>{first.name}</Link>
+    {shops.length > 1 && <Popover.Root>
+      <Popover.Trigger openOnHover delay={150} className="partner-shop-more" aria-label={`${text('Show all', 'Onyesha')} ${shops.length} ${text('shops of', 'maduka ya')} ${partner.name}`}>
+        +{shops.length - 1}
+      </Popover.Trigger>
+      <Popover.Portal><Popover.Positioner sideOffset={6} align="start"><Popover.Popup className="partner-shop-popup">
+        <Popover.Title render={<h4/>}>{shops.length} {text('shops', 'maduka')}</Popover.Title>
+        <ul>{shops.map(shop => <li key={shop.id}><Link to={link(shop)}>{shop.name}<StatusBadge status={statusTone(shop.status)} label={shop.status === 'pending' ? text('Awaiting review', 'Inasubiri ukaguzi') : statusLabel(shop.status, text)}/></Link></li>)}</ul>
+      </Popover.Popup></Popover.Positioner></Popover.Portal>
+    </Popover.Root>}
+  </div>;
 }
 
 function ShopDirectory() {

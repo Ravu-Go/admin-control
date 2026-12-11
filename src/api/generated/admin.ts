@@ -4784,6 +4784,8 @@ export interface components {
             status: "pending" | "approved" | "rejected" | "executing" | "awaiting_provider" | "completed" | "failed";
             requested_by: string;
             reviewed_by: string | null;
+            /** @description True when a Super Administrator decided a request they raised themselves. */
+            owner_approval?: boolean;
             amount_minor: number;
             /** @enum {string} */
             currency: "TZS";
@@ -6322,6 +6324,14 @@ export interface components {
             status: "pending" | "approved" | "rejected" | "suspended" | "archived";
             business_licence_document: components["schemas"]["BusinessLicenceDocument"] | null;
         };
+        /** @description The merchant account behind the partner's shop. Contact details are masked; passwords are never exposed. */
+        PartnerOwner: {
+            name: string;
+            email_masked: string | null;
+            phone_masked: string | null;
+            /** @description Account status; deleted when the account was archived or erased. */
+            status: string;
+        };
         Partner: {
             id: string;
             /** Format: int64 */
@@ -6354,6 +6364,10 @@ export interface components {
             business_licence_document: components["schemas"]["BusinessLicenceDocument"] | null;
             /** @description The merchant shop this partner belongs to (by shop_id, else a shared TIN); null when none is linked. */
             shop: components["schemas"]["PartnerShopLink"] | null;
+            /** @description The merchant who owns the linked shop; null when no shop is linked. */
+            owner: components["schemas"]["PartnerOwner"] | null;
+            /** @description The linked shop first, then the same merchant's other shops that are not deleted. */
+            shops: components["schemas"]["PartnerShopLink"][];
             locations: components["schemas"]["BusinessLocation"][];
             /** @description Everything still preventing publication; empty once publishable or published. */
             publish_blockers: string[];
@@ -8932,6 +8946,8 @@ export interface components {
             data: {
                 request: components["schemas"]["ConsoleOfferRequest"];
                 proposal: components["schemas"]["ConsoleOfferProposal"];
+                /** @description True when a Super Administrator converted and published the request in one step. */
+                published?: boolean;
             };
             meta: {
                 /** Format: date-time */
@@ -8948,6 +8964,8 @@ export interface components {
             reason: string;
             partner_id: number;
             partner_version: number;
+            /** @description Super Administrator only: approve and publish the offer in the same step when its terms are complete. */
+            publish?: boolean;
         };
         OwnerOptionalOfferGovernanceCreate: {
             /** @enum {boolean} */

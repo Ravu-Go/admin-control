@@ -13,6 +13,7 @@ export type PartnerCategoryCreate = components['schemas']['PartnerCategoryCreate
 export type PartnerStatus = Partner['status'];
 export type ShopStatus = ConsoleShop['status'];
 export type PartnerShopLink = components['schemas']['PartnerShopLink'];
+export type PartnerOwner = components['schemas']['PartnerOwner'];
 export type ConsoleOffer = components['schemas']['ConsoleOffer'];
 export type ConsoleRedemption = components['schemas']['ConsoleRedemption'];
 export type Audience = ConsoleOffer['audience'];
@@ -41,6 +42,9 @@ const partner: z.ZodType<Partner> = z.object({
   // Null only on legacy partners created before registration became mandatory; publish_blockers then names what to add.
   tin: z.string().nullable(), business_licence_number: z.string().nullable(), business_licence_expires_on: date.nullable(), business_licence_document: document,
   shop: partnerShop.nullable(),
+  // Older API builds omit the merchant owner and their shop list; treat that as "none linked".
+  owner: z.object({ name: z.string(), email_masked: z.string().nullable(), phone_masked: z.string().nullable(), status: z.string() }).nullable().default(null),
+  shops: z.array(partnerShop).max(21).default([]),
   locations: z.array(location), publish_blockers: z.array(z.string()),
 });
 const shop: z.ZodType<ConsoleShop> = z.object({
