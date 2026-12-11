@@ -84,6 +84,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/payments/{payment}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a finished payment from normal views, retaining accounting and audit references
+         * @description Requires fresh access.manage proof, reason, confirmation and current version. Closure retains history and rejects outstanding rides; closed accounts cannot be reopened here.
+         */
+        post: operations["remove_payment_from_normal_views"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/trips/{trip}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a finished trip from normal views, retaining accounting and audit references
+         * @description Requires fresh access.manage proof, reason, confirmation and current version. Closure retains history and rejects outstanding rides; closed accounts cannot be reopened here.
+         */
+        post: operations["remove_trip_from_normal_views"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/managed-users/{user}/status": {
         parameters: {
             query?: never;
@@ -10185,6 +10225,92 @@ export interface operations {
                     "image/jpeg": string;
                     "image/png": string;
                     "image/webp": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    remove_payment_from_normal_views: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                payment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Record removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            removed: true;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    remove_trip_from_normal_views: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                trip: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Record removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            removed: true;
+                        };
+                    };
                 };
             };
             401: components["responses"]["Error401"];
