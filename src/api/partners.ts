@@ -114,6 +114,11 @@ export async function loadShops(filters: { page: number; status?: ShopStatus | '
 export async function loadShop(shopId: string, signal?: AbortSignal) {
   return oneShop(await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}`, undefined, signal));
 }
+/** Permanently delete a merchant shop. Super Administrator only; the server enforces it and keeps the audit entry. */
+export async function deleteShopPermanently(shopId: string, command: Confirmation, key: string) {
+  return parse(z.object({ data: z.object({ deleted: z.literal(true) }) }),
+    await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}/permanent-deletion`, command, undefined, false, key)).data;
+}
 export async function reviewShop(shopId: string, command: Confirmation & { decision: 'approve' | 'reject' | 'suspend'; evidence: string | null }, key: string) {
   return oneShop(await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}/review`, command, undefined, false, key));
 }

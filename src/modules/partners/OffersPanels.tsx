@@ -12,6 +12,7 @@ import { Failure } from './PartnersScreen';
 import { useStaffSession } from '../../app/StaffSession';
 import { pauseGovernedOffer, type OfferPublication } from '../../api/offer-governance';
 import { ProtectedOfferAction } from './ProtectedOfferAction';
+import { DeleteShopButton } from './DeleteShopButton';
 
 const pagerLabels = (text: Text) => ({ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') });
 const money = (minor: number) => { const value = BigInt(minor); const cents = value % 100n; return `TZS ${(value / 100n).toLocaleString('en-GB')}${cents ? '.' + String(cents).padStart(2, '0') : ''}`; };
@@ -141,6 +142,8 @@ export function Onboarding() {
   const { text } = useCopy();
   const [page, setPage] = useState(1);
   const [shopPage, setShopPage] = useState(1);
+  const [notice, setNotice] = useState('');
+  const client = useQueryClient();
   const partners = useQuery({ queryKey: ['partners', 'onboarding', page], placeholderData: keepPreviousData, retry: false,
     queryFn: ({ signal }) => loadPartners({ page, status: 'onboarding' }, signal) });
   const shops = useQuery({ queryKey: ['shops', 'onboarding', shopPage], placeholderData: keepPreviousData, retry: false,
@@ -174,8 +177,14 @@ export function Onboarding() {
     { id: 'added', header: text('Registered', 'Ilisajiliwa'), cell: ({ row }) => eatDate(row.original.created_at) },
     { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => row.original.approval_blockers[0]
       ? blockerLabel(row.original.approval_blockers[0], text) : text('Review and approve', 'Kagua na uidhinishe') },
-    { id: 'action', header: text('Action', 'Hatua'), cell: ({ row }) => <Link to={`/partners/shops/${encodeURIComponent(row.original.id)}`}
-      aria-label={`${text('Review shop', 'Kagua duka')} ${row.original.name}`}>{text('Review shop', 'Kagua duka')}</Link> },
+    { id: 'action', header: text('Action', 'Hatua'), cell: ({ row }) => <div className="shop-row-actions">
+      <Link to={`/partners/shops/${encodeURIComponent(row.original.id)}`}
+        aria-label={`${text('Review shop', 'Kagua duka')} ${row.original.name}`}>{text('Review shop', 'Kagua duka')}</Link>
+      <DeleteShopButton shop={row.original} busy={shops.isFetching} onDeleted={name => {
+        setNotice(text(`${name} was deleted permanently. The audit log keeps who deleted it and why.`, `${name} limefutwa kabisa. Kumbukumbu za ukaguzi zinahifadhi aliyelifuta na sababu.`));
+        void client.invalidateQueries({ queryKey: ['shops'] });
+      }}/>
+    </div> },
   ];
   return <div className="partners-onboarding">
     {partners.isPending ? <LoadingState previousTimestamp={null}/> : partners.isError ? <Failure error={partners.error} retry={() => void partners.refetch()}/>
@@ -192,6 +201,7 @@ export function Onboarding() {
     {shops.isPending ? <LoadingState previousTimestamp={null}/> : shops.isError ? <Failure error={shops.error} retry={() => void shops.refetch()}/>
       : <Panel title={text('Merchant shops awaiting review', 'Maduka yanayosubiri ukaguzi')}
         info={<p>{text('Shops merchants registered in the app, waiting for a staff decision.', 'Maduka yaliyosajiliwa na wafanyabiashara kwenye programu, yanayosubiri uamuzi wa mfanyakazi.')}</p>}>
+        {notice && <p role="status">{notice}</p>}
         {shops.data.meta.pagination.total === 0
           ? <p className="onboarding-empty">{text('No merchant shops are waiting for review right now.', 'Hakuna maduka ya wafanyabiashara yanayosubiri ukaguzi kwa sasa.')}</p>
           : <>

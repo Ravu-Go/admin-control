@@ -75,3 +75,4 @@
 .category-empty { display: grid; justify-items: start; gap: 16px; padding: 24px 0 8px; }
 .category-empty p { margin: 0; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }
 .onboarding-empty { margin: 0; padding: 20px 0 8px; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }
+.shop-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
