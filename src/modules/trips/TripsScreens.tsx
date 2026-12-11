@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { useConsoleStream } from '../../app/useConsoleStream';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
+import { RemoveRecordButton } from '../../app/RemoveRecordButton';
 import { Button, ConfirmDialog, KpiCard, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
 import { Icon } from '../../design/Icon';
 import { DataTable } from '../../design/DataTable';
@@ -69,6 +70,7 @@ function Receipt({receipt}:{receipt:TripReceipt|null}){
 }
 
 function TripWorkspace({record,fetching}:{record:TripDetail;fetching:boolean}){
+  const navigate = useNavigate();
   const {text,locale}=useCopy();const {session,clear}=useStaffSession();const client=useQueryClient();const location=useLocation();const [tab,setTab]=useQueryChoice('tab',['trip','receipt','safety','disputes'] as const,'trip');
   const [action,setAction]=useState<TripAction|null>(null);const [purpose,setPurpose]=useState(false);const [proof,setProof]=useState<ConfirmedCommand|null>(null);const [privateView,setPrivate]=useState<TripPrivate|null>(null);const [failure,setFailure]=useState(false);const [busy,setBusy]=useState(false);const alive=useRef(false);const pending=useRef<AbortController|null>(null);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;pending.current?.abort();};},[]);
@@ -99,7 +101,10 @@ function TripWorkspace({record,fetching}:{record:TripDetail;fetching:boolean}){
       <p className="trip-caption">{text('Disputes retain their support case reference and original receipt.','Mapingamizi huhifadhi rejeo la kesi ya usaidizi na risiti ya awali.')}</p>
     </Panel></div></TabPanel>
     {action==='disputes'&&<DisputeForm key={record.id} record={record} canConfirm={can('disputes')} onCancel={()=>setAction(null)} onConfirm={(command,summary)=>run('disputes',command,summary)}/>}
-    {action&&action!=='disputes'&&<ConfirmDialog title={actionLabel(action)} version={record.version} currentVersion={record.version} canConfirm={can(action)} confirmKind={action==='cancellation'?'danger':'primary'} onCancel={()=>setAction(null)} onConfirm={command=>run(action,command)}/>}
+    {['completed', 'cancelled', 'expired'].includes(record.status) &&
+      <RemoveRecordButton resource="trips" id={record.id} version={record.version} busy={fetching}
+        onRemoved={() => { void client.invalidateQueries({ queryKey: tripKeys.all }); void navigate('/trips', { replace: true }); }}/>}
+    {action&&action!=='disputes' &&<ConfirmDialog title={actionLabel(action)} version={record.version} currentVersion={record.version} canConfirm={can(action)} confirmKind={action==='cancellation'?'danger':'primary'} onCancel={()=>setAction(null)} onConfirm={command=>run(action,command)}/>}
     {purpose&&<ConfirmDialog title={text('View private trip details','Tazama taarifa za faragha za safari')} version={record.version} currentVersion={record.version} canConfirm={canDisclose} onCancel={()=>setPurpose(false)} onConfirm={async command=>{setPurpose(false);setProof(command);}}/>}
     {proof&&<CriticalActionDialog action="pii.disclose" actionLabel={text('Open this trip’s private route and dispute details','Fungua njia na maelezo ya pingamizi ya safari hii')} contextKey={JSON.stringify([record.id,record.version,proof])} onCancel={()=>setProof(null)} onVerified={()=>{const command=proof;setProof(null);setBusy(true);setFailure(false);const controller=new AbortController();pending.current=controller;void discloseTrip(record.id,{version:command.version,confirmed:true,reason:command.reason},command.idempotencyKey,controller.signal).then(value=>{if(alive.current&&!controller.signal.aborted)setPrivate(value);}).catch(error=>{if(alive.current&&!controller.signal.aborted){if(error instanceof StaffAuthError&&[401,419].includes(error.status))clear();else setFailure(true);}}).finally(()=>{if(alive.current)setBusy(false);});}}/>}
   </div>;
