@@ -1,0 +1,20 @@
+---
+name: unit
+# Vitest unit and component tests (vite.config.ts includes src/**/*.test.{ts,tsx}).
+discover: npx vitest list --filesOnly
+run: npx vitest run --reporter=default --reporter=junit --outputFile.junit="<< outputs.junit >>" --bail 0 << test.atoms >>
+outputs:
+  junit: test-reports/unit/junit.xml
+options:
+  store-test-results: true
+---
+name: browser
+# Playwright end-to-end tests. Playwright reports each test file relative to
+# testDir (./tests), so discover lists files from there. tests/private is
+# ignored by playwright.config.ts and runs only with the private config.
+discover: cd tests && find . -path ./private -prune -o -type f -name '*.spec.ts' -print | sed 's|^\./||' | sort
+run: PLAYWRIGHT_JUNIT_OUTPUT_FILE="<< outputs.junit >>" npx playwright test --reporter=list,junit << test.atoms >>
+outputs:
+  junit: test-reports/browser/junit.xml
+options:
+  store-test-results: true

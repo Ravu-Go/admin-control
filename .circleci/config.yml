@@ -1,0 +1,76 @@
+version: 2.1
+
+# Mirrors the quality and browser jobs of .github/workflows/ci.yml. Tests run
+# through CircleCI Smarter Testing; suites are defined in
+# .circleci/test-suites.yml.
+
+functions:
+  setup-node: github.com/circleci-functions/setup-node@v0.6.0
+  setup-playwright: github.com/circleci-functions/setup-playwright@v0.2.0
+
+jobs:
+  quality:
+    docker:
+      - image: cimg/base:stable
+    resource_class: medium.gen2
+    steps:
+      - checkout
+      - setup-node:
+          with:
+            node-version: "24"
+      - setup-node/install-packages:
+          with:
+            override-command: npm ci --ignore-scripts --no-fund
+      - run:
+          name: Verify API contract lock
+          command: npm run verify:contract
+      - run:
+          name: Lint
+          command: npm run lint
+      - run:
+          name: Typecheck
+          command: npm run typecheck
+      - run:
+          name: Unit tests
+          command: circleci testsuite run "unit"
+      - run:
+          name: Build
+          command: npm run build
+      - run:
+          name: Audit dependencies
+          command: npm audit --audit-level=high
+      - store_artifacts:
+          path: dist
+          destination: admin-staging-build
+
+  browser:
+    docker:
+      - image: cimg/base:stable
+    resource_class: medium.gen2
+    # Static test splitting: spec files are split across the nodes using
+    # timings from earlier runs.
+    parallelism: 2
+    steps:
+      - checkout
+      - setup-node:
+          with:
+            node-version: "24"
+      - setup-node/install-packages:
+          with:
+            override-command: npm ci --ignore-scripts --no-fund
+      - setup-playwright/install:
+          with:
+            browsers: chromium
+      - run:
+          name: Browser tests
+          command: circleci testsuite run "browser"
+      - store_artifacts:
+          path: playwright-report
+      - store_artifacts:
+          path: test-results
+
+workflows:
+  main:
+    jobs:
+      - quality
+      - browser
