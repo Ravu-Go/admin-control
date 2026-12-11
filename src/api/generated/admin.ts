@@ -8877,7 +8877,7 @@ export interface components {
                 savings_changed: false;
             };
         };
-        /** @description An offer a shop owner submitted from the website. Staff turn it into an ordinary governed proposal or decline it; a request never publishes anything itself. */
+        /** @description An offer a shop owner submitted from the website. A verified, published partner's request is listed directly (listed_offer); otherwise staff turn it into an ordinary governed proposal or decline it. */
         ConsoleOfferRequest: {
             id: string;
             version: number;
@@ -8913,6 +8913,13 @@ export interface components {
             draft_id: string | null;
             decline_reason: string | null;
             created_at: string | null;
+            /** @description The live offer the partner's own publication listed from this request. Staff never re-publish, convert or decline a listed request. */
+            listed_offer: {
+                id: string;
+                partner_id: string;
+                status: string;
+                version: number;
+            } | null;
         };
         ConsoleOfferRequestListResponse: {
             data: {

@@ -11,6 +11,7 @@ describe('offerActionFailure', () => {
     expect(offerActionFailure(new StaffAuthError(403, 'step_up_required'), text)).toMatch(/password check expired/);
     expect(offerActionFailure(new StaffAuthError(422, 'validation_failed'), text)).toMatch(/did not accept these details/);
     expect(offerActionFailure(new StaffAuthError(500, 'request_failed'), text)).toMatch(/nothing was saved/);
+    expect(offerActionFailure(new StaffAuthError(409, 'offer_already_listed'), text)).toMatch(/already listed this offer/);
     expect(offerActionFailure(new StaffAuthError(409, 'stale'), text)).toMatch(/changed while you were confirming/);
     expect(offerActionFailure(new StaffAuthError(422, 'invalid:fields.discount_code'), text)).toMatch(/already uses this discount code/);
     expect(offerActionFailure(new StaffAuthError(422, 'invalid:reason,version'), text)).toMatch(/refused these details: reason, version/);
