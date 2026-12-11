@@ -62,7 +62,7 @@ function LicenceViewer({ kind, recordId, version }: { kind: 'partners' | 'shops'
 
 export function LocationsPanel({ locations }: { locations: BusinessLocation[] }) {
   const { text } = useCopy();
-  return <Panel title={text('Business locations', 'Maeneo ya biashara')} description={`${locations.length} ${text('location(s) · primary first', 'eneo/maeneo · kuu kwanza')}`}>
+  return <Panel title={text('Business locations', 'Maeneo ya biashara')} showDescription description={`${locations.length} ${text('location(s) · primary first', 'eneo/maeneo · kuu kwanza')}`}>
     <ul className="location-summary">
       {locations.map(location => <li key={location.id}>
         <strong>{location.label}</strong>{location.is_primary && <> <StatusBadge status="success" label={text('Primary', 'Kuu')}/></>}

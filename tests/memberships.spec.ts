@@ -47,7 +47,7 @@ test('Swahili membership tabs support keyboard and keep grace claims honest', as
   await mockMembershipsApi(page); await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/memberships'); await page.locator('.membership-queue').getByRole('table').waitFor(); await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click();
   const tab = page.getByRole('tab', { name: 'Mipango', exact: true }); await tab.focus(); await tab.press('End'); await expect(page.getByRole('tab', { name: 'Makampuni', exact: true })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('tab', { name: 'Makampuni', exact: true }).press('ArrowLeft'); await expect(page.getByRole('tab', { name: 'Muda wa nyongeza', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('Sera za nyongeza zilizoidhinishwa kwa kujitegemea pekee huonyeshwa.', { exact: false })).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.getByText('Sera za nyongeza zilizoidhinishwa kwa kujitegemea pekee huonyeshwa.', { exact: false })).toBeAttached(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze(); expect(axe.violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
 });
 

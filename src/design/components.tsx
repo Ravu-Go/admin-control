@@ -44,10 +44,18 @@ export function InfoTip({ children, label }: { children: ReactNode; label?: stri
     <span ref={bubble} role="tooltip" id={id} className="info-tip-bubble" style={position}>{children}</span>
   </span>;
 }
-export function Panel({ title, description, info, children, className = '' }: { title: string; description?: string; info?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ title, description, info, children, className = '', showDescription = false }: { title: string; description?: string; info?: ReactNode; children: ReactNode; className?: string; showDescription?: boolean }) {
   const id = useId();
   const { t } = useTranslation();
-  return <section className={`panel ${className}`} aria-labelledby={id}>{info ? <div className="panel-heading"><h2 id={id}>{title}</h2><InfoTip label={`${t('moreInfo')}: ${title}`}>{info}</InfoTip></div> : <h2 id={id}>{title}</h2>}{description && <p className="panel-description">{description}</p>}{children}</section>;
+  // Explanations live behind the heading's info icon so the page itself stays clean.
+  // showDescription keeps figures and state messages on the page; everything else is explanation.
+  const tip = !showDescription && description;
+  const help = tip && info ? <><p>{description}</p>{typeof info === 'string' ? <p>{info}</p> : info}</> : tip ? description : info;
+  return <section className={`panel ${className}`} aria-labelledby={id}>{help ? <div className="panel-heading"><h2 id={id}>{title}</h2><InfoTip label={`${t('moreInfo')}: ${title}`}>{help}</InfoTip></div> : <h2 id={id}>{title}</h2>}{showDescription && description && <p className="panel-description">{description}</p>}{children}</section>;
+}
+/** An explanation shown behind an info icon instead of as text on the page. */
+export function Hint({ children, label }: { children: ReactNode; label?: string }) {
+  return <span className="hint">{label && <span className="hint-label">{label}</span>}<InfoTip {...(label ? { label } : {})}>{children}</InfoTip></span>;
 }
 /** Stat card: settles in with a staggered spring, rolls its digits, and can carry an icon tile (bento motion). */
 export function KpiCard({ label, value, detail, context, icon, tone }: { label: string; value: string | null; detail: string; context: string; icon?: string | undefined; tone?: 'blue' | 'green' | 'amber' | 'red' | undefined }) {

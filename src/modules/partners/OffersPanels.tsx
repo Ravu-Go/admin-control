@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { loadOffers, loadPartners, loadRedemptions, loadShops, type Audience, type ConsoleOffer, type ConsoleRedemption, type ConsoleShop, type Partner } from '../../api/partners';
-import { Button, Panel, StatusBadge } from '../../design/components';
+import { Button, Panel, StatusBadge, Hint } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { LoadingState } from '../../design/States';
 import { ListToolbar, Pager } from '../administration/ListToolbar';
@@ -134,7 +134,7 @@ export function RedemptionList({ partnerId, evidence = false }: { partnerId?: st
     {controls.toolbar(`${total} ${text('redemptions', 'matumizi')}`)}
     <DataTable rows={result.data.data} columns={evidence ? evidenceColumns : columns} scrollLabel={text('Redemption evidence table', 'Jedwali la ushahidi wa matumizi')} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
     <Pager page={controls.page} last={last_page} onPage={controls.setPage} labels={pagerLabels(text)}/>
-    {evidence && <p className="offer-caption">{text('Only confirmed savings enter the value tracker. Pending claims do not increase totals. Open a reference to review its receipt and record an independent decision.', 'Akiba iliyothibitishwa pekee huingia kwenye jumla. Madai yanayosubiri hayaongezi jumla. Hati za ushahidi hubaki siri; jedwali hili haliidhinishi madai.')}</p>}
+    {evidence && <Hint>{text('Only confirmed savings enter the value tracker. Pending claims do not increase totals. Open a reference to review its receipt and record an independent decision.', 'Akiba iliyothibitishwa pekee huingia kwenye jumla. Madai yanayosubiri hayaongezi jumla. Hati za ushahidi hubaki siri; jedwali hili haliidhinishi madai.')}</Hint>}
   </Panel>;
 }
 

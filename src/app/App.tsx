@@ -48,7 +48,7 @@ function ReauthenticationPreview() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState('');
-  return <Panel title={t('reauthPreview')} description={t('reauthPreviewCopy')}>
+  return <Panel title={t('reauthPreview')} description={t('reauthPreviewCopy')} showDescription>
     <Button onClick={() => { setNotice(''); setOpen(true); }}>{t('reauthPreview')}</Button>
     {notice && <p role="status">{notice}</p>}
     {open && <IdentityVerificationDialog preview contextKey="fictional-preview" canVerify deadline={Infinity}
@@ -88,7 +88,7 @@ function StatesPlayground() {
 }
 function NotConnected() {
   const { t } = useTranslation();
-  return <Panel title={t('noFeature')} description={t('noFeatureCopy')}><Link className="button secondary" to="/">{t('returnPreview')}</Link></Panel>;
+  return <Panel title={t('noFeature')} description={t('noFeatureCopy')} showDescription><Link className="button secondary" to="/">{t('returnPreview')}</Link></Panel>;
 }
 function AccessDenied() {
   const { t } = useTranslation();

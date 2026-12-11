@@ -5,7 +5,7 @@ import { claimCase, decideDocument, discloseDocument, editExtraction, loadCase, 
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
-import { Button, ConfirmDialog, KeyboardHints, Panel, StatusBadge, Timeline, type ConfirmedCommand } from '../../design/components';
+import { Button, ConfirmDialog, KeyboardHints, Panel, StatusBadge, Timeline, type ConfirmedCommand, Hint } from '../../design/components';
 import { Icon } from '../../design/Icon';
 import { LoadingState } from '../../design/States';
 import { PageHeader } from '../../design/PageHeader';
@@ -117,7 +117,7 @@ function ReviewWorkspace({caseRecord,document:doc,rejecting,setMode,selectDocume
           <p className="verification-caption">{text('Clears automatically at','Hufutwa kiotomatiki saa')} {new Intl.DateTimeFormat(locale,{timeZone:'Africa/Dar_es_Salaam',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(visiblePrivate.expires_at))} EAT</p>
         </>:<div className="verification-evidence-locked" aria-busy={busy}><Icon name="shield" size={44}/><strong>{busy?text('Opening private evidence…','Inafungua ushahidi wa faragha…'):text('Captured document is private','Hati iliyopigwa picha ni ya faragha')}</strong><p>{text('Purpose, permission and a current password are required. Access is audited.','Kusudi, ruhusa na nenosiri la sasa vinahitajika. Ufikiaji unarekodiwa.')}</p><Button disabled={!canDisclose||busy||!doc.evidence_available} onClick={()=>setViewPurpose(true)}>{text('View private evidence…','Tazama ushahidi wa faragha…')}</Button>
           {!canDisclose&&<p>{text('You need sensitive-data disclosure permission.','Unahitaji ruhusa ya kuona taarifa nyeti.')}</p>}{!doc.evidence_available&&<p>{text('This capture is missing or its format cannot be securely previewed. Request a supported current capture.','Picha haipo au muundo wake hauwezi kuonyeshwa kwa usalama. Omba picha mpya inayokubalika.')}</p>}</div>}
-        {doc.mime==='application/pdf'&&<p className="verification-caption">{text('PDF preview supports up to 10 pages. Review every page before deciding.','Hakiki ya PDF inakubali hadi kurasa 10. Kagua kila ukurasa kabla ya kuamua.')}</p>}
+        {doc.mime==='application/pdf'&&<Hint>{text('PDF preview supports up to 10 pages. Review every page before deciding.','Hakiki ya PDF inakubali hadi kurasa 10. Kagua kila ukurasa kabla ya kuamua.')}</Hint>}
         <div className="verification-evidence-caution"><strong>{text('Confidence suggests what to check.','Uhakika huonyesha cha kukagua.')}</strong><p>{text('It is not proof of authenticity.','Si uthibitisho wa uhalisi.')}</p></div>
       </Panel>
       <div className="verification-fields-column"><Panel title={text('Captured values vs. profile','Taarifa zilizorekodiwa dhidi ya wasifu')} description={text('Check highlighted information against the image before approval','Kagua taarifa zilizoangaziwa dhidi ya picha kabla ya kuidhinisha')}>
@@ -128,7 +128,7 @@ function ReviewWorkspace({caseRecord,document:doc,rejecting,setMode,selectDocume
               <span className="verification-confidence">{row.confidence===null?text('Confidence unavailable','Kiwango cha uhakika hakipatikani'):new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:0}).format(row.confidence)}{row.flagged&&!confirmed&&<span> · {text('Review required','Ukaguzi unahitajika')}</span>}</span></td>
           </tr>;})}
         </tbody></table></div>{!doc.extractions.length&&<p>{text('No extracted text is available. Review the captured evidence directly.','Hakuna maandishi yaliyotolewa. Kagua ushahidi uliopigwa picha moja kwa moja.')}</p>}
-        <p className="verification-caption">{text('Check each highlighted field against the captured document.','Kagua kila taarifa iliyoangaziwa dhidi ya hati iliyopigwa picha.')}</p>
+        <Hint>{text('Check each highlighted field against the captured document.','Kagua kila taarifa iliyoangaziwa dhidi ya hati iliyopigwa picha.')}</Hint>
       </Panel>
         <Panel className="verification-notice" title={text('Check highlighted information','Kagua taarifa zilizoangaziwa')}><Icon name="shield" size={24}/><p>{text('Edit from the image. Do not accept extracted expiry blindly. LATRA must match the registered vehicle and its one-year validity.','Hariri kwa kuangalia picha. Usikubali tarehe iliyosomwa bila kukagua. LATRA lazima ilingane na gari lililosajiliwa na muda wake wa mwaka mmoja.')}</p></Panel>
         {doc.kind==='licence'&&!doc.driver_details_confirmed&&<p role="status">{text('The driver must confirm all licence details before approval.','Dereva lazima athibitishe taarifa zote za leseni kabla ya kuidhinishwa.')}</p>}
