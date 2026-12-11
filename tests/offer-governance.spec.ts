@@ -158,3 +158,38 @@ test('read-only staff can inspect records and history without mutation controls'
   await page.getByRole('link', { name: 'History', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Offer proposal history', exact: true })).toBeVisible(); expect(state.commands).toHaveLength(0);
 });
+
+test('offers tab opens on the partner offer list and keeps the draft form closed until Add offer', async ({ page }) => {
+  const state = await mockOfferGovernance(page); await page.goto('/partners/7/offers');
+  await expect(page.getByRole('heading', { name: 'Offers', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Offer draft', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Listing controls', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Offer draft' })).toHaveCount(0);
+  const table = page.getByRole('region', { name: 'Partner offers table' });
+  await expect(table.getByRole('cell', { name: 'Ravu staff · #1', exact: true })).toBeVisible();
+  await expect(table.getByRole('cell', { name: 'Draft · inactive', exact: true })).toBeVisible();
+  await expect(table.getByRole('cell', { name: '1 Jan 2027', exact: true })).toBeVisible();
+  await expect(page.getByText('Fictional partner request awaiting staff', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Add offer', exact: true }).click();
+  await expect(page).toHaveURL(/draft=new/);
+  await expect(page.getByLabel('Benefit and exact saving · EN', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('heading', { name: 'Listing controls', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '← All offers', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Offer draft', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page).toHaveURL(/draft=51/); await expect(page.getByLabel('Benefit and exact saving · EN', { exact: true })).toHaveValue('Fictional workshop benefit');
+  expect(state.commands).toHaveLength(0);
+});
+
+test('offers sent from the merchant app show the partner as the source', async ({ page }) => {
+  await mockOfferGovernance(page, { partnerMade: true }); await page.goto('/partners/7/offers');
+  await expect(page.getByRole('region', { name: 'Partner offers table' }).getByRole('cell', { name: 'Partner · merchant app · TESTD60', exact: true })).toBeVisible();
+});
+
+test('read-only staff see the offer list without Add offer', async ({ page }) => {
+  await mockOfferGovernance(page, { readOnly: true }); await page.goto('/partners/7/offers');
+  await expect(page.getByRole('heading', { name: 'Offers', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add offer', exact: true })).toHaveCount(0);
+});

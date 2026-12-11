@@ -63,3 +63,21 @@ export async function pauseGovernedOffer(publication: OfferPublication, command:
   return parse(z.object({ data: z.object({ id, version, status: z.literal('paused') }), meta }), await staffRequest(`${base}/offers/${encodeURIComponent(publication.id)}/pause`,
     { version: command.version, reason: command.reason, confirmed: command.confirmed }, undefined, false, command.idempotencyKey)).data;
 }
+
+const offerRequestSchema = z.object({
+  id, status: z.enum(['submitted', 'withdrawn', 'proposed', 'declined']), shop_id: id, shop_name: z.string().nullable(), requested_by: id,
+  title: copy, audience: z.enum(['all', 'clients', 'drivers']), discount_percent: z.number().int(), discount_code: z.string(),
+  starts_at: date, ends_at: date, partner: z.object({ id, name: z.string(), version }).nullable(), draft_id: id.nullable(),
+});
+export type OfferRequest = z.infer<typeof offerRequestSchema>;
+const offerRequests = z.object({
+  data: z.object({ requests: z.array(offerRequestSchema), pagination: z.object({ page: version, per_page: version, last_page: version, total: z.number().int().nonnegative() }) }),
+});
+/**
+ * Offers shop owners sent from the merchant app or website, newest first. The API cannot filter them by partner,
+ * so the caller matches them on partner.id and draft_id; `complete` is false when older requests were left out.
+ */
+export async function loadOfferRequests(signal?: AbortSignal) {
+  const body = parse(offerRequests, await staffRequest(`${base}/offer-requests?per_page=100`, undefined, signal)).data;
+  return { requests: body.requests, complete: body.pagination.total <= body.requests.length };
+}

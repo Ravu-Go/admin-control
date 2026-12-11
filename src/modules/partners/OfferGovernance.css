@@ -45,3 +45,6 @@
 @media (max-width: 1000px) { .offer-navigation { display: grid; grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) { .offer-governance-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .offer-pair { grid-template-columns: minmax(0, 1fr); } .offer-toolbar label { flex-wrap: wrap; } }
+.offer-requests { margin-top: 24px; }
+.offer-requests h3 { font-size: 14px; margin: 0 0 8px; }
+.offer-requests ul { margin: 0 0 8px; padding-left: 20px; line-height: 1.6; overflow-wrap: anywhere; }
