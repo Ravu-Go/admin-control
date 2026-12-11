@@ -58,7 +58,14 @@ export async function staffRequest(path: string, body?: object | FormData, signa
   }
   if (!response.ok) {
     let code = response.status === 401 ? 'unauthenticated' : 'request_failed';
-    try { const error = z.object({ error: z.string().max(100) }).parse(await response.json()); code = error.error; } catch { /* Do not display raw server messages or HTML. */ }
+    try {
+      const body: unknown = await response.json();
+      const known = z.object({ error: z.string().max(100) }).safeParse(body);
+      // A Laravel validation failure names its fields but no code: keep the field names (never their messages) so the console can say what was refused.
+      const invalid = z.object({ errors: z.record(z.string().regex(/^[A-Za-z0-9_.*]{1,60}$/), z.unknown()) }).safeParse(body);
+      if (known.success) code = known.data.error;
+      else if (invalid.success && Object.keys(invalid.data.errors).length) code = `invalid:${Object.keys(invalid.data.errors).slice(0, 3).join(',')}`;
+    } catch { /* Do not display raw server messages or HTML. */ }
     throw new StaffAuthError(response.status, code);
   }
   if (response.status === 204) return null;
