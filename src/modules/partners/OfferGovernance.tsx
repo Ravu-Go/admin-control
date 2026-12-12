@@ -192,6 +192,7 @@ function originOf(draft: OfferProposal, requests: { requests: OfferRequest[]; co
 
 /** Every proposal for this partner, whether its shop owner sent it from the merchant app or Ravu staff drafted it. The draft form opens only from here. */
 type RequestAction = { item: OfferRequest; kind: 'publish' | 'propose' | 'decline' };
+type OfferRow = { kind: 'draft'; draft: OfferProposal } | { kind: 'request'; request: OfferRequest };
 function PartnerOfferList({ partner, rows, canAdd, onOpen, onChanged, onDenied }: {
   partner: PartnerProof; rows: OfferProposal[]; canAdd: boolean; onOpen: (id: string) => void;
   onChanged: (row: OfferProposal) => Promise<void>; onDenied: (status: number) => void;
@@ -249,32 +250,43 @@ function PartnerOfferList({ partner, rows, canAdd, onOpen, onChanged, onDenied }
     if (origin.kind === 'staff') return <span>{text('Ravu staff', 'Wafanyakazi wa Ravu')}<small className="muted"> · #{row.requested_by}</small></span>;
     return <span>{text('Not confirmed', 'Haijathibitishwa')}<small className="muted"> · {text('drafted by', 'imeandaliwa na')} #{row.requested_by}</small></span>;
   };
-  const columns: ColumnDef<OfferProposal>[] = [
-    { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row }) => <Button kind="ghost" onClick={() => onOpen(row.original.id)}>{title(row.original.fields.title) || text('Untitled offer', 'Ofa isiyo na jina')} · #{row.original.id}</Button> },
-    { id: 'source', header: text('Added by', 'Imeongezwa na'), cell: ({ row }) => source(row.original) },
-    { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => status(row.original) },
-    { id: 'starts', header: text('Starts · EAT', 'Inaanza · EAT'), cell: ({ row }) => when(row.original.fields.starts_at) },
-    { id: 'ends', header: text('Ends · EAT', 'Inaisha · EAT'), cell: ({ row }) => when(row.original.fields.ends_at) },
-    { id: 'open', header: text('Action', 'Hatua'), cell: ({ row }) => <Button kind="secondary" onClick={() => onOpen(row.original.id)}>{row.original.can_edit ? text('Edit', 'Hariri') : text('Open', 'Fungua')}</Button> },
+  // One table for every offer: Ravu drafts, offers the partner listed from the merchant app, and partner requests still waiting for staff.
+  const drafted = new Set(rows.map(row => row.id));
+  const tableRows: OfferRow[] = [
+    ...rows.map(draft => ({ kind: 'draft' as const, draft })),
+    ...[...listed, ...waiting].filter(request => !request.draft_id || !drafted.has(request.draft_id)).map(request => ({ kind: 'request' as const, request })),
   ];
-  return <Panel title={text('Offers', 'Ofa')} description={owner ? text('Offers the partner published from the merchant app are listed as sent. Offers Ravu staff draft follow the publishing procedure: as Super Administrator you publish them directly; every action is audited.', 'Ofa ambazo mshirika alichapisha kutoka programu ya mfanyabiashara zinaorodheshwa kama zilivyotumwa. Ofa zinazoandaliwa na wafanyakazi wa Ravu hufuata utaratibu wa uchapishaji: kama Msimamizi Mkuu unazichapisha moja kwa moja; kila hatua inarekodiwa.') : text('Offers the partner published from the merchant app are listed as sent. Offers Ravu staff draft are submitted as proposals and published after approval.', 'Ofa ambazo mshirika alichapisha kutoka programu ya mfanyabiashara zinaorodheshwa kama zilivyotumwa. Ofa zinazoandaliwa na wafanyakazi wa Ravu huwasilishwa kama mapendekezo na kuchapishwa baada ya kuidhinishwa.')}>
+  const partnerSource = (code?: string) => <span>{text('Partner', 'Mshirika')}<small className="muted"> · {text('merchant app', 'programu ya mfanyabiashara')}{code ? ` · ${code}` : ''}</small></span>;
+  const requestStatus = (item: OfferRequest) => item.listed_offer
+    ? <StatusBadge status={item.listed_offer.status === 'published' ? 'success' : 'neutral'} label={item.listed_offer.status === 'published' ? text('Listed', 'Imeorodheshwa') : item.listed_offer.status === 'paused' ? text('Paused', 'Imesitishwa') : item.listed_offer.status}/>
+    : <StatusBadge status="pending" label={text('Waiting for staff', 'Inasubiri wafanyakazi')}/>;
+  const requestAction = (item: OfferRequest) => {
+    // Partner-listed offers are listing only: staff never publish them again.
+    if (item.listed_offer) return <span className="muted">{text('Listed by the partner', 'Imeorodheshwa na mshirika')}</span>;
+    if (!manage) return <span className="muted">{text('Waiting for staff', 'Inasubiri wafanyakazi')}</span>;
+    return <span className="offer-request-actions">
+      <Button kind="secondary" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'propose' }); }}>{text('Turn into proposal…', 'Badilisha kuwa pendekezo…')}</Button>
+      <Button kind="ghost" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'decline' }); }}>{text('Decline…', 'Kataa…')}</Button>
+    </span>;
+  };
+  const columns: ColumnDef<OfferRow>[] = [
+    { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row: { original: row } }) => row.kind === 'draft'
+      ? <Button kind="ghost" onClick={() => onOpen(row.draft.id)}>{title(row.draft.fields.title) || text('Untitled offer', 'Ofa isiyo na jina')} · #{row.draft.id}</Button>
+      : <strong>{title(row.request.title) || text('Untitled offer', 'Ofa isiyo na jina')}</strong> },
+    { id: 'source', header: text('Added by', 'Imeongezwa na'), cell: ({ row: { original: row } }) => row.kind === 'draft' ? source(row.draft) : partnerSource(row.request.discount_code) },
+    { id: 'status', header: text('Status', 'Hali'), cell: ({ row: { original: row } }) => row.kind === 'draft' ? status(row.draft) : requestStatus(row.request) },
+    { id: 'starts', header: text('Starts · EAT', 'Inaanza · EAT'), cell: ({ row: { original: row } }) => when(row.kind === 'draft' ? row.draft.fields.starts_at : row.request.starts_at) },
+    { id: 'ends', header: text('Ends · EAT', 'Inaisha · EAT'), cell: ({ row: { original: row } }) => when(row.kind === 'draft' ? row.draft.fields.ends_at : row.request.ends_at) },
+    { id: 'open', header: text('Action', 'Hatua'), cell: ({ row: { original: row } }) => row.kind === 'draft'
+      ? <Button kind="secondary" onClick={() => onOpen(row.draft.id)}>{row.draft.can_edit ? text('Edit', 'Hariri') : text('Open', 'Fungua')}</Button>
+      : requestAction(row.request) },
+  ];
+  const listing = text(' Partner requests that are not live yet, usually because the partner is not verified or the terms are incomplete, show as Waiting for staff: turn one into a proposal to finish it.', ' Maombi ya mshirika ambayo bado hayatumiki, kwa kawaida kwa sababu mshirika hajathibitishwa au masharti hayajakamilika, yanaonyeshwa kama Inasubiri wafanyakazi: yabadilishe kuwa pendekezo ili kuyakamilisha.');
+  return <Panel title={text('Offers', 'Ofa')} description={(owner ? text('Added by tells Ravu entries apart from the partner\'s. Offers the partner published from the merchant app are listed as sent and staff do not publish them again. Offers Ravu staff draft follow the publishing procedure: as Super Administrator you publish them directly; every action is audited.', 'Imeongezwa na inatofautisha ofa za Ravu na za mshirika. Ofa ambazo mshirika alichapisha kutoka programu ya mfanyabiashara zinaorodheshwa kama zilivyotumwa na wafanyakazi hawazichapishi tena. Ofa zinazoandaliwa na wafanyakazi wa Ravu hufuata utaratibu wa uchapishaji: kama Msimamizi Mkuu unazichapisha moja kwa moja; kila hatua inarekodiwa.') : text('Added by tells Ravu entries apart from the partner\'s. Offers the partner published from the merchant app are listed as sent and staff do not publish them again. Offers Ravu staff draft are submitted as proposals and published after approval.', 'Imeongezwa na inatofautisha ofa za Ravu na za mshirika. Ofa ambazo mshirika alichapisha kutoka programu ya mfanyabiashara zinaorodheshwa kama zilivyotumwa na wafanyakazi hawazichapishi tena. Ofa zinazoandaliwa na wafanyakazi wa Ravu huwasilishwa kama mapendekezo na kuchapishwa baada ya kuidhinishwa.')) + listing}>
     {notice && <p role="status">{notice}</p>}
     {requests.isError && <p className="offer-caption" role="status">{text('Who published each offer could not be loaded. Reload to try again.', 'Imeshindikana kupakia aliyechapisha kila ofa. Pakia upya ujaribu tena.')}</p>}
-    <DataTable rows={rows} columns={columns} scrollLabel={text('Partner offers table', 'Jedwali la ofa za mshirika')} filterable={false} externalPagination previousTimestamp={null}
-      emptyMessage={listed.length ? text('No offers drafted by Ravu yet.', 'Hakuna ofa zilizoandaliwa na Ravu bado.') : canAdd ? text('No offers yet. Use Add offer to draft the first one.', 'Hakuna ofa bado. Tumia Ongeza ofa kuandaa ya kwanza.') : text('No offers yet.', 'Hakuna ofa bado.')}/>
-    {listed.length > 0 && <div className="offer-requests">
-      <h3>{text('Listed by the partner', 'Zilizoorodheshwa na mshirika')} <Hint>{text('The partner published these from the merchant app, so they are listed as sent. Staff do not publish them again.', 'Mshirika alizichapisha kutoka programu ya mfanyabiashara, hivyo zimeorodheshwa kama zilivyotumwa. Wafanyakazi hawazichapishi tena.')}</Hint></h3>
-      <ul>{listed.map(item => <li key={item.id}><span><strong>{title(item.title)}</strong> · {item.discount_code} · {eatDate(item.starts_at)} – {eatDate(item.ends_at)}</span>
-        <StatusBadge status={item.listed_offer?.status === 'published' ? 'success' : 'neutral'} label={item.listed_offer?.status === 'published' ? text('Listed', 'Imeorodheshwa') : item.listed_offer?.status === 'paused' ? text('Paused', 'Imesitishwa') : (item.listed_offer?.status ?? '')}/></li>)}</ul>
-    </div>}
-    {waiting.length > 0 && <div className="offer-requests">
-      <h3>{text('Sent by the partner, waiting for staff', 'Zilizotumwa na mshirika, zinasubiri wafanyakazi')} <Hint>{text('These are not live yet, usually because the partner is not verified or the terms are incomplete. Turn one into a proposal to finish it; it then follows the normal publishing procedure.', 'Hizi bado hazitumiki, kwa kawaida kwa sababu mshirika hajathibitishwa au masharti hayajakamilika. Badilisha moja kuwa pendekezo ili kuikamilisha; kisha itafuata utaratibu wa kawaida wa uchapishaji.')}</Hint></h3>
-      <ul>{waiting.map(item => <li key={item.id}><span><strong>{title(item.title)}</strong> · {item.discount_code} · {eatDate(item.starts_at)} – {eatDate(item.ends_at)}</span>
-        {manage && <span className="offer-request-actions">
-          <Button kind="secondary" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'propose' }); }}>{text('Turn into proposal…', 'Badilisha kuwa pendekezo…')}</Button>
-          <Button kind="ghost" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'decline' }); }}>{text('Decline…', 'Kataa…')}</Button>
-        </span>}</li>)}</ul>
-    </div>}
+    <DataTable rows={tableRows} columns={columns} scrollLabel={text('Partner offers table', 'Jedwali la ofa za mshirika')} filterable={false} externalPagination previousTimestamp={null}
+      emptyMessage={canAdd ? text('No offers yet. Use Add offer to draft the first one.', 'Hakuna ofa bado. Tumia Ongeza ofa kuandaa ya kwanza.') : text('No offers yet.', 'Hakuna ofa bado.')}/>
     {act && <ProtectedOfferAction key={`${act.kind}:${act.item.id}:${act.item.version}`} title={actionTitle(act)} permission="marketplace.manage" contextKey={`offer-request:${act.kind}:${act.item.id}:${act.item.version}:${partner.version}`}
       version={act.item.version} currentVersion={current?.version ?? -1} valid={!!current && current.status === 'submitted' && !requests.isError} onCancel={() => setAct(null)} execute={execute}/>}
   </Panel>;
