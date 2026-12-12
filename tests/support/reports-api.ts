@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { components } from '../../src/api/generated/admin';
-import type { Report, ReportKind } from '../../src/api/reports';
+import type { Report, ReportExport, ReportKind } from '../../src/api/reports';
 import { mockStaffApi } from './staff-api';
 import { testOrigin } from './test-origin';
 
@@ -40,7 +40,7 @@ export function reportFixture(kind: ReportKind): Report {
 
 export async function mockReportsApi(page: Page, options: { permissions?: components['schemas']['Bootstrap']['permissions'] } = {}) {
   await mockStaffApi(page, { authenticated: true, permissions: options.permissions ?? ['reports.read', 'exports.create'] });
-  const state = { status: 200, exportStatus: 201, downloadStatus: 200, stepCalls: 0, requests: [] as URL[], exports: [] as { key: string; body: Record<string, unknown> }[] };
+  const state = { status: 200, exportStatus: 202, exportState: 'queued' as ReportExport['status'], exportKind: 'verification' as ReportKind, downloadStatus: 200, stepCalls: 0, requests: [] as URL[], exports: [] as { key: string; body: Record<string, unknown> }[] };
   const headers = { 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key', 'content-type': 'application/json' };
   await page.route('**/api/v1/admin/console/auth/step-up', async route => { if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers }); state.stepCalls++;
     return route.fulfill({ headers, json: { data: { action: route.request().postDataJSON().action, expires_at: new Date(Date.now() + 300000).toISOString() }, meta: { server_time: new Date().toISOString() } } }); });
@@ -49,7 +49,17 @@ export async function mockReportsApi(page: Page, options: { permissions?: compon
     const url = new URL(request.url());
     if (request.method() === 'POST') {
       state.exports.push({ key: request.headers()['idempotency-key'] ?? '', body: request.postDataJSON() });
-      return route.fulfill({ status: state.exportStatus, headers, json: state.exportStatus < 300 ? { data: { id: '61', version: 1, kind: request.postDataJSON().kind, row_count: 24, sha256: 'b'.repeat(64), status: 'ready', expires_at: new Date(Date.now() + 900000).toISOString() }, meta: { server_time: new Date().toISOString() } } : { error: 'unavailable' } });
+      state.exportKind = request.postDataJSON().kind;
+      return route.fulfill({ status: state.exportStatus, headers, json: state.exportStatus < 300 ? { data: {
+        id: '61', version: 1, kind: state.exportKind, row_count: null, sha256: null, status: 'queued', expires_at: null,
+      }, meta: { server_time: new Date().toISOString() } } : { error: 'unavailable' } });
+    }
+    if (url.pathname.endsWith('/status')) {
+      const ready = state.exportState === 'ready';
+      return route.fulfill({ headers, json: { data: {
+        id: '61', version: ready ? 2 : 1, kind: state.exportKind, status: state.exportState,
+        row_count: ready ? 24 : null, sha256: ready ? 'b'.repeat(64) : null, expires_at: ready ? new Date(Date.now() + 900000).toISOString() : null,
+      }, meta: { server_time: new Date().toISOString() } } });
     }
     if (url.pathname.includes('/report-exports/')) return route.fulfill({ status: state.downloadStatus, headers: { ...headers, 'content-type': 'text/csv; charset=UTF-8' }, body: 'section,key\nmetric,automatic_clearance\n' });
     state.requests.push(url); const kind = url.pathname.split('/').pop() as ReportKind;

@@ -65,6 +65,9 @@ test('export needs a reason, confirmation and the password, exports the filtered
   await page.getByLabel('Reason — required', { exact: true }).fill('Fictional weekly verification review'); await page.getByRole('dialog').getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click(); expect(state.exports).toHaveLength(0);
   await page.getByLabel('Current password', { exact: true }).fill('fictional-password'); await page.getByRole('button', { name: 'Verify and continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Report export queued' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download CSV' })).toHaveCount(0);
+  state.exportState = 'ready';
   await expect(page.getByRole('heading', { name: 'Private report export ready' })).toBeVisible();
   expect(state.stepCalls).toBe(1);
   expect(state.exports[0]?.body).toMatchObject({ kind: 'verification', filters: { audience: 'drivers', area_id: '4' }, reason: 'Fictional weekly verification review', confirmed: true });
