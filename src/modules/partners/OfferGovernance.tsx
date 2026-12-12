@@ -204,7 +204,10 @@ function PartnerOfferList({ partner, rows, canAdd, onOpen, onChanged, onDenied }
   // A Super Administrator publishes a partner's request directly; the API still checks complete terms and partner proof.
   const owner = session?.is_super_admin === true && manage && (session?.permissions.includes('marketplace.approve') ?? false);
   const known = requests.data;
-  const waiting = (known?.requests ?? []).filter(item => item.status === 'submitted' && item.partner?.id === partnerId);
+  const mine = (known?.requests ?? []).filter(item => item.partner?.id === partnerId);
+  // The partner's own published offers are listed as they are; only requests not yet live wait for staff.
+  const listed = mine.filter(item => item.listed_offer);
+  const waiting = mine.filter(item => item.status === 'submitted' && !item.listed_offer);
   const current = act ? waiting.find(item => item.id === act.item.id) : undefined;
   const actionTitle = (value: RequestAction) => ({
     publish: text(`Publish “${title(value.item.title)}” now`, `Chapisha “${title(value.item.title)}” sasa`),
@@ -254,16 +257,20 @@ function PartnerOfferList({ partner, rows, canAdd, onOpen, onChanged, onDenied }
     { id: 'ends', header: text('Ends · EAT', 'Inaisha · EAT'), cell: ({ row }) => when(row.original.fields.ends_at) },
     { id: 'open', header: text('Action', 'Hatua'), cell: ({ row }) => <Button kind="secondary" onClick={() => onOpen(row.original.id)}>{row.original.can_edit ? text('Edit', 'Hariri') : text('Open', 'Fungua')}</Button> },
   ];
-  return <Panel title={text('Offers', 'Ofa')} description={owner ? text('Offers this partner sent from the merchant app and offers Ravu staff drafted. As Super Administrator you can publish and approve them directly; every action is audited.', 'Ofa ambazo mshirika huyu alituma kutoka programu ya mfanyabiashara na ofa zilizoandaliwa na wafanyakazi wa Ravu. Kama Msimamizi Mkuu unaweza kuzichapisha na kuziidhinisha moja kwa moja; kila hatua inarekodiwa.') : text('Offers this partner sent from the merchant app and offers Ravu staff drafted. Publishing still needs Super Administrator approval.', 'Ofa ambazo mshirika huyu alituma kutoka programu ya mfanyabiashara na ofa zilizoandaliwa na wafanyakazi wa Ravu. Uchapishaji bado unahitaji idhini ya Msimamizi Mkuu.')}>
+  return <Panel title={text('Offers', 'Ofa')} description={owner ? text('Offers the partner published from the merchant app are listed as sent. Offers Ravu staff draft follow the publishing procedure: as Super Administrator you publish them directly; every action is audited.', 'Ofa ambazo mshirika alichapisha kutoka programu ya mfanyabiashara zinaorodheshwa kama zilivyotumwa. Ofa zinazoandaliwa na wafanyakazi wa Ravu hufuata utaratibu wa uchapishaji: kama Msimamizi Mkuu unazichapisha moja kwa moja; kila hatua inarekodiwa.') : text('Offers the partner published from the merchant app are listed as sent. Offers Ravu staff draft are submitted as proposals and published after approval.', 'Ofa ambazo mshirika alichapisha kutoka programu ya mfanyabiashara zinaorodheshwa kama zilivyotumwa. Ofa zinazoandaliwa na wafanyakazi wa Ravu huwasilishwa kama mapendekezo na kuchapishwa baada ya kuidhinishwa.')}>
     {notice && <p role="status">{notice}</p>}
     {requests.isError && <p className="offer-caption" role="status">{text('Who published each offer could not be loaded. Reload to try again.', 'Imeshindikana kupakia aliyechapisha kila ofa. Pakia upya ujaribu tena.')}</p>}
     <DataTable rows={rows} columns={columns} scrollLabel={text('Partner offers table', 'Jedwali la ofa za mshirika')} filterable={false} externalPagination previousTimestamp={null}
-      emptyMessage={canAdd ? text('No offers yet. Use Add offer to draft the first one.', 'Hakuna ofa bado. Tumia Ongeza ofa kuandaa ya kwanza.') : text('No offers yet.', 'Hakuna ofa bado.')}/>
+      emptyMessage={listed.length ? text('No offers drafted by Ravu yet.', 'Hakuna ofa zilizoandaliwa na Ravu bado.') : canAdd ? text('No offers yet. Use Add offer to draft the first one.', 'Hakuna ofa bado. Tumia Ongeza ofa kuandaa ya kwanza.') : text('No offers yet.', 'Hakuna ofa bado.')}/>
+    {listed.length > 0 && <div className="offer-requests">
+      <h3>{text('Listed by the partner', 'Zilizoorodheshwa na mshirika')} <Hint>{text('The partner published these from the merchant app, so they are listed as sent. Staff do not publish them again.', 'Mshirika alizichapisha kutoka programu ya mfanyabiashara, hivyo zimeorodheshwa kama zilivyotumwa. Wafanyakazi hawazichapishi tena.')}</Hint></h3>
+      <ul>{listed.map(item => <li key={item.id}><span><strong>{title(item.title)}</strong> · {item.discount_code} · {eatDate(item.starts_at)} – {eatDate(item.ends_at)}</span>
+        <StatusBadge status={item.listed_offer?.status === 'published' ? 'success' : 'neutral'} label={item.listed_offer?.status === 'published' ? text('Listed', 'Imeorodheshwa') : item.listed_offer?.status === 'paused' ? text('Paused', 'Imesitishwa') : (item.listed_offer?.status ?? '')}/></li>)}</ul>
+    </div>}
     {waiting.length > 0 && <div className="offer-requests">
-      <h3>{text('Sent by the partner, waiting for staff', 'Zilizotumwa na mshirika, zinasubiri wafanyakazi')} <Hint>{owner ? text('Publish now approves and publishes the partner’s terms in one step when they are complete. Otherwise it opens a proposal for you to finish.', 'Chapisha sasa huidhinisha na kuchapisha masharti ya mshirika kwa hatua moja yakiwa kamili. Vinginevyo hufungua pendekezo ili ulikamilishe.') : text('These are not offers yet. Staff turn each request into a proposal before review and publishing.', 'Hizi bado si ofa. Wafanyakazi hubadilisha kila ombi kuwa pendekezo kabla ya ukaguzi na uchapishaji.')}</Hint></h3>
+      <h3>{text('Sent by the partner, waiting for staff', 'Zilizotumwa na mshirika, zinasubiri wafanyakazi')} <Hint>{text('These are not live yet, usually because the partner is not verified or the terms are incomplete. Turn one into a proposal to finish it; it then follows the normal publishing procedure.', 'Hizi bado hazitumiki, kwa kawaida kwa sababu mshirika hajathibitishwa au masharti hayajakamilika. Badilisha moja kuwa pendekezo ili kuikamilisha; kisha itafuata utaratibu wa kawaida wa uchapishaji.')}</Hint></h3>
       <ul>{waiting.map(item => <li key={item.id}><span><strong>{title(item.title)}</strong> · {item.discount_code} · {eatDate(item.starts_at)} – {eatDate(item.ends_at)}</span>
         {manage && <span className="offer-request-actions">
-          {owner && <Button disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'publish' }); }}>{text('Publish now…', 'Chapisha sasa…')}</Button>}
           <Button kind="secondary" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'propose' }); }}>{text('Turn into proposal…', 'Badilisha kuwa pendekezo…')}</Button>
           <Button kind="ghost" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'decline' }); }}>{text('Decline…', 'Kataa…')}</Button>
         </span>}</li>)}</ul>

@@ -68,6 +68,8 @@ const offerRequestSchema = z.object({
   id, version, status: z.enum(['submitted', 'withdrawn', 'proposed', 'declined']), shop_id: id, shop_name: z.string().nullable(), requested_by: id,
   title: copy, audience: z.enum(['all', 'clients', 'drivers']), discount_percent: z.number().int(), discount_code: z.string(),
   starts_at: date, ends_at: date, partner: z.object({ id, name: z.string(), version }).nullable(), draft_id: id.nullable(),
+  // The live offer the partner's own publication listed from this request; staff have nothing to publish then.
+  listed_offer: z.object({ id, partner_id: id, status: z.string().min(1).max(32), version }).nullable().optional(),
 });
 export type OfferRequest = z.infer<typeof offerRequestSchema>;
 const offerRequests = z.object({
