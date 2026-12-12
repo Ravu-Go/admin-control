@@ -8006,6 +8006,45 @@ export interface components {
             /** @enum {string} */
             audience?: "all" | "clients" | "drivers";
         };
+        ConsoleOperationalSettingDraft: {
+            version: number;
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            number: number;
+        };
+        ConsoleOperationalSettingReview: {
+            version: number;
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @enum {unknown} */
+            decision: "approve" | "reject";
+        };
+        ConsoleOperationalSettingResponse: {
+            data: {
+                /** @enum {unknown} */
+                key: "dispatch_radius" | "verification_sla";
+                version: number;
+                revision: number;
+                effective_number: number;
+                published: boolean;
+                /** @enum {unknown} */
+                status: null | "draft" | "pending" | "approved" | "published" | "rejected";
+                proposed_number: number | null;
+                requested_by: string | null;
+            };
+        };
+        ConsoleIntegrationHealthResponse: {
+            data: {
+                /** @enum {unknown} */
+                key: "mobile_money" | "card_payments" | "authentication" | "verification" | "whatsapp" | "maps";
+                /** @enum {unknown} */
+                status: "connected" | "degraded" | "not_connected";
+                /** Format: date-time */
+                last_evidence_at: string | null;
+            }[];
+        };
         ConsoleAuditExportRequest: {
             filters: {
                 /** @enum {string} */
@@ -17361,7 +17400,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["get_configurationResponse"];
+                    "application/json": components["schemas"]["ConsoleOperationalSettingResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -17389,7 +17428,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfigEdit"];
+                "application/json": components["schemas"]["ConsoleOperationalSettingDraft"];
             };
         };
         responses: {
@@ -17399,7 +17438,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["edit_configuration_draftResponse"];
+                    "application/json": components["schemas"]["ConsoleOperationalSettingResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -17437,7 +17476,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["submit_configurationResponse"];
+                    "application/json": components["schemas"]["ConsoleOperationalSettingResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -17465,7 +17504,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReviewDecision"];
+                "application/json": components["schemas"]["ConsoleOperationalSettingReview"];
             };
         };
         responses: {
@@ -17475,7 +17514,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["review_configurationResponse"];
+                    "application/json": components["schemas"]["ConsoleOperationalSettingResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -17513,7 +17552,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["publish_configurationResponse"];
+                    "application/json": components["schemas"]["ConsoleOperationalSettingResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -17686,7 +17725,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["list_integrationsResponse"];
+                    "application/json": components["schemas"]["ConsoleIntegrationHealthResponse"];
                 };
             };
             401: components["responses"]["Error401"];
