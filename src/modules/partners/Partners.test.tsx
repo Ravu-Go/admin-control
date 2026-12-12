@@ -240,8 +240,10 @@ describe('Partner directory actions', () => {
     expect(within(table).getByRole('columnheader', { name: 'Business category' })).toBeInTheDocument();
     expect(within(table).getByText('Asha Merchant')).toBeInTheDocument();
     expect(within(table).getByText('a***@example.test')).toBeInTheDocument();
-    expect(within(table).getByRole('link', { name: 'Kahawa Shop' })).toHaveAttribute('href', '/partners/shops/55');
-    await user.click(within(table).getByRole('button', { name: 'Show all 2 shops of Example Café' }));
+    expect(within(table).getByText('Kahawa Shop')).toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: 'View shop Kahawa Shop' })).toHaveAttribute('href', '/partners/shops/55');
+    expect(within(table).getByRole('link', { name: 'View profile Example Café' })).toHaveAttribute('href', '/partners/7');
+    await user.click(within(table).getByRole('button', { name: /^\+1 more: all 2 shops of Example Café$/ }));
     expect(await screen.findByRole('link', { name: /Kahawa Two/ })).toHaveAttribute('href', '/partners/shops/56');
   });
   it('offers edit to managers and disable or delete to approvers, each confirmed and versioned', async () => {
@@ -250,9 +252,10 @@ describe('Partner directory actions', () => {
     vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'published' })]));
     vi.mocked(runPartnerStep).mockResolvedValue(partner({ status: 'suspended', version: 4 }));
     wrap(<PartnersScreen/>, '/partners');
-    expect(await screen.findByRole('link', { name: 'Edit Example Café' })).toHaveAttribute('href', '/partners/7/edit');
-    expect(screen.getByRole('button', { name: 'Delete… Example Café' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Disable… Example Café' }));
+    await user.click(await screen.findByRole('button', { name: 'Manage Example Café' }));
+    expect(await screen.findByRole('menuitem', { name: 'Edit details' })).toHaveAttribute('href', '/partners/7/edit');
+    expect(screen.getByRole('menuitem', { name: 'Delete…' })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Disable…' }));
     const dialog = screen.getByRole('dialog');
     await user.type(within(dialog).getByRole('textbox'), 'Fictional partner closed for renovation.');
     await user.click(within(dialog).getByRole('checkbox'));
@@ -269,17 +272,22 @@ describe('Partner directory actions', () => {
     permissions.list = ['marketplace.read', 'marketplace.approve'];
     vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'archived' })]));
     wrap(<PartnersScreen/>, '/partners?view=deleted');
-    expect(await screen.findByRole('button', { name: 'Reinstate… Example Café' })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Manage Example Café' }));
+    expect(await screen.findByRole('menuitem', { name: 'Reinstate…' })).toBeInTheDocument();
     expect(vi.mocked(loadPartners).mock.calls[0]![0]).toMatchObject({ status: 'archived' });
-    expect(screen.queryByRole('link', { name: 'Edit Example Café' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Delete…/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Edit details' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /^Delete…/ })).not.toBeInTheDocument();
   });
 
-  it('gives managers without approval only View and Edit', async () => {
+  it('gives managers without approval only the two views and Edit', async () => {
+    const user = userEvent.setup();
     vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'suspended' })]));
     wrap(<PartnersScreen/>, '/partners');
-    expect(await screen.findByRole('link', { name: 'View Example Café' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'View profile Example Café' })).toBeInTheDocument();
     expect(screen.getByText('Disabled')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Enable…|Disable…|Delete…/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Manage Example Café' }));
+    expect(await screen.findByRole('menuitem', { name: 'Edit details' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Enable…|Disable…|Delete…/ })).not.toBeInTheDocument();
   });
 });

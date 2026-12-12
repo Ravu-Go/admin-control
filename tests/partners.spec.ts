@@ -8,7 +8,7 @@ test('A16 directory opens a partner record with branches that share or carry the
   await expect(page.getByRole('heading', { name: 'Partners & offers' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add partner…' })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole('link', { name: 'View Example Café' }).click();
+  await page.getByRole('link', { name: 'View profile Example Café' }).click();
   await expect(page.getByRole('heading', { name: 'Example Café · Partner record' })).toBeVisible();
   await expect(page.getByText('123-456-789')).toBeVisible();
   await expect(page.getByText('Licence: same as business')).toBeVisible();
@@ -49,8 +49,9 @@ test('merchant shops cannot be approved while TIN and licence are missing', asyn
 test('directory row actions: disable and delete need a reason, then the partner appears under Deleted', async ({ page }) => {
   const state = await mockPartners(page, ['marketplace.read', 'marketplace.manage', 'marketplace.approve']);
   await page.goto('/partners');
-  await expect(page.getByRole('link', { name: 'Edit Example Café' })).toBeVisible();
-  await page.getByRole('button', { name: 'Delete… Example Café' }).click();
+  await page.getByRole('button', { name: 'Manage Example Café' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Edit details' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Delete…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Delete partner · archived, history kept');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -60,8 +61,10 @@ test('directory row actions: disable and delete need a reason, then the partner 
   await expect(page.getByRole('status').filter({ hasText: 'Example Café: Deleted' })).toBeVisible();
   expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partners/7/archive', body: { version: 3, confirmed: true, reason: 'Fictional partner closed permanently.' } });
   await page.getByRole('tab', { name: 'Deleted' }).click();
-  await expect(page.getByRole('button', { name: 'Reinstate… Example Café' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View profile Example Café' })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Manage Example Café' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Reinstate…' })).toBeVisible();
 });
 
 test('partner category is one searchable field that can add what was typed', async ({ page }) => {

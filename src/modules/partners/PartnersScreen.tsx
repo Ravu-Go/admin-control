@@ -4,11 +4,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Popover } from '@base-ui/react/popover';
+import { Menu } from '@base-ui/react/menu';
 import { loadPartners, loadShops, runPartnerStep, type ConsoleShop, type Partner, type PartnerShopLink } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, ConfirmDialog, Panel, StatusBadge } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
+import { Icon } from '../../design/Icon';
 import { PageHeader } from '../../design/PageHeader';
 import { LoadingState } from '../../design/States';
 import { Tabs, TabPanel, useQueryChoice } from '../../design/Tabs';
@@ -69,16 +71,9 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
     { id: 'listing', header: text('Listing', 'Uorodheshaji'), cell: ({ row }) => <StatusBadge status={statusTone(row.original.status)} label={partnerStatusLabel(row.original.status, text)}/> },
     { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => {
       const partner = row.original;
-      const open = partner.status === 'pending' ? text('Review listing', 'Kagua uorodheshaji') : text('View', 'Tazama');
-      const id = encodeURIComponent(partner.id);
       const lifecycle: LifecycleAction[] = !canApprove ? [] : partner.status === 'archived' ? ['reinstate'] : [partner.status === 'suspended' ? 'reinstate' : 'suspend', 'archive'];
-      // Accessible names start with the visible text so speech-input users can say what they see.
-      return <div className="partner-row-actions">
-        <Link to={`/partners/${id}`} aria-label={`${open} ${partner.name}`}>{open}</Link>
-        {canManage && partner.status !== 'archived' && <Link to={`/partners/${id}/edit`} aria-label={`${text('Edit', 'Hariri')} ${partner.name}`}>{text('Edit', 'Hariri')}</Link>}
-        {lifecycle.map(kind => <Button key={kind} kind={kind === 'archive' ? 'danger' : 'secondary'} aria-label={`${actionLabel(kind, partner)} ${partner.name}`}
-          onClick={() => { setNotice(''); setAction({ partner, kind }); }}>{actionLabel(kind, partner)}</Button>)}
-      </div>;
+      return <PartnerRowActions partner={partner} canEdit={canManage && partner.status !== 'archived'} lifecycle={lifecycle} label={kind => actionLabel(kind, partner)}
+        onLifecycle={kind => { setNotice(''); setAction({ partner, kind }); }}/>;
     } },
   ];
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
@@ -113,6 +108,42 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
   </Panel>;
 }
 
+/**
+ * Two ways in, side by side: the merchant's shop (what the merchant registered) and the business profile (what members see).
+ * Changing or retiring the partner is one step further away, under Manage, so a row reads as "look" before "change".
+ * Accessible names start with the visible text so speech-input users can say what they see.
+ */
+function PartnerRowActions({ partner, canEdit, lifecycle, label, onLifecycle }: {
+  partner: Partner; canEdit: boolean; lifecycle: LifecycleAction[]; label: (kind: LifecycleAction) => string; onLifecycle: (kind: LifecycleAction) => void;
+}) {
+  const { text } = useCopy();
+  const id = encodeURIComponent(partner.id);
+  const shop = partner.shops[0] ?? partner.shop;
+  const profile = partner.status === 'pending' ? text('Review listing', 'Kagua uorodheshaji') : text('View profile', 'Tazama wasifu');
+  const viewShop = text('View shop', 'Tazama duka');
+  const destructive = lifecycle.filter(kind => kind === 'archive');
+  const reversible = lifecycle.filter(kind => kind !== 'archive');
+  const manage = canEdit || lifecycle.length > 0;
+  return <div className="partner-row-actions">
+    <div className="partner-row-views">
+      {shop ? <Link className="partner-view-link" to={`/partners/shops/${encodeURIComponent(shop.id)}`} aria-label={`${viewShop} ${shop.name}`}><Icon name="market" size={16}/>{viewShop}</Link>
+        : <span className="partner-view-link is-unavailable"><Icon name="market" size={16}/>{text('No shop', 'Hakuna duka')}</span>}
+      <Link className="partner-view-link is-profile" to={`/partners/${id}`} aria-label={`${profile} ${partner.name}`}><Icon name="doc" size={16}/>{profile}</Link>
+    </div>
+    {manage && <Menu.Root>
+      <Menu.Trigger className="partner-manage-trigger" aria-label={`${text('Manage', 'Simamia')} ${partner.name}`}>
+        {text('Manage', 'Simamia')}<svg className="partner-manage-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5l3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </Menu.Trigger>
+      <Menu.Portal><Menu.Positioner className="partner-manage-positioner" sideOffset={6} align="end"><Menu.Popup className="partner-manage-popup">
+        {canEdit && <Menu.LinkItem className="partner-manage-item" render={<Link to={`/partners/${id}/edit`}/>}>{text('Edit details', 'Hariri taarifa')}</Menu.LinkItem>}
+        {reversible.map(kind => <Menu.Item key={kind} className="partner-manage-item" onClick={() => onLifecycle(kind)}>{label(kind)}</Menu.Item>)}
+        {destructive.length > 0 && (canEdit || reversible.length > 0) && <Menu.Separator className="partner-manage-separator"/>}
+        {destructive.map(kind => <Menu.Item key={kind} className="partner-manage-item is-danger" onClick={() => onLifecycle(kind)}>{label(kind)}</Menu.Item>)}
+      </Menu.Popup></Menu.Positioner></Menu.Portal>
+    </Menu.Root>}
+  </div>;
+}
+
 /** Name first, then the merchant behind it. Email is masked like every console list; passwords are never sent to the console. */
 function PartnerIdentity({ partner }: { partner: Partner }) {
   const { text } = useCopy();
@@ -126,7 +157,7 @@ function PartnerIdentity({ partner }: { partner: Partner }) {
   </div>;
 }
 
-/** The linked shop, and when the merchant runs more than one, the rest on hover, focus or tap. */
+/** The linked shop's name (View shop opens it), and when the merchant runs more than one, the rest on hover, focus or tap. */
 function PartnerShops({ partner }: { partner: Partner }) {
   const { text } = useCopy();
   const shops = partner.shops.length ? partner.shops : partner.shop ? [partner.shop] : [];
@@ -134,10 +165,10 @@ function PartnerShops({ partner }: { partner: Partner }) {
   if (!first) return <span className="muted">{text('No shop linked', 'Hakuna duka')}</span>;
   const link = (shop: PartnerShopLink) => `/partners/shops/${encodeURIComponent(shop.id)}`;
   return <div className="partner-shop-cell">
-    <Link to={link(first)}>{first.name}</Link>
+    <span className="partner-shop-name">{first.name}</span>
     {shops.length > 1 && <Popover.Root>
-      <Popover.Trigger openOnHover delay={150} className="partner-shop-more" aria-label={`${text('Show all', 'Onyesha')} ${shops.length} ${text('shops of', 'maduka ya')} ${partner.name}`}>
-        +{shops.length - 1}
+      <Popover.Trigger openOnHover delay={150} className="partner-shop-more">
+        +{shops.length - 1}{' '}<span className="visually-hidden">{text('more: all', 'zaidi: maduka yote')} {shops.length} {text('shops of', 'ya')} {partner.name}</span>
       </Popover.Trigger>
       <Popover.Portal><Popover.Positioner sideOffset={6} align="start"><Popover.Popup className="partner-shop-popup">
         <Popover.Title render={<h4/>}>{shops.length} {text('shops', 'maduka')}</Popover.Title>
