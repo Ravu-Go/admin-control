@@ -25,14 +25,14 @@ export function offerActionFailure(error: unknown, text: Text): string {
  * A confirmed, step-up protected offer action: a reason + confirmation dialog, then a fresh password
  * check, then execute. Shared by the governed proposal view and the offers list (pausing a live offer).
  */
-export function ProtectedOfferAction({ title, permission, contextKey, version, currentVersion, valid, onCancel, execute, reasonOptional = false }: {
+export function ProtectedOfferAction({ title, permission, contextKey, version, currentVersion, valid, onCancel, execute, reasonOptional = false, danger = false }: {
   title: string; permission: 'marketplace.manage' | 'marketplace.approve'; contextKey: string; version: number; currentVersion: number;
-  valid: boolean; onCancel: () => void; execute: (command: ConfirmedCommand) => Promise<void>; reasonOptional?: boolean;
+  valid: boolean; onCancel: () => void; execute: (command: ConfirmedCommand) => Promise<void>; reasonOptional?: boolean; danger?: boolean;
 }) {
   const { text } = useCopy(); const [command, setCommand] = useState<ConfirmedCommand | null>(null); const [failed, setFailed] = useState<unknown>(null); const inFlight = useRef(false);
   if (failed !== null) return <Panel title={text('Action not completed', 'Hatua haikukamilika')}><p role="alert">{offerActionFailure(failed, text)}</p>
     <p className="hint">{text('Retrying needs a fresh password check.', 'Kujaribu tena kunahitaji uhakiki mpya wa nenosiri.')}{failed instanceof StaffAuthError && <InfoTip label={text('Technical details', 'Maelezo ya kiufundi')}>{`${failed.status || '—'} · ${failed.code}`}</InfoTip>}</p>
     <div className="offer-actions"><Button disabled={!valid || version !== currentVersion} onClick={() => setFailed(null)}>{text('Verify and retry', 'Thibitisha na ujaribu tena')}</Button><Button kind="secondary" onClick={onCancel}>{text('Close', 'Funga')}</Button></div></Panel>;
   if (command) return <CriticalActionDialog action={permission} actionLabel={title} contextKey={contextKey} onCancel={onCancel} onVerified={() => { if (inFlight.current) return; if (!valid || version !== currentVersion) { setFailed(new StaffAuthError(409, 'stale')); return; } inFlight.current = true; void execute(command).catch((error: unknown) => setFailed(error ?? new StaffAuthError(0, 'unavailable'))).finally(() => { inFlight.current = false; }); }}/>;
-  return <ConfirmDialog title={title} reasonOptional={reasonOptional} version={version} currentVersion={currentVersion} canConfirm={valid} onCancel={onCancel} onConfirm={async value => setCommand(value)}/>;
+  return <ConfirmDialog title={title} confirmKind={danger ? 'danger' : 'primary'} reasonOptional={reasonOptional} version={version} currentVersion={currentVersion} canConfirm={valid} onCancel={onCancel} onConfirm={async value => setCommand(value)}/>;
 }
