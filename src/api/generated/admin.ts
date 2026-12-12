@@ -9046,8 +9046,23 @@ export interface components {
             /** @enum {string} */
             audience: "all" | "clients" | "drivers";
             eligible_plans: string[] | null;
-            discount_percent: number;
+            /** @description Whole percentage off; null for a fixed-amount discount. */
+            discount_percent: number | null;
             discount_code: string;
+            /** @description What the partner's discount covers (chosen offerings, a category or the whole business) and how it is worked out. Carried unchanged onto the published offer. */
+            discount: {
+                /** @enum {string} */
+                type: "percent" | "amount";
+                amount_tzs: number | null;
+                /** @enum {string} */
+                target_type: "offering" | "category" | "business";
+                target_offering_ids: string[] | null;
+                target_category: string | null;
+                excluded_offering_ids: string[] | null;
+                location_ids: string[] | null;
+                min_purchase_tzs: number | null;
+                max_discount_tzs: number | null;
+            };
             /** Format: date-time */
             starts_at: string;
             /** Format: date-time */
@@ -10025,7 +10040,7 @@ export interface components {
             /** @enum {string} */
             status: "draft" | "scheduled" | "sending" | "completed" | "cancelled";
             /** @enum {string} */
-            transport_status: "not_connected";
+            transport_status: "not_connected" | "connected";
             can_manage: boolean;
             can_send: boolean;
             legacy_record: boolean;
@@ -10039,7 +10054,7 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             /** @enum {string} */
-            transport_status: "not_connected";
+            transport_status: "not_connected" | "connected";
         };
         CommunicationSchedule: {
             version: number;
