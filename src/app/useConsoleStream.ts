@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { origin, staffRequest, StaffAuthError } from '../api/staff-auth';
 import { useStaffSession } from './StaffSession';
 
-const streamSchema=z.object({data:z.discriminatedUnion('available',[z.object({available:z.literal(false)}),z.object({available:z.literal(true),key:z.string(),host:z.string(),port:z.number().int().min(1).max(65535),channel:z.string().regex(/^private-console\.\d+\.\d+\.(sos|dispatch)$/)})])});
+const streamSchema=z.object({data:z.discriminatedUnion('available',[z.object({available:z.literal(false)}),z.object({available:z.literal(true),key:z.string(),host:z.string(),port:z.number().int().min(1).max(65535),channel:z.string().regex(/^private-console\.\d+\.\d+\.(sos|dispatch|verification)$/)})])});
 /** Shared owner: session-bound metadata invalidation only, with a truthful polling fallback. */
-export function useConsoleStream(resource:'sos'|'dispatch',enabled:boolean,prefix:'sos'|'trips'){
+export function useConsoleStream(resource:'sos'|'dispatch'|'verification',enabled:boolean,prefix:'sos'|'trips'|'verification-cases'){
   const {session,clear}=useStaffSession();const client=useQueryClient();
   const [connection,setConnection]=useState<'connecting'|'live'|'polling'>('connecting');
   useEffect(()=>{

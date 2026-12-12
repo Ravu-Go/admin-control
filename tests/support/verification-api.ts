@@ -9,17 +9,21 @@ export async function mockVerificationApi(page: Page, readOnly=false, pdf=false,
   const extraction={...meta,id:'301',field:'expires_on',extracted_value:null,profile_value:null,confidence:.61,provider:'fictional-ocr',flagged:true,confirmed_by:null as string|null};
   const document={...meta,id:'201',account_id:'14',kind:'licence',status:'under_review',expires_on:null,evidence_id:'201',driver_details_confirmed:true,mime:pdf?'application/pdf':'image/png',evidence_available:true,extractions:[extraction]};
   const record={...meta,id:'101',account_id:'14',display_name:'Amina M.',assigned_to:'STAFF-TEST-001',closed_at:null,status:'under_review',exception_reasons:['low_confidence'],queued_at:new Date(Date.now()-26*3600000).toISOString(),sla_hours:24,sla_proposed:true,automation_available:true,documents:[document],history:[]};
-  const state={status:200,decisions:0,disclosures:0,previews:0,commands:[] as Record<string,unknown>[]};
+  const state={status:200,queueReads:0,decisions:0,disclosures:0,previews:0,commands:[] as Record<string,unknown>[]};
   const capture=await page.context().newPage();await capture.setViewportSize({width:520,height:360});
   await capture.setContent('<body style="margin:0;background:#F5F7FC;font:18px Arial;color:#111D38;padding:32px;box-sizing:border-box"><strong style="font-size:24px">FICTIONAL REVIEW SAMPLE</strong><p>NOT A REAL LICENCE</p><hr><p>Amina Mashauri · SAMPLE 123456</p><p>Class A</p><p>Issued 18 June 2024</p><strong>Expires 18 June 2029</strong></body>');
   const png=await capture.screenshot();await capture.close();
   await page.route('**/api/v1/admin/console/auth/step-up',route=>route.fulfill({headers:{'access-control-allow-origin':testOrigin,'access-control-allow-credentials':'true','access-control-allow-headers':'content-type,x-xsrf-token','access-control-allow-methods':'POST,OPTIONS'},json:{data:{action:'pii.disclose',expires_at:new Date(Date.now()+300000).toISOString()}}}));
+  await page.route('**/api/v1/admin/console/verification-stream', route=>route.fulfill({
+    headers:{'access-control-allow-origin':testOrigin,'access-control-allow-credentials':'true'},
+    json:{data:{available:false}},
+  }));
   await page.route('**/api/v1/admin/console/verification/**',async route=>{
     const path=new URL(route.request().url()).pathname;
     const headers={'access-control-allow-origin':testOrigin,'access-control-allow-credentials':'true','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','access-control-allow-headers':'content-type,x-xsrf-token,idempotency-key'};
     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
     const json=(data:unknown)=>route.fulfill({status:state.status,headers:{...headers,'content-type':'application/json'},body:JSON.stringify(state.status===200?{data,meta:{server_time:new Date().toISOString(),pagination:{page:1,per_page:25,total:1,last_page:1}}}:{error:'version_conflict'})});
-    if(path.endsWith('/cases'))return json([{...record,documents:[{id:'201',kind:'licence',status:'under_review'}]}]);
+    if(path.endsWith('/cases')){state.queueReads++;return json([{...record,documents:[{id:'201',kind:'licence',status:'under_review'}]}]);}
     if(path.endsWith('/disclosures')){state.disclosures++;return json({id:'f0f0aadc-1249-4c79-9857-99dd99797711',document_id:'201',document_version:document.version,expires_at:new Date(Date.now()+180000).toISOString(),extractions:[{...extraction,extracted_value:'2028-06-18',profile_value:'2029-06-18'}]});}
     if(path.endsWith('/evidence'))return route.fulfill({headers:{...headers,'content-type':pdf?'application/pdf':'image/png'},body:pdf?(corrupt?Buffer.from('%PDF-1.4 corrupted fictional capture'):fictionalPdf()):png});
     if(path.includes('/extractions/')){extraction.confirmed_by='STAFF-TEST-001';extraction.version++;document.version++;return json({extraction,document_version:document.version,case_version:2});}

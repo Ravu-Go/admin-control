@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { loadCases, type Delivery, type VerificationSummary } from '../../api/verification';
 import { StaffAuthError } from '../../api/staff-auth';
+import { useConsoleStream } from '../../app/useConsoleStream';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
@@ -26,7 +27,8 @@ export function deliveryCopy(delivery: Delivery, text: (en:string,sw:string)=>st
 }
 export function VerificationQueue() {
   const { text } = useVerificationCopy();
-  const { clear } = useStaffSession();
+  const { session, clear } = useStaffSession();
+  const connection = useConsoleStream('verification', !!session?.permissions.includes('verification.read'), 'verification-cases');
   const location = useLocation();
   const navigate = useNavigate();
   const [params,setParams]=useSearchParams();
@@ -48,7 +50,7 @@ export function VerificationQueue() {
   });
   const [oldestError,setOldestError] = useState<unknown>(null);
   const [opening,setOpening] = useState(false);
-  const result = useQuery({ queryKey:['verification-cases',filter,reason,page], queryFn:({signal})=>loadCases({filter,reason,page},signal), retry:false });
+  const result = useQuery({ queryKey:['verification-cases',filter,reason,page], queryFn:({signal})=>loadCases({filter,reason,page},signal), retry:false, refetchInterval:connection==='live'?60_000:15_000 });
   useEffect(()=>{ if(result.error instanceof StaffAuthError && [401,419].includes(result.error.status))clear(); },[result.error,clear]);
   useEffect(()=>{ if(location.state)void navigate(location.pathname+location.search,{replace:true,state:null}); },[location.state,location.pathname,location.search,navigate]);
   const returnTo = location.pathname + location.search;
@@ -68,6 +70,7 @@ export function VerificationQueue() {
     }
   }}>
     <PageHeader title={text('Verification exceptions','Masuala ya uthibitishaji')} subtitle={text('Only uncertain checks and appeals · Oldest first · Service targets are marked when proposed','Ukaguzi usio na uhakika na rufaa · Za zamani kwanza · Malengo yanayopendekezwa yamewekewa alama')}
+      meta={<span className="header-chip" role="status">{connection==='live'?text('Live updates','Masasisho mubashara'):connection==='connecting'?text('Connecting…','Inaunganisha…'):text('Polling every 15 seconds','Inasasisha kila sekunde 15')}</span>}
       action={<Button disabled={result.isPending||result.isError||!result.data?.data.length||opening} onClick={async()=>{
         setOpening(true);setOldestError(null);
         try{const oldest=page===1?result.data:await loadCases({filter,reason,page:1});if(oldest?.data[0])navigate(`/verification/${oldest.data[0].id}`,{state:{returnTo}});}catch(error){setOldestError(error);}finally{setOpening(false);}

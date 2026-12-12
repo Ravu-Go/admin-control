@@ -16,6 +16,18 @@ test('A04/A05 masked queue and review preserve desktop/mobile geometry and acces
   }
 });
 
+test('verification keeps refreshing the authorized queue when realtime is unavailable',async({page})=>{
+  const state=await setup(page,true);
+  await page.clock.install();
+  await page.goto('/verification?filter=overdue');
+  await expect(page.getByRole('status').filter({hasText:'Polling every 15 seconds'})).toBeVisible();
+  await expect(page.getByRole('table')).toBeVisible();
+  const reads=state.queueReads;
+  await page.clock.runFor(16_000);
+  await expect.poll(()=>state.queueReads).toBeGreaterThan(reads);
+  await expect(page).toHaveURL(/filter=overdue/);
+});
+
 test('private evidence requires purpose/password and bilingual rejection stays a preview until confirmed',async({page})=>{
   const state=await setup(page);await page.goto('/verification/101');await openEvidence(page);
   await expect(page.getByText('2028-06-18',{exact:true})).toBeVisible();
