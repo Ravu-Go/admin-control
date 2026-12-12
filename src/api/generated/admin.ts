@@ -2956,6 +2956,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/report-exports/{export}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get private report export status */
+        get: operations["get_report_export_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/automation-health": {
         parameters: {
             query?: never;
@@ -8128,12 +8145,12 @@ export interface components {
             version: number;
             /** @enum {string} */
             kind: "verification" | "trips" | "memberships" | "ecosystem";
-            row_count: number;
-            sha256: string;
+            row_count: number | null;
+            sha256: string | null;
             /** @enum {string} */
-            status: "ready";
+            status: "queued" | "ready" | "failed" | "expired";
             /** Format: date-time */
-            expires_at: string;
+            expires_at: string | null;
         };
         ConsoleReportExportResponse: {
             data: components["schemas"]["ConsoleReportExport"];
@@ -16447,8 +16464,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Private report export receipt; download by the requester within 15 minutes. */
-            201: {
+            /** @description Queued export receipt. Poll its status before downloading the private CSV. */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16497,6 +16514,36 @@ export interface operations {
                 };
                 content?: never;
             };
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_report_export_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current export status for the requester with unchanged scope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReportExportResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
             419: components["responses"]["Error419"];
             422: components["responses"]["Error422"];
             429: components["responses"]["Error429"];

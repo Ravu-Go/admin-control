@@ -26,7 +26,7 @@ const report = z.object({
   filters: z.object({ area_id: z.string().nullable(), audience: z.enum(['all', 'clients', 'drivers']) }),
   areas: z.array(z.object({ id: z.string(), name: z.object({ en: z.string(), sw: z.string() }) })),
 });
-const receipt = z.object({ id: z.string().min(1), version: z.number().int().positive(), kind, row_count: count, sha256: z.string().regex(/^[a-f0-9]{64}$/), status: z.literal('ready'), expires_at: timestamp });
+const receipt = z.object({ id: z.string().min(1), version: z.number().int().positive(), kind, row_count: count.nullable(), sha256: z.string().regex(/^[a-f0-9]{64}$/).nullable(), status: z.enum(['queued', 'ready', 'failed', 'expired']), expires_at: timestamp.nullable() });
 
 export const reportKeys = { all: ['reports'] as const, report: (kind: ReportKind, filters: ReportFilters) => ['reports', kind, filters] as const };
 
@@ -42,6 +42,12 @@ export async function exportReport(reportKind: ReportKind, filters: ReportFilter
   const value = z.object({ data: receipt }).safeParse(await staffRequest(`${base}/reports/exports`, { kind: reportKind, filters: { from: filters.from, to: filters.to, audience: filters.audience, area_id: filters.area_id ?? null },
     reason: command.reason, confirmed: command.confirmed }, undefined, false, key));
   if (!value.success) throw new StaffAuthError(0, 'unavailable');
+  return value.data.data;
+}
+
+export async function loadReportExport(exportId: string, signal?: AbortSignal): Promise<ReportExport> {
+  const value = z.object({ data: receipt }).safeParse(await staffRequest(`${base}/report-exports/${encodeURIComponent(exportId)}/status`, undefined, signal));
+  if (!value.success || value.data.data.id !== exportId) throw new StaffAuthError(0, 'unavailable');
   return value.data.data;
 }
 

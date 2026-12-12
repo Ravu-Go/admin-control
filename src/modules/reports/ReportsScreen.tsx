@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { downloadReport, exportReport, loadReport, REPORT_KINDS, reportKeys, reportPeriod, type Report, type ReportAudience, type ReportExport, type ReportKind } from '../../api/reports';
+import { downloadReport, exportReport, loadReport, loadReportExport, REPORT_KINDS, reportKeys, reportPeriod, type Report, type ReportAudience, type ReportExport, type ReportKind } from '../../api/reports';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, KpiCard, Panel } from '../../design/components';
@@ -35,14 +35,23 @@ export function ReportsScreen() {
   const [exporting, setExporting] = useState(false); const [receipt, setReceipt] = useState<ReportExport | null>(null);
   const [downloading, setDownloading] = useState(false); const [downloadFailed, setDownloadFailed] = useState(false); const downloadLock = useRef(false);
   const canExport = !!session?.permissions.includes('exports.create');
-  const change = (key: string, value: string) => { setExporting(false); setReceipt(null); setParams(previous => { const next = new URLSearchParams(previous); if (value) next.set(key, value); else next.delete(key); return next; }); };
+  const exportQuery = useQuery({
+    queryKey: ['reports', 'export', receipt?.id],
+    queryFn: ({ signal }) => loadReportExport(receipt!.id, signal),
+    enabled: canExport && receipt?.status === 'queued',
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchInterval: query => query.state.status !== 'error' && (query.state.data?.status ?? 'queued') === 'queued' ? 2_000 : false,
+  });
+  const exportReceipt = exportQuery.data ?? receipt;
+  const change = (key: string, value: string) => { setExporting(false); setParams(previous => { const next = new URLSearchParams(previous); if (value) next.set(key, value); else next.delete(key); return next; }); };
   const date = (value: string) => new Intl.DateTimeFormat(locale, { timeZone: 'Africa/Dar_es_Salaam', day: 'numeric', month: 'short' }).format(new Date(value));
   const report = result.data?.report;
   const lastDay = new Date(Date.parse(range.to) - 1).toISOString();
   return <div className="reports-screen">
     <PageHeader title={text('Reports & automation health', 'Ripoti na afya ya uthibitishaji wa kiotomatiki')}
       subtitle={`${date(range.from)}–${date(lastDay)} · EAT · ${text('Filters apply to every view · Denominators remain visible', 'Vichujio vinatumika kwa kila mwonekano · Vigawanyo vinaonekana')}`}
-      action={<Button kind="secondary" disabled={!canExport || !report || result.isFetching} title={canExport ? undefined : text('Exports need permission to create exports.', 'Kuhamisha kunahitaji ruhusa ya kuhamisha.')} onClick={() => { setReceipt(null); setExporting(true); }}>{text('Export filtered report…', 'Hamisha ripoti iliyochujwa…')}</Button>}
+      action={<Button kind="secondary" disabled={!canExport || !report || result.isFetching || (exportReceipt?.status === 'queued' && !exportQuery.isError)} title={canExport ? undefined : text('Exports need permission to create exports.', 'Kuhamisha kunahitaji ruhusa ya kuhamisha.')} onClick={() => { setReceipt(null); setDownloadFailed(false); setExporting(true); }}>{text('Export filtered report…', 'Hamisha ripoti iliyochujwa…')}</Button>}
       tabs={<Tabs idPrefix="reports" label={text('Report views', 'Mionekano ya ripoti')} value={view} onChange={key => change('view', key === 'verification' ? '' : key)} items={REPORT_KINDS.map(kind => ({ id: kind, label: pick(TABS[kind]) }))}/>}/>
     <TabPanel id={view} idPrefix="reports">
       <div className="report-filters">
@@ -51,9 +60,18 @@ export function ReportsScreen() {
         <div className="report-filter"><label htmlFor="report-audience">{text('Audience', 'Walengwa')}</label><select id="report-audience" value={audience} onChange={event => change('audience', event.target.value === 'all' ? '' : event.target.value)}><option value="all">{text('Clients and drivers', 'Wateja na madereva')}</option><option value="clients">{text('Clients', 'Wateja')}</option><option value="drivers">{text('Drivers', 'Madereva')}</option></select></div>
         <p className="report-freshness" role="status">{result.isFetching ? text('Refreshing…', 'Inasasisha…') : result.data ? `${text('Updated', 'Imesasishwa')} ${new Intl.DateTimeFormat(locale, { timeZone: 'Africa/Dar_es_Salaam', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(result.data.updatedAt))} EAT · ${text('refreshes every minute', 'husasishwa kila dakika')}` : ''}</p>
       </div>
-      {receipt && <Panel title={text('Private report export ready', 'Ripoti binafsi iko tayari')} className="report-receipt"><p>{text(`${receipt.row_count} rows · available to you for 15 minutes`, `Safu ${receipt.row_count} · inapatikana kwako kwa dakika 15`)}</p>
+      {canExport && exportReceipt && exportQuery.isError && <Panel title={text('Export status unavailable', 'Hali ya ripoti haipatikani')} className="report-receipt">
+        <Button kind="secondary" disabled={exportQuery.isFetching} onClick={() => void exportQuery.refetch()}>{text('Check status again', 'Angalia hali tena')}</Button>
+      </Panel>}
+      {canExport && !exportQuery.isError && exportReceipt?.status === 'queued' && <Panel title={text('Report export queued', 'Ripoti iko kwenye foleni')} className="report-receipt">
+        <p role="status">{text('The CSV will be available here when ready.', 'Faili la CSV litaonekana hapa likiwa tayari.')}</p>
+      </Panel>}
+      {canExport && !exportQuery.isError && (exportReceipt?.status === 'failed' || exportReceipt?.status === 'expired') && <Panel title={exportReceipt.status === 'failed' ? text('Report export failed', 'Ripoti haikutengenezwa') : text('Report export expired', 'Muda wa ripoti umeisha')} className="report-receipt">
+        <p role="status">{text('Create a fresh export to download the report.', 'Unda ripoti mpya ili kuipakua.')}</p>
+      </Panel>}
+      {canExport && !exportQuery.isError && exportReceipt?.status === 'ready' && <Panel title={text('Private report export ready', 'Ripoti binafsi iko tayari')} className="report-receipt"><p>{text(`${exportReceipt.row_count} rows · available to you for 15 minutes`, `Safu ${exportReceipt.row_count} · inapatikana kwako kwa dakika 15`)}</p>
         <Button disabled={downloading || !canExport} onClick={() => { if (downloadLock.current) return; downloadLock.current = true; setDownloading(true); setDownloadFailed(false);
-          void downloadReport(receipt.id).then(blob => { const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `ravu-${receipt.kind}-report-${receipt.id}.csv`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); })
+          void downloadReport(exportReceipt.id).then(blob => { const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `ravu-${exportReceipt.kind}-report-${exportReceipt.id}.csv`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); })
             .catch(() => setDownloadFailed(true)).finally(() => { downloadLock.current = false; setDownloading(false); }); }}>{text('Download CSV', 'Pakua CSV')}</Button>
         {downloadFailed && <p role="alert">{text('The export has expired or is no longer available. Create a fresh export.', 'Faili limeisha muda au halipatikani. Unda jipya.')}</p>}</Panel>}
       {result.isPending ? <LoadingState previousTimestamp={null}/> : denied || expired || !report ? <Panel title={text('Report unavailable', 'Ripoti haipatikani')}><p role="alert">{denied ? text('You do not have access to reports for this scope.', 'Huna ruhusa ya ripoti kwa wigo huu.') : text('The report could not be loaded. Nothing is estimated.', 'Ripoti haikupakiwa. Hakuna kinachokadiriwa.')}</p><Button onClick={() => void result.refetch()}>{text('Retry', 'Jaribu tena')}</Button></Panel>
