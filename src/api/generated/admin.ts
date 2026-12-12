@@ -3275,6 +3275,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/audit/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export filtered audit events
+         * @description Requires global audit.read and exports.create. Stores up to 1,000 newest matching events, with event metadata only, for download by the requester within 15 minutes.
+         */
+        post: operations["create_audit_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/audit/exports/{export}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download audit export
+         * @description Requires the requester to retain global audit.read and exports.create. Serves an integrity-checked attachment.
+         */
+        get: operations["download_audit_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/audit": {
         parameters: {
             query?: never;
@@ -7965,6 +8005,36 @@ export interface components {
             area_id?: string | null;
             /** @enum {string} */
             audience?: "all" | "clients" | "drivers";
+        };
+        ConsoleAuditExportRequest: {
+            filters: {
+                /** @enum {string} */
+                category?: "all" | "sign_in" | "members" | "staff" | "accounts" | "access" | "configuration" | "financial";
+                actor_id?: number;
+                q?: string;
+            };
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+        };
+        ConsoleAuditExportResponse: {
+            data: components["schemas"]["ConsoleAuditExportReceipt"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ConsoleAuditExportReceipt: {
+            id: string;
+            version: number;
+            /** @constant */
+            kind: "audit";
+            row_count: number;
+            sha256: string;
+            /** @enum {string} */
+            status: "ready";
+            /** Format: date-time */
+            expires_at: string;
         };
         ConsoleReportExportRequest: {
             /** @enum {string} */
@@ -17055,6 +17125,79 @@ export interface operations {
             403: components["responses"]["Error403"];
             404: components["responses"]["Error404"];
             409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_audit_export: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleAuditExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Private report export receipt; download by the requester within 15 minutes. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleAuditExportResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    download_audit_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private audit event metadata CSV. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            /** @description Export expired or unavailable. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             419: components["responses"]["Error419"];
             422: components["responses"]["Error422"];
             429: components["responses"]["Error429"];

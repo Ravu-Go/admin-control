@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { loadAudit, type AuditCategory, type AuditEntry } from '../../api/audit';
+import { createAuditExport, downloadAuditExport, loadAudit, type AuditCategory, type AuditEntry, type AuditExportReceipt } from '../../api/audit';
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel } from '../../design/components';
@@ -11,11 +11,13 @@ import { DataTable } from '../../design/DataTable';
 import { PageHeader } from '../../design/PageHeader';
 import { useQueryChoice } from '../../design/Tabs';
 import { ListToolbar, Pager } from '../administration/ListToolbar';
+import { ProtectedPaymentAction } from '../payments/PaymentsScreen';
 import './AuditLogScreen.css';
 
 const filters = ['all', 'sign_in', 'members', 'staff', 'accounts', 'access', 'configuration', 'financial'] as const satisfies readonly AuditCategory[];
 type AuditFilter = typeof filters[number];
 const LIVE_INTERVAL = 10_000;
+const auditSearch = (input: string) => input.trim().toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 60);
 
 /** A23: the append-only log, newest first. Live mode re-reads the first page every 10 seconds; the filter lives in ?filter=. */
 export function AuditLogScreen() {
@@ -29,7 +31,7 @@ export function AuditLogScreen() {
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [live, setLive] = useState(true);
-  useEffect(() => { const timer = window.setTimeout(() => { setQ(search.trim().toLowerCase().replace(/[^a-z0-9_.]/g, '')); setPage(1); }, 300); return () => window.clearTimeout(timer); }, [search]);
+  useEffect(() => { const timer = window.setTimeout(() => { setQ(auditSearch(search)); setPage(1); }, 300); return () => window.clearTimeout(timer); }, [search]);
   const result = useQuery({ queryKey: ['audit', filter, page, q], queryFn: ({ signal }) => loadAudit({ page, category: filter, q }, signal),
     retry: false, placeholderData: keepPreviousData, refetchInterval: live && page === 1 ? LIVE_INTERVAL : false, refetchIntervalInBackground: false });
   const expired = result.error instanceof StaffAuthError && [401, 419].includes(result.error.status);
@@ -39,7 +41,33 @@ export function AuditLogScreen() {
     all: text('All', 'Yote'), sign_in: text('Sign-ins', 'Kuingia'), members: text('Member activity', 'Shughuli za wanachama'), staff: text('Staff', 'Watumishi'),
     accounts: text('Accounts', 'Akaunti'), access: text('Access', 'Ufikiaji'), configuration: text('Configuration', 'Usanidi'), financial: text('Financial', 'Fedha'),
   };
-  const canExport = !!session?.permissions.includes('exports.create');
+  const [receipt, setReceipt] = useState<AuditExportReceipt | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadFailed, setDownloadFailed] = useState(false);
+  const downloadLock = useRef(false);
+  const canExport = !!session?.permissions.includes('exports.create') && session.permissions.includes('audit.read');
+  const exportReady = canExport && result.isSuccess && !result.isPlaceholderData && q === auditSearch(search);
+  const download = async (id: string) => {
+    if (downloadLock.current) return;
+    downloadLock.current = true;
+    setDownloading(true);
+    setDownloadFailed(false);
+    try {
+      const blob = await downloadAuditExport(id);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ravu-audit-export-${id}.csv`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      if (error instanceof StaffAuthError && [401, 419].includes(error.status)) clear();
+      else setDownloadFailed(true);
+    } finally {
+      downloadLock.current = false;
+      setDownloading(false);
+    }
+  };
   const openExport = (open: boolean) => setParams(previous => { const copy = new URLSearchParams(previous); if (open) copy.set('export', '1'); else copy.delete('export'); return copy; }, { replace: true });
   const time = (value: string) => new Intl.DateTimeFormat(sw ? 'sw-TZ' : 'en-TZ', { timeZone: 'Africa/Dar_es_Salaam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(value));
   const kindLabel = (kind: string) => ({ staff: text('Staff', 'Mtumishi'), rider: text('Rider', 'Abiria'), driver: text('Driver', 'Dereva'), partner: text('Partner', 'Mshirika'), unknown: text('User', 'Mtumiaji') })[kind] ?? kind;
@@ -56,11 +84,11 @@ export function AuditLogScreen() {
   return <div className="audit-log">
     <PageHeader title={text('Audit log', 'Kumbukumbu za ukaguzi')}
       subtitle={text('Every sign-in, change and decision by staff, riders, drivers and partners', 'Kila kuingia, mabadiliko na uamuzi wa watumishi, abiria, madereva na washirika')}
-      action={<Button icon="download" disabled={!canExport} onClick={() => openExport(true)}>{text('Export authorised scope…', 'Hamisha wigo ulioidhinishwa…')}</Button>}/>
+      action={<Button icon="download" disabled={!exportReady} onClick={() => openExport(true)}>{text('Export authorised scope…', 'Hamisha wigo ulioidhinishwa…')}</Button>}/>
     <Panel title={text('Activity', 'Shughuli')} info={<>
       <p>{text('Append-only: entries cannot be edited or deleted. Each keeps the actor, time (EAT), record, old and new values, reason and request ID.', 'Haibadiliki: maingizo hayawezi kuhaririwa wala kufutwa. Kila moja huhifadhi mtendaji, muda (EAT), rekodi, thamani za zamani na mpya, sababu na kitambulisho cha ombi.')}</p>
       <p>{text('Member activity records which app action happened, never what was typed. Driver location pings are not listed.', 'Shughuli za wanachama hurekodi kitendo kilichofanyika kwenye programu, si kilichoandikwa. Mawimbi ya mahali pa dereva hayaorodheshwi.')}</p>
-      <p>{text('Live refreshes the first page every 10 seconds. Export includes the current filter.', 'Moja kwa moja husasisha ukurasa wa kwanza kila sekunde 10. Uhamishaji unajumuisha kichujio cha sasa.')}</p>
+      <p>{text('Live refreshes the first page every 10 seconds. Export includes up to 1,000 newest events matching the filters.', 'Moja kwa moja husasisha ukurasa wa kwanza kila sekunde 10. Faili linajumuisha hadi matukio 1,000 mapya zaidi yanayolingana na vichujio.')}</p>
     </>}>
       <ListToolbar search={{ label: text('Search actions', 'Tafuta vitendo'), placeholder: text('Search actions', 'Tafuta vitendo'), value: search, onChange: setSearch, clearLabel: text('Clear search', 'Futa utafutaji') }}
         filter={{ label: text('Filter events', 'Chuja matukio'), value: filter, onChange: id => { setFilter(id as AuditFilter); setPage(1); }, options: filters.map(id => ({ id, label: labels[id] })) }}
@@ -74,7 +102,19 @@ export function AuditLogScreen() {
         {result.data && <Pager page={page} last={result.data.lastPage} onPage={setPage} labels={{ previous: text('Newer', 'Mapya zaidi'), next: text('Older', 'Ya zamani'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/>}
       </>}
     </Panel>
-    {exporting && canExport && <ExportDialog scope={labels[filter]} text={text} onClose={() => openExport(false)}/>}
+    {canExport && receipt && <Panel title={text('Private audit export ready', 'Faili binafsi la ukaguzi liko tayari')}>
+      <p>{text(`${receipt.row_count} events · available to you for 15 minutes`, `Matukio ${receipt.row_count} · inapatikana kwako kwa dakika 15`)}</p>
+      <Button disabled={downloading} onClick={() => void download(receipt.id)}>{text('Download CSV', 'Pakua CSV')}</Button>
+      {downloadFailed && <p role="alert">{text('The export expired or is unavailable. Create a fresh export.', 'Muda wa faili umeisha au halipatikani. Unda jipya.')}</p>}
+    </Panel>}
+    {exporting && canExport && <ProtectedPaymentAction
+      title={text(`Export audit events · ${labels[filter]}${q ? ` · ${q}` : ''}`, `Hamisha matukio ya ukaguzi · ${labels[filter]}${q ? ` · ${q}` : ''}`)}
+      action="exports.create" contextKey={JSON.stringify([filter, q])} version={1} currentVersion={1}
+      valid={exportReady} onCancel={() => openExport(false)} execute={async command => {
+        setReceipt(await createAuditExport({ category: filter, ...(q ? { q } : {}) }, command.reason, command.idempotencyKey));
+        setDownloadFailed(false);
+        openExport(false);
+      }}/> }
   </div>;
 }
 
@@ -109,16 +149,4 @@ function Details({ entry, text }: { entry: AuditEntry; text: Text }) {
       {entry.request_id && <div><span>{text('Request ID', 'Kitambulisho cha ombi')}</span><code>{entry.request_id}</code></div>}
     </details>}
   </div>;
-}
-
-function ExportDialog({ scope, text, onClose }: { scope: string; text: (en: string, sw: string) => string; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
-  return <dialog ref={dialog} className="confirm-dialog" aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); onClose(); }}>
-    <h2 id={`${id}-title`}>{text('Export authorised scope', 'Hamisha wigo ulioidhinishwa')}</h2>
-    <dl className="export-scope"><dt>{text('Filter', 'Kichujio')}</dt><dd>{scope}</dd></dl>
-    <p>{text('Exports need a purpose and permission, and every export is logged. Export is not connected yet, so no file will be produced.', 'Uhamishaji unahitaji madhumuni na ruhusa, na kila uhamishaji unarekodiwa. Uhamishaji bado haujaunganishwa, kwa hiyo hakuna faili litakalotolewa.')}</p>
-    <div className="dialog-actions"><Button kind="secondary" autoFocus onClick={onClose}>{text('Close', 'Funga')}</Button></div>
-  </dialog>;
 }
