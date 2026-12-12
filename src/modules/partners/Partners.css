@@ -120,3 +120,9 @@
 .partner-directory td { vertical-align: middle; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .partner-shop-popup { transition: none; } }
 .partner-shop-popup .status-badge, .merchant-shop-list .status-badge { white-space: nowrap; flex-shrink: 0; }
+
+/* Business profile: the overview spans the page; verification work sits left, listing and shops right. */
+.partner-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px 24px; margin: 0; }
+.partner-summary > div { display: grid; gap: 4px; min-width: 0; padding-left: 12px; border-left: 2px solid var(--color-line); }
+.partner-summary dt { font-size: 12px; font-weight: 700; color: var(--color-mutedAccessible); }
+.partner-summary dd { margin: 0; font-size: 14px; color: var(--color-ink); overflow-wrap: anywhere; }
