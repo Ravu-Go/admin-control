@@ -188,6 +188,22 @@ test('offers sent from the merchant app show the partner as the source', async (
   await expect(page.getByRole('region', { name: 'Partner offers table' }).getByRole('cell', { name: 'Partner · merchant app · TESTD60', exact: true })).toBeVisible();
 });
 
+test('partner-listed and waiting offers sit in the one offers table, told apart by Added by', async ({ page }) => {
+  const state = await mockOfferGovernance(page, { partnerListed: true }); await page.goto('/partners/7/offers');
+  const table = page.getByRole('region', { name: 'Partner offers table' });
+  const listed = table.getByRole('row').filter({ hasText: 'Fictional partner listed offer' });
+  await expect(listed.getByRole('cell', { name: 'Partner · merchant app · TESTD62', exact: true })).toBeVisible();
+  await expect(listed.getByText('Listed', { exact: true })).toBeVisible();
+  await expect(listed.getByRole('button')).toHaveCount(0);
+  const waiting = table.getByRole('row').filter({ hasText: 'Fictional partner request awaiting staff' });
+  await expect(waiting.getByRole('button', { name: 'Turn into proposal…', exact: true })).toBeVisible();
+  await expect(table.getByRole('cell', { name: 'Ravu staff · #1', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Listed by the partner|Sent by the partner/ })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);
+  expect(state.commands).toHaveLength(0);
+});
+
 test('read-only staff see the offer list without Add offer', async ({ page }) => {
   await mockOfferGovernance(page, { readOnly: true }); await page.goto('/partners/7/offers');
   await expect(page.getByRole('heading', { name: 'Offers', exact: true })).toBeVisible();
