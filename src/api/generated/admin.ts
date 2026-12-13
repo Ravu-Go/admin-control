@@ -2127,7 +2127,7 @@ export interface paths {
         put?: never;
         /**
          * read partner business licence
-         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. The purpose is audited.
+         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. Requires global marketplace read and fresh sensitive-data access proof. The purpose is audited.
          */
         post: operations["read_partner_licence"];
         delete?: never;
@@ -2224,7 +2224,7 @@ export interface paths {
         put?: never;
         /**
          * read merchant shop business licence
-         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. The purpose is audited.
+         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. Requires global marketplace read and fresh sensitive-data access proof. The purpose is audited.
          */
         post: operations["read_shop_licence"];
         delete?: never;

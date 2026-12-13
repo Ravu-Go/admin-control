@@ -128,8 +128,8 @@ export async function reviewShop(shopId: string, command: Confirmation & { decis
 }
 
 /** Private licence file: purpose is audited and each key is consumed once, so always pass a fresh key. */
-export async function readLicence(kind: 'partners' | 'shops', recordId: string, command: Confirmation & { purpose: string }) {
-  const blob = await staffRequest(`${base}/${kind}/${encodeURIComponent(recordId)}/business-licence/evidence`, command, undefined, false, crypto.randomUUID(), 'POST', 'blob');
+export async function readLicence(kind: 'partners' | 'shops', recordId: string, command: Confirmation & { purpose: string }, signal?: AbortSignal) {
+  const blob = await staffRequest(`${base}/${kind}/${encodeURIComponent(recordId)}/business-licence/evidence`, command, signal, false, crypto.randomUUID(), 'POST', 'blob');
   if (!(blob instanceof Blob)) throw new StaffAuthError(0, 'unavailable');
   return blob;
 }
