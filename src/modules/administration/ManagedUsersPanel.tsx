@@ -76,7 +76,7 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
       action={superAdmin && view === 'current' ? <Button kind="secondary" disabled={users.isPending || !!users.error} onClick={() => { setNotice(''); setEditing(true); }}>{text('Create user…', 'Unda mtumiaji…')}</Button> : undefined}/>
     {notice && <p role="status" className="access-notice">{notice}</p>}
     {users.error ? <div role="alert"><p>{users.error instanceof StaffAuthError && users.error.status === 403 ? text('You do not have access to the user directory.', 'Huna ruhusa ya kuona orodha ya watumiaji.') : text('Users could not be loaded because the server returned an error. Try again; if it continues, the API may need its latest database migration.', 'Watumiaji hawakupakiwa kwa sababu seva ilirudisha hitilafu. Jaribu tena; ikiendelea, API inaweza kuhitaji uhamishaji wake wa hivi karibuni wa hifadhidata.')}</p><Button kind="secondary" onClick={() => void users.refetch()}>{text('Try again', 'Jaribu tena')}</Button></div> : <>
-      <DataTable rows={rows} columns={columns} externalPagination filterable={false} loading={users.isPending} previousTimestamp={null}/>
+      <DataTable rows={rows} columns={columns} externalPagination pagination={users.data?.perPage ? { page, per_page: users.data.perPage } : null} filterable={false} loading={users.isPending} previousTimestamp={null}/>
       {users.data && <Pager page={page} last={users.data.lastPage} onPage={setPage} labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/>}
     </>}
   </Panel>

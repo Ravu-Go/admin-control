@@ -25,9 +25,9 @@ export function FleetPricingPanel({ tiers }: { tiers: FleetTier[] }) {
     info={<p>{text('Fleet membership is an annual fleet account fee plus a membership for every active vehicle. The tier follows the number of active vehicles. Each vehicle keeps its own RAVU identity.', 'Uanachama wa kampuni ni ada ya mwaka ya akaunti pamoja na uanachama kwa kila chombo kinachotumika. Daraja hufuata idadi ya vyombo vinavyotumika. Kila chombo kina utambulisho wake wa RAVU.')}</p>}>
     <p className="membership-caption">{text('Account fee + (active vehicles × vehicle membership), per year. Payment is recorded on each fleet’s page.', 'Ada ya akaunti + (vyombo vinavyotumika × uanachama wa chombo), kwa mwaka. Malipo hurekodiwa kwenye ukurasa wa kila kampuni.')}</p>
     <div className="fleet-table-scroll" role="region" aria-label={text('Fleet tiers and annual fees', 'Madaraja ya makampuni na ada za mwaka')} tabIndex={0}><table className="fleet-table"><caption className="visually-hidden">{text('Fleet tiers and annual fees', 'Madaraja ya makampuni na ada za mwaka')}</caption>
-      <thead><tr><th scope="col">{text('Fleet tier', 'Daraja')}</th><th scope="col">{text('Fleet size', 'Idadi ya vyombo')}</th><th scope="col">{text('Account fee', 'Ada ya akaunti')}</th><th scope="col">{text('Per vehicle', 'Kwa kila chombo')}</th><th scope="col">{text('Best suited for', 'Inafaa kwa')}</th></tr></thead>
-      <tbody>{tiers.map(item => <tr key={item.code} className={tier?.code === item.code ? 'is-current' : undefined}>
-        <th scope="row">{FLEET_TIER_NAMES[item.code]}</th><td>{fleetSize(item, text)}</td>
+      <thead><tr><th scope="col" className="row-number">#</th><th scope="col">{text('Fleet tier', 'Daraja')}</th><th scope="col">{text('Fleet size', 'Idadi ya vyombo')}</th><th scope="col">{text('Account fee', 'Ada ya akaunti')}</th><th scope="col">{text('Per vehicle', 'Kwa kila chombo')}</th><th scope="col">{text('Best suited for', 'Inafaa kwa')}</th></tr></thead>
+      <tbody>{tiers.map((item, index) => <tr key={item.code} className={tier?.code === item.code ? 'is-current' : undefined}>
+        <td className="row-number">{index + 1}</td><th scope="row">{FLEET_TIER_NAMES[item.code]}</th><td>{fleetSize(item, text)}</td>
         <td>{item.account_fee_minor === null ? text('Negotiated', 'Kwa makubaliano') : money(item.account_fee_minor)}</td>
         <td>{item.vehicle_fee_minor === null ? text('Negotiated', 'Kwa makubaliano') : money(item.vehicle_fee_minor)}</td><td>{text(...SUITED[item.code])}</td></tr>)}</tbody>
     </table></div>
