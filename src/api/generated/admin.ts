@@ -7201,6 +7201,7 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             revoked: boolean;
+            can_revoke: boolean;
             current: boolean;
         };
         AuditChange: {

@@ -61,7 +61,9 @@ export function StaffSessionsPanel(props: Props) {
                     <td data-label={tr('Expires')}><time dateTime={record.expires_at}>{props.time(record.expires_at)}</time></td>
                     <td><StatusBadge status={status.tone} label={status.label}/></td>
                     <td className="session-action">{record.current ? <small>{tr('Use Sign out to end this session.')}</small>
-                      : <Button kind="secondary" disabled={ended(record) || !props.canManage} onClick={() => props.onRevoke(record)}>{tr('Revoke…')}</Button>}</td>
+                      : props.canManage && !ended(record) ? (record.can_revoke
+                        ? <Button kind="secondary" onClick={() => props.onRevoke(record)}>{tr('Revoke…')}</Button>
+                        : <small>{tr('Revocation restricted')}</small>) : null}</td>
                   </tr>;
                 })}</tbody>
               </table></div>}

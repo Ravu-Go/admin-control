@@ -130,6 +130,7 @@ const sw: Record<string, string> = {
   "This session": "Kipindi hiki",
   "No sessions match this filter.": "Hakuna vipindi vinavyolingana na kichujio hiki.",
   "No sessions for this staff member.": "Mtumishi huyu hana vipindi.",
+  "Revocation restricted": "Kubatilisha kumezuiwa",
   "Use Sign out to end this session.": "Tumia Ondoka kumaliza kipindi hiki.",
   "Session": "Kipindi",
   "No staff match this search.": "Hakuna watumishi wanaolingana na utafutaji huu.",

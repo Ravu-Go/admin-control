@@ -157,6 +157,11 @@ test('every tab has search or filters, staff search runs on the server, and sess
   await expect(page.getByRole('row', { name: /Session 43/ })).toContainText('Revoked');
   await page.getByRole('button', { name: /Fictional staff colleague/ }).click();
   await expect(page.getByRole('heading', { name: 'Fictional staff colleague', level: 3 })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Session 44/ })).toContainText('Revocation restricted');
+  await expect(page.getByRole('row', { name: /Session 44/ }).getByRole('button', { name: 'Revoke…' })).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('row', { name: /Session 44/ })).toContainText('Revocation restricted');
+  await expect(page.getByRole('row', { name: /Session 44/ }).getByRole('button')).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
