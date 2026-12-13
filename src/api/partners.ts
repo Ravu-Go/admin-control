@@ -143,8 +143,8 @@ export async function reviewShop(shopId: string, command: Confirmation & { decis
 }
 
 /** Private licence file: purpose is audited and each key is consumed once, so always pass a fresh key. */
-export async function readLicence(kind: 'partners' | 'shops', recordId: string, command: Confirmation & { purpose: string }) {
-  const blob = await staffRequest(`${base}/${kind}/${encodeURIComponent(recordId)}/business-licence/evidence`, command, undefined, false, crypto.randomUUID(), 'POST', 'blob');
+export async function readLicence(kind: 'partners' | 'shops', recordId: string, command: Confirmation & { purpose: string }, signal?: AbortSignal) {
+  const blob = await staffRequest(`${base}/${kind}/${encodeURIComponent(recordId)}/business-licence/evidence`, command, signal, false, crypto.randomUUID(), 'POST', 'blob');
   if (!(blob instanceof Blob)) throw new StaffAuthError(0, 'unavailable');
   return blob;
 }
@@ -153,7 +153,8 @@ const money = z.object({ currency: z.literal('TZS'), amount_minor: z.number().in
 const copy = z.object({ en: z.string(), sw: z.string() });
 const offer: z.ZodType<ConsoleOffer> = z.object({
   ...metadata, partner_id: id, partner_name: z.string(), title: copy, audience: z.enum(['all', 'clients', 'drivers']),
-  status: z.enum(['draft', 'published', 'suspended', 'expired']), starts_at: timestamp, ends_at: timestamp,
+  status: z.enum(['draft', 'published', 'suspended', 'expired', 'deleted']), starts_at: timestamp, ends_at: timestamp,
+  deleted_at: timestamp.nullable().default(null), deleted_by: id.nullable().default(null), deleted_by_name: z.string().nullable().default(null),
   redemption_limit: z.number().int().positive().nullable(),
   discount_percent: z.number().int().min(1).max(100).nullable(), discount_code: z.string().regex(/^[A-Z0-9]{3,24}$/).nullable(),
   redemptions: z.object({ confirmed: z.number().int().nonnegative(), pending: z.number().int().nonnegative() }), confirmed_savings: money,

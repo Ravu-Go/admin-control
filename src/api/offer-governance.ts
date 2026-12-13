@@ -64,6 +64,11 @@ export async function pauseGovernedOffer(publication: OfferPublication, command:
     { version: command.version, reason: command.reason, confirmed: command.confirmed }, undefined, false, command.idempotencyKey)).data;
 }
 
+export async function archiveGovernedOffer(offerId: string, command: ConfirmedCommand) {
+  return parse(z.object({ data: z.object({ id, version, status: z.literal('deleted') }), meta }), await staffRequest(`${base}/offers/${encodeURIComponent(offerId)}/archive`,
+    { version: command.version, reason: command.reason, confirmed: command.confirmed }, undefined, false, command.idempotencyKey)).data;
+}
+
 const offerRequestSchema = z.object({
   id, version, status: z.enum(['submitted', 'withdrawn', 'proposed', 'declined']), shop_id: id, shop_name: z.string().nullable(), requested_by: id,
   title: copy, audience: z.enum(['all', 'clients', 'drivers']), discount_percent: z.number().int(), discount_code: z.string(),

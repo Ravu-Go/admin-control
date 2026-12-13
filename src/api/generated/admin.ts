@@ -2171,7 +2171,7 @@ export interface paths {
         put?: never;
         /**
          * read partner business licence
-         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. The purpose is audited.
+         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. Requires global marketplace read and fresh sensitive-data access proof. The purpose is audited.
          */
         post: operations["read_partner_licence"];
         delete?: never;
@@ -2268,7 +2268,7 @@ export interface paths {
         put?: never;
         /**
          * read merchant shop business licence
-         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. The purpose is audited.
+         * @description Streams the private licence document once per Idempotency-Key; responses are never replayed. Requires global marketplace read and fresh sensitive-data access proof. The purpose is audited.
          */
         post: operations["read_shop_licence"];
         delete?: never;
@@ -3959,6 +3959,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/offers/{offer}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete offer and keep its redemption history
+         * @description Super Administrator only. Hides the offer from normal views and records the deleting staff member.
+         */
+        post: operations["archive_governed_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/offers/{offer}/pause": {
         parameters: {
             query?: never;
@@ -5073,7 +5093,11 @@ export interface components {
             /** @enum {string} */
             audience: "all" | "clients" | "drivers";
             /** @enum {string} */
-            status: "draft" | "published" | "suspended" | "expired";
+            status: "draft" | "published" | "suspended" | "expired" | "deleted";
+            /** Format: date-time */
+            deleted_at: string | null;
+            deleted_by: string | null;
+            deleted_by_name: string | null;
             /** Format: date-time */
             starts_at: string;
             /** Format: date-time */
@@ -7221,6 +7245,7 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             revoked: boolean;
+            can_revoke: boolean;
             current: boolean;
         };
         AuditChange: {
@@ -9109,6 +9134,20 @@ export interface components {
         };
         ConsoleOfferProposalResponse: {
             data: components["schemas"]["ConsoleOfferProposal"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                /** @enum {boolean} */
+                savings_changed: false;
+            };
+        };
+        ConsoleOfferDeleteResponse: {
+            data: {
+                id: string;
+                version: number;
+                /** @enum {string} */
+                status: "deleted";
+            };
             meta: {
                 /** Format: date-time */
                 server_time: string;
@@ -15125,8 +15164,8 @@ export interface operations {
                 per_page?: number;
                 /** @description Matches partner name or offer title. */
                 q?: string;
-                /** @description published excludes offers past their end date; those are expired. */
-                status?: "draft" | "published" | "suspended" | "expired";
+                /** @description Published excludes expired offers. Deleted offers are returned only when status is deleted. */
+                status?: "draft" | "published" | "suspended" | "expired" | "deleted";
                 /** @description clients: offers clients (riders) can use, including those for everyone; drivers likewise; all: offers for everyone only. */
                 audience?: "all" | "clients" | "drivers";
                 partner_id?: string;
@@ -18803,6 +18842,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOfferProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    archive_governed_offer: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                offer: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOfferDeleteResponse"];
                 };
             };
             401: components["responses"]["Error401"];

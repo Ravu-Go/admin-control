@@ -45,8 +45,23 @@ export function PartnersScreen() {
       tabs={<Tabs label={text('Partner views', 'Mionekano ya washirika')} idPrefix="partners" value={view} onChange={value => setView(value as typeof view)}
         items={views.map(id => ({ id, label: ({ partners: text('Partners', 'Washirika'), offers: text('Offers', 'Ofa'), redemptions: text('Redemptions', 'Matumizi'), onboarding: text('Onboarding', 'Uandikishaji'), categories: text('Categories', 'Aina'), deleted: text('Deleted', 'Zilizofutwa'), shops: text('Merchant shops', 'Maduka ya wafanyabiashara') })[id] }))}/>}/>
     <TabPanel id={view} idPrefix="partners">{view === 'shops' ? <ShopDirectory/> : view === 'offers' ? <OfferDirectory/> : view === 'redemptions' ? <RedemptionList/>
-      : view === 'onboarding' ? <Onboarding/> : view === 'categories' ? <CategoriesPanel/> : <PartnerDirectory key={view} view={view}/>}</TabPanel>
+      : view === 'onboarding' ? <Onboarding/> : view === 'categories' ? <CategoriesPanel/> : view === 'deleted' ? <DeletedDirectory/> : <PartnerDirectory view="partners"/>}</TabPanel>
   </div>;
+}
+
+const deletedKinds = ['partners', 'offers'] as const;
+
+function DeletedDirectory() {
+  const { text } = useCopy();
+  const [kind, setKind] = useQueryChoice('deleted_kind', deletedKinds, 'partners');
+  return <>
+    <Tabs idPrefix="deleted-marketplace" label={text('Deleted marketplace records', 'Rekodi za soko zilizofutwa')} value={kind}
+      onChange={value => setKind(value as typeof kind)} items={[
+        { id: 'partners', label: text('Deleted partners', 'Washirika waliofutwa') },
+        { id: 'offers', label: text('Deleted offers', 'Ofa zilizofutwa') },
+      ]}/>
+    <TabPanel idPrefix="deleted-marketplace" id={kind}>{kind === 'offers' ? <OfferDirectory deleted/> : <PartnerDirectory view="deleted"/>}</TabPanel>
+  </>;
 }
 
 function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {

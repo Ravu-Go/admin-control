@@ -48,10 +48,13 @@ export async function mockStaffManagement(page: Page, options: { forbidden?: boo
       state.invitations = [{ ...current, version: current.version + 1, status: 'pending', expires_at: '2026-11-27T10:00:00Z' }];
       return send(state.invitations[0]);
     }
+    if (path === 'staff/3/sessions') return send([
+      { ...metadata, id: '44', staff_id: '3', last_activity_at: now, expires_at: '2099-01-01T00:00:00Z', revoked: false, current: false, can_revoke: false },
+    ]);
     if (path.endsWith('/sessions')) return send([
-      { ...metadata, id: '41', staff_id: 'STAFF-TEST-001', last_activity_at: now, expires_at: '2099-01-01T00:00:00Z', revoked: false, current: true },
-      { ...metadata, id: '42', staff_id: 'STAFF-TEST-001', last_activity_at: now, expires_at: '2099-01-01T00:00:00Z', revoked: false, current: false },
-      { ...metadata, id: '43', staff_id: 'STAFF-TEST-001', last_activity_at: now, expires_at: '2099-01-01T00:00:00Z', revoked: true, current: false },
+      { ...metadata, id: '41', staff_id: 'STAFF-TEST-001', last_activity_at: now, expires_at: '2099-01-01T00:00:00Z', revoked: false, current: true, can_revoke: false },
+      { ...metadata, id: '42', staff_id: 'STAFF-TEST-001', last_activity_at: now, expires_at: '2099-01-01T00:00:00Z', revoked: false, current: false, can_revoke: true },
+      { ...metadata, id: '43', staff_id: 'STAFF-TEST-001', last_activity_at: now, expires_at: '2099-01-01T00:00:00Z', revoked: true, current: false, can_revoke: false },
     ]);
     if (path.startsWith('managed-users') && route.request().method() === 'GET') {
       state.userQueries.push(route.request().url());

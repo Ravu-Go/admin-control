@@ -5,11 +5,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../app/i18n';
 import { loadRegistrationDocuments } from '../../api/partner-documents';
-import { createPartner, createPartnerCategory, editPartner, loadPartner, loadPartnerCategories, loadPartners, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
+import { createPartner, createPartnerCategory, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
+import { reauthenticateStaff } from '../../api/staff-auth';
 import { CategoriesPanel } from './CategoriesPanel';
 import { PartnerForm, partnerCommand } from './PartnerForm';
 import { PartnerRecordScreen } from './PartnerRecord';
 import { PartnersScreen } from './PartnersScreen';
+
+vi.mock('../../api/staff-auth', async original => ({ ...await original<typeof import('../../api/staff-auth')>(), reauthenticateStaff: vi.fn() }));
 
 const permissions = vi.hoisted(() => ({ list: ['marketplace.read', 'marketplace.manage'] as string[] }));
 vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: { permissions: permissions.list } }) }));
@@ -221,6 +224,35 @@ describe('Partner record', () => {
     expect(licence).toHaveTextContent('Uploaded · Image · 11 Dec 2026');
     expect(within(documents).getByText('TIN certificate').closest('li')).toHaveClass('is-on-file');
     expect(within(documents).getByText('Owner’s ID').closest('li')).toHaveClass('is-missing');
+  });
+  it('opens an app licence in place only after current sensitive-data proof', async () => {
+    permissions.list.push('pii.disclose');
+    const user = userEvent.setup();
+    vi.mocked(loadPartner).mockResolvedValue(partner({
+      business_licence_document: { mime: 'image/png', size: 4, uploaded_at: '2026-12-01T08:00:00Z' },
+    }));
+    vi.mocked(reauthenticateStaff).mockResolvedValue({ action: 'pii.disclose', expires_at: '2026-12-01T08:05:00Z' });
+    vi.mocked(readLicence).mockResolvedValue(new Blob(['test'], { type: 'image/png' }));
+    const oldUrl = globalThis.URL;
+    vi.stubGlobal('URL', class extends oldUrl {
+      static createObjectURL = vi.fn(() => 'blob:licence');
+      static revokeObjectURL = vi.fn();
+    });
+    try {
+      mountRecord();
+      const open = await screen.findByRole('button', { name: 'Open licence document' });
+      expect(open).toBeDisabled();
+      await user.type(screen.getByLabelText('Purpose for opening the licence · audited'), 'Checking the original upload');
+      await user.type(screen.getByLabelText('Current password for the licence'), 'Fictional password');
+      await user.click(open);
+      expect(await screen.findByRole('region', { name: 'Private licence preview' })).toBeInTheDocument();
+      expect(reauthenticateStaff).toHaveBeenCalledWith({ action: 'pii.disclose', password: 'Fictional password' }, expect.any(AbortSignal));
+      expect(vi.mocked(reauthenticateStaff).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(readLicence).mock.invocationCallOrder[0]!);
+      await user.click(screen.getByRole('button', { name: 'Close licence' }));
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:licence');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it('shows the merchant behind the partner with a masked email and lists the merchant’s other shops', async () => {
     const shop = (id: string, name: string, status: 'approved' | 'pending') => ({ id, name, status, business_licence_document: null });

@@ -10,7 +10,7 @@ import { ListToolbar, Pager } from '../administration/ListToolbar';
 import { blockerLabel, eatDate, statusLabel, useCopy, useExpiry, type Text } from './partner-copy';
 import { Failure } from './PartnersScreen';
 import { useStaffSession } from '../../app/StaffSession';
-import { pauseGovernedOffer, type OfferPublication } from '../../api/offer-governance';
+import { archiveGovernedOffer, pauseGovernedOffer, type OfferPublication } from '../../api/offer-governance';
 import { ProtectedOfferAction } from './ProtectedOfferAction';
 import { DeleteShopButton } from './DeleteShopButton';
 import { MerchantRegistrationsTable, useMerchantRegistrations } from './MerchantRegistrations';
@@ -47,17 +47,18 @@ function useListControls(text: Text, placeholder: string) {
   return { page, setPage, q, audience, toolbar };
 }
 
-export function OfferDirectory() {
+export function OfferDirectory({ deleted = false }: { deleted?: boolean } = {}) {
   const { text, sw } = useCopy();
   const controls = useListControls(text, text('Offer or partner', 'Ofa au mshirika'));
-  const result = useQuery({ queryKey: ['offers', controls.page, controls.q, controls.audience], placeholderData: keepPreviousData, retry: false,
-    queryFn: ({ signal }) => loadOffers({ page: controls.page, q: controls.q, audience: controls.audience }, signal) });
+  const result = useQuery({ queryKey: ['offers', deleted, controls.page, controls.q, controls.audience], placeholderData: keepPreviousData, retry: false,
+    queryFn: ({ signal }) => loadOffers({ page: controls.page, q: controls.q, audience: controls.audience, ...(deleted ? { status: 'deleted' } : {}) }, signal) });
   useExpiry(result.error);
   const tone = (status: ConsoleOffer['status']) => status === 'published' ? 'success' : status === 'suspended' ? 'danger' : 'neutral';
   const { session } = useStaffSession();
   const approve = session?.permissions.includes('marketplace.approve') ?? false;
   const client = useQueryClient();
-  const [pause, setPause] = useState<ConsoleOffer | null>(null);
+  const canDelete = approve && session?.is_super_admin === true;
+  const [action, setAction] = useState<{ offer: ConsoleOffer; kind: 'pause' | 'delete' } | null>(null);
   const columns: ColumnDef<ConsoleOffer>[] = [
     { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row }) => <strong>{sw ? row.original.title.sw : row.original.title.en}</strong> },
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <Link to={`/partners/${encodeURIComponent(row.original.partner_id)}/offers`}>{row.original.partner_name}</Link> },
@@ -70,24 +71,43 @@ export function OfferDirectory() {
     } },
     { id: 'savings', header: text('Confirmed savings', 'Akiba iliyothibitishwa'), cell: ({ row }) => money(row.original.confirmed_savings.amount_minor) },
     { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => <StatusBadge status={tone(row.original.status)}
-      label={row.original.status === 'expired' ? text('Expired', 'Imeisha muda') : statusLabel(row.original.status, text)}/> },
-    { id: 'actions', header: text('Action', 'Hatua'), cell: ({ row }) => row.original.status === 'published' && approve
-      ? <Button kind="secondary" onClick={() => setPause(row.original)}>{text('Pause…', 'Sitisha…')}</Button> : null },
+      label={deleted ? text('Deleted', 'Imefutwa') : row.original.status === 'expired' ? text('Expired', 'Imeisha muda') : statusLabel(row.original.status, text)}/> },
+    ...(deleted ? [
+      { id: 'deleted_by', header: text('Deleted by', 'Aliyefuta'), cell: ({ row }: { row: { original: ConsoleOffer } }) =>
+        row.original.deleted_by_name || (row.original.deleted_by ? text('Staff #', 'Mfanyakazi #') + row.original.deleted_by : text('Unavailable', 'Haipatikani')) },
+      { id: 'deleted_at', header: text('Deleted on', 'Tarehe ya kufuta'), cell: ({ row }: { row: { original: ConsoleOffer } }) =>
+        row.original.deleted_at ? eatDate(row.original.deleted_at) : '—' },
+    ] : [
+      { id: 'actions', header: text('Action', 'Hatua'), cell: ({ row }: { row: { original: ConsoleOffer } }) => <>
+        {row.original.status === 'published' && approve && <Button kind="secondary" onClick={() => setAction({ offer: row.original, kind: 'pause' })}>{text('Pause…', 'Sitisha…')}</Button>}
+        {canDelete && <Button kind="secondary" onClick={() => setAction({ offer: row.original, kind: 'delete' })}>{text('Delete offer…', 'Futa ofa…')}</Button>}
+      </> },
+    ]),
   ];
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
   const { total, last_page } = result.data.meta.pagination;
-  return <Panel title={text('Offers by partner', 'Ofa za washirika')}
-    info={<><p>{text('Audience is who can use an offer: clients (riders), drivers, or both. Filtering by clients or drivers also lists offers open to both.', 'Walengwa ni wanaoweza kutumia ofa: wateja (abiria), madereva, au wote. Kuchuja kwa wateja au madereva huonyesha pia ofa za wote.')}</p>
+  return <Panel title={deleted ? text('Deleted offers', 'Ofa zilizofutwa') : text('Offers by partner', 'Ofa za washirika')}
+    info={deleted ? undefined : <><p>{text('Audience is who can use an offer: clients (riders), drivers, or both. Filtering by clients or drivers also lists offers open to both.', 'Walengwa ni wanaoweza kutumia ofa: wateja (abiria), madereva, au wote. Kuchuja kwa wateja au madereva huonyesha pia ofa za wote.')}</p>
       <p>{text('Only confirmed redemptions count toward savings. Offers past their end date show as Expired.', 'Matumizi yaliyothibitishwa pekee ndiyo huhesabiwa kwenye akiba. Ofa zilizopita tarehe ya mwisho huonyeshwa kuwa Imeisha muda.')}</p></>}>
     {controls.toolbar(`${total} ${text('offers', 'ofa')}`)}
     <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
     <Pager page={controls.page} last={last_page} onPage={controls.setPage} labels={pagerLabels(text)}/>
-    {pause && <ProtectedOfferAction title={text(`Pause offer #${pause.id}`, `Sitisha ofa #${pause.id}`)} permission="marketplace.approve"
-      contextKey={`pause:${pause.id}:${pause.version}`} version={pause.version} currentVersion={pause.version} valid={approve && pause.status === 'published'}
-      onCancel={() => setPause(null)} execute={async command => {
-        const publication: OfferPublication = { id: pause.id, version: pause.version, status: 'published' };
-        await pauseGovernedOffer(publication, command); setPause(null); await client.invalidateQueries({ queryKey: ['offers'] });
+    {action && <ProtectedOfferAction title={action.kind === 'delete'
+      ? text('Delete offer', 'Futa ofa') + ' · ' + (sw ? action.offer.title.sw : action.offer.title.en)
+      : text('Pause offer #', 'Sitisha ofa #') + action.offer.id}
+      permission="marketplace.approve" danger={action.kind === 'delete'} contextKey={[action.kind, action.offer.id, action.offer.version].join(':')}
+      version={action.offer.version} currentVersion={result.data.data.find(offer => offer.id === action.offer.id)?.version ?? -1}
+      valid={action.kind === 'delete' ? canDelete : approve && action.offer.status === 'published'}
+      onCancel={() => setAction(null)} execute={async command => {
+        if (action.kind === 'delete') {
+          await archiveGovernedOffer(action.offer.id, command);
+        } else {
+          const publication: OfferPublication = { id: action.offer.id, version: action.offer.version, status: 'published' };
+          await pauseGovernedOffer(publication, command);
+        }
+        setAction(null);
+        await client.invalidateQueries({ queryKey: ['offers'] });
       }}/>}
   </Panel>;
 }
