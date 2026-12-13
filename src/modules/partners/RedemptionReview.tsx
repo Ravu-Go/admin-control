@@ -66,8 +66,10 @@ function ReviewRecord({ row, unavailable, error, onReload, onDenied, onSaved }: 
     try {
       if (action === 'evidence') {
         const controller = new AbortController(); receiptRequest.current?.abort(); receiptRequest.current = controller;
+        const receiptPath = window.location.pathname;
         const result = await readRedemptionReceipt(row, command, controller.signal);
-        if (!active.current || controller.signal.aborted) return;
+        // Route transitions can update the URL before React unmounts this screen.
+        if (!active.current || controller.signal.aborted || window.location.pathname !== receiptPath) return;
         const url = URL.createObjectURL(result.blob); privateUrl.current = url;
         const deadline = Math.min(Date.now() + 4 * 60_000, Date.parse(session?.session_expires_at ?? ''), Date.parse(session?.idle_expires_at ?? ''));
         setReceipt({ ...result, url, deadline, hash: row.request_hash }); setReady(false); setReceiptError(''); setAction(null);
