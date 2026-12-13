@@ -79,3 +79,15 @@ export type ManagedUserStatusCommand = components['schemas']['ManagedUserStatusC
 export async function changeManagedUserStatus(user: ManagedUser, command: ManagedUserStatusCommand, idempotencyKey: string): Promise<void> {
   z.object({ data: managedUser }).parse(await staffRequest(base + `managed-users/${encodeURIComponent(user.id)}/status`, command, undefined, false, idempotencyKey));
 }
+
+export type SuperAdministrator = components['schemas']['SuperAdministrator'];
+const superAdministrator: z.ZodType<SuperAdministrator> = z.object({ id: z.string(), version: z.number().int().positive(), display_name: z.string(), email_masked: z.string(), status: z.enum(['active', 'suspended']), mfa_enrolled: z.boolean(), is_self: z.boolean(), removable: z.boolean(), created_at: z.string() });
+/** Super administrators only: everyone holding the super administrator role. */
+export async function loadSuperAdministrators(signal?: AbortSignal): Promise<SuperAdministrator[]> {
+  return z.object({ data: z.array(superAdministrator) }).parse(await staffRequest(base + 'super-administrators', undefined, signal)).data;
+}
+/** demote removes the role (the person stays as unassigned staff); delete also closes and archives the account. Never yourself or the last one. */
+export async function removeSuperAdministrator(record: SuperAdministrator, outcome: 'demote' | 'delete', reason: string, idempotencyKey: string): Promise<void> {
+  const body: components['schemas']['ConfirmedVersion'] = { version: record.version, reason, confirmed: true };
+  z.object({ data: z.object({ id: z.string(), outcome: z.enum(['demoted', 'deleted']) }) }).parse(await staffRequest(base + `super-administrators/${encodeURIComponent(record.id)}/${outcome}`, body, undefined, false, idempotencyKey));
+}

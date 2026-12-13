@@ -3108,6 +3108,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/super-administrators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Super administrators list every super administrator
+         * @description Only a super administrator can call this. removable is false for the caller and for the last active super administrator.
+         */
+        get: operations["list_super_administrators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/super-administrators/{staff}/demote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove another super administrator's role; the account stays as unassigned staff
+         * @description Super administrator only. Refused (403 self_super_administrator) for the caller's own account and (409 last_super_administrator) for the last active super administrator.
+         */
+        post: operations["demote_super_administrator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/super-administrators/{staff}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete another super administrator: role removed, account closed and archived, history kept
+         * @description Super administrator only. Refused (403 self_super_administrator) for the caller's own account and (409 last_super_administrator) for the last active super administrator.
+         */
+        post: operations["delete_super_administrator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/staff-invitations": {
         parameters: {
             query?: never;
@@ -7128,6 +7188,33 @@ export interface components {
             kind: "accounts" | "audit" | "trips" | "memberships" | "ecosystem" | "verification" | "payments";
             purpose: string;
             filters: components["schemas"]["ExportFilters"];
+        };
+        SuperAdministrator: {
+            id: string;
+            /** Format: int64 */
+            version: number;
+            display_name: string;
+            email_masked: string;
+            /** @enum {string} */
+            status: "active" | "suspended";
+            mfa_enrolled: boolean;
+            is_self: boolean;
+            removable: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SuperAdministratorsResponse: {
+            data: components["schemas"]["SuperAdministrator"][];
+            meta: components["schemas"]["Meta"];
+        };
+        SuperAdministratorRemoved: {
+            id: string;
+            /** @enum {string} */
+            outcome: "demoted" | "deleted";
+        };
+        SuperAdministratorRemovedResponse: {
+            data: components["schemas"]["SuperAdministratorRemoved"];
+            meta: components["schemas"]["Meta"];
         };
         Staff: {
             id: string;
@@ -16934,6 +17021,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["list_rolesResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_super_administrators: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdministratorsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    demote_super_administrator: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                staff: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdministratorRemovedResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    delete_super_administrator: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                staff: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdministratorRemovedResponse"];
                 };
             };
             401: components["responses"]["Error401"];

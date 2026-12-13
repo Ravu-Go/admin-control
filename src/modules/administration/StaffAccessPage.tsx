@@ -21,7 +21,7 @@ export type AccessFormCommand =
 type Props = {
   staff: Staff[]; roles: Role[]; permissions: readonly Permission[];
   capabilities: readonly Permission[]; areas: { id: string; label: string }[];
-  loading?: boolean; error?: string | undefined; requests?: ReactNode; pendingRequests?: number | undefined; sessions?: ReactNode; users?: ReactNode; isSuperAdmin?: boolean;
+  loading?: boolean; error?: string | undefined; requests?: ReactNode; pendingRequests?: number | undefined; sessions?: ReactNode; users?: ReactNode; superAdmins?: ReactNode; isSuperAdmin?: boolean;
   onReload: () => void;
   totalStaff?: number | undefined; pagination?: ReactNode; previousTimestamp?: string | null;
   /** Server-backed staff search and status filter; without them the page filters the rows it was given. */
@@ -30,12 +30,12 @@ type Props = {
   onRequestChange?: (values: AccessFormCommand, confirmation: ConfirmedCommand) => Promise<void>;
 };
 type Editor = { kind: 'invite' | 'staff' | 'role'; staff?: Staff; role?: Role };
-const accessTabs = ['roles', 'staff', 'users', 'requests', 'sessions'] as const;
+const accessTabs = ['roles', 'staff', 'admins', 'users', 'requests', 'sessions'] as const;
 type AccessTab = typeof accessTabs[number];
 export function StaffAccessPage(props: Props) {
   const tr = useAccessText();
-  const tabLabels: Record<AccessTab, string> = { roles: tr('Roles'), staff: tr('Staff'), users: tr('Users'), requests: tr('Access requests'), sessions: tr('Sessions') };
-  const tabIds = accessTabs.filter(id => id !== 'users' || !!props.users);
+  const tabLabels: Record<AccessTab, string> = { roles: tr('Roles'), staff: tr('Staff'), admins: tr('Super admins'), users: tr('Users'), requests: tr('Access requests'), sessions: tr('Sessions') };
+  const tabIds = accessTabs.filter(id => (id !== 'users' || !!props.users) && (id !== 'admins' || !!props.superAdmins));
   const [tab, setTab] = useQueryChoice<AccessTab>('tab', tabIds, 'roles');
   const [localQuery, setLocalQuery] = useState('');
   const [localStatus, setLocalStatus] = useState('');
@@ -81,6 +81,7 @@ export function StaffAccessPage(props: Props) {
           {staff.length === 0 ? <p className="list-empty">{tr('No staff match these filters.')}</p> : <DataTable rows={staff} columns={columns} externalPagination filterable={false} previousTimestamp={props.previousTimestamp ?? null}/>}
           {props.pagination}
         </Panel>}
+        {tab === 'admins' && props.superAdmins}
         {tab === 'users' && props.users}
         {tab === 'requests' && (props.requests ?? <Panel title={tr("Access requests")}><p>{tr("Approval data is not connected yet. No access changes have been made.")}</p></Panel>)}
         {tab === 'sessions' && (props.sessions ?? <Panel title={tr("Staff sessions")}><p>{tr("Session management is not connected yet.")}</p></Panel>)}
