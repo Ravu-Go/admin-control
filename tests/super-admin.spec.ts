@@ -139,7 +139,7 @@ test('owner member disable, enable and closure require confirmation and fresh pr
     expect(state.headers['idempotency-key']).toMatch(/^[a-f0-9-]{36}$/);
   }
   await expect(row.getByRole('button', { name: 'Disable…', exact: true })).toHaveCount(0);
-  await row.getByRole('button', { name: 'Delete…', exact: true }).click();
+  await row.getByRole('button', { name: 'Archive…', exact: true }).click();
   await verify(page);
   await expect(page.getByRole('status').filter({ hasText: 'Account deleted. Its history is kept.' })).toBeVisible();
   expect(state.command).toMatchObject({ confirmed: true, version: 4, status: 'archived' });
@@ -148,7 +148,7 @@ test('owner member disable, enable and closure require confirmation and fresh pr
   await expect(page.getByRole('row').filter({ hasText: 'Fictional managed member' }).getByRole('button', { name: 'Reinstate…', exact: true })).toBeVisible();
 });
 
-test('owner deletes an open member directly; deletion archives the account', async ({ page }) => {
+test('owner archives an open member after confirmation and fresh proof', async ({ page }) => {
   const state = await mockStaffManagement(page, { superAdmin: true });
   state.users.push(memberFixture());
   await page.goto('/administration/access?tab=users');
@@ -158,7 +158,7 @@ test('owner deletes an open member directly; deletion archives the account', asy
   await page.keyboard.press('Escape');
   await expect(page.getByRole('tooltip').filter({ hasText: 'Deleting archives the account' })).toBeHidden();
   const row = page.getByRole('row').filter({ hasText: 'Fictional managed member' });
-  await row.getByRole('button', { name: 'Delete…', exact: true }).click();
+  await row.getByRole('button', { name: 'Archive…', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Delete account · archived, history kept: Fictional managed member' })).toBeVisible();
   await verify(page);
   await expect(page.getByRole('status').filter({ hasText: 'Account deleted. Its history is kept.' })).toBeVisible();
