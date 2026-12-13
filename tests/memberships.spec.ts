@@ -200,12 +200,12 @@ test('a category with benefit lists gets a tier comparison table and compact car
   await expect(page.getByRole('table', { name: 'Boda boda benefits by tier' })).toBeHidden(); // folded by default
   await fold.locator('summary').click();
   const table = page.getByRole('table', { name: 'Boda boda benefits by tier' });
-  await expect(table.getByRole('columnheader')).toHaveText(['Member benefit', 'Entry', 'Professional', 'Premium']);
+  await expect(table.getByRole('columnheader')).toHaveText(['#', 'Member benefit', 'Entry', 'Professional', 'Premium']);
   await expect(table.getByRole('row')).toHaveCount(18);
-  const row = (name: string) => table.getByRole('row', { name: new RegExp(`^${name.replace('/', '\\/')}`) });
-  await expect(row('Priority dispatch').getByRole('cell')).toHaveText([/Not included/, 'Included', 'Included']);
-  await expect(row('Vehicle protection / GPS').getByRole('cell')).toHaveText([/Not included/, /Not included/, 'Included']);
-  await expect(row('RAVU verification').getByRole('cell')).toHaveText(['Included', 'Included', 'Included']);
+  const row = (name: string) => table.getByRole('row', { name: new RegExp(`^\\d+ ${name.replace('/', '\\/')}`) });
+  await expect(row('Priority dispatch').getByRole('cell')).toHaveText([/^\d+$/, /Not included/, 'Included', 'Included']);
+  await expect(row('Vehicle protection / GPS').getByRole('cell')).toHaveText([/^\d+$/, /Not included/, /Not included/, 'Included']);
+  await expect(row('RAVU verification').getByRole('cell')).toHaveText([/^\d+$/, 'Included', 'Included', 'Included']);
   const premium = page.locator('.membership-plan').filter({ has: page.getByRole('heading', { name: 'Boda boda Premium', exact: true }) });
   await expect(premium.locator('.membership-benefits li')).toHaveCount(4);
   await expect(premium).toContainText('+13 more · see “Compare benefits by tier” below');
