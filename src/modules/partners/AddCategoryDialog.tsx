@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createPartnerCategory, loadBusinessTypes, type PartnerCategory } from '../../api/partners';
 import { Button } from '../../design/components';
 import { failureMessage, useCopy, useExpiry } from './partner-copy';
+import { Select } from '../../design/Select';
 
 /**
  * The audited form that adds a partner category under a business type (English and Swahili names, reason, confirmation).
@@ -59,10 +60,10 @@ export function AddCategoryDialog({ initialName, initialTypeId = '', onCancel, o
     <form noValidate onSubmit={event => void submit(event)} className="partner-step">
       <h2 id={`${id}-title`}>{text('Add partner category', 'Ongeza aina ya mshirika')}</h2>
       <label htmlFor={`${id}-type`}>{text('Business type', 'Aina ya biashara')}
-        <select id={`${id}-type`} value={values.business_type_id} onChange={set('business_type_id')} disabled={busy || types.isPending} aria-invalid={!!errors.business_type_id} aria-describedby={errors.business_type_id ? `${id}-type-error` : undefined}>
-          <option value="">{types.isPending ? text('Loading business types…', 'Inapakia aina za biashara…') : text('Choose a business type', 'Chagua aina ya biashara')}</option>
+        <Select id={`${id}-type`} value={values.business_type_id} onChange={set('business_type_id')} disabled={busy || types.isPending} aria-invalid={!!errors.business_type_id} aria-describedby={errors.business_type_id ? `${id}-type-error` : undefined}>
+          <option value="" disabled>{types.isPending ? text('Loading business types…', 'Inapakia aina za biashara…') : text('Choose a business type', 'Chagua aina ya biashara')}</option>
           {(types.data ?? []).map(type => <option key={type.id} value={type.id}>{sw ? type.name_sw : type.name}</option>)}
-        </select>
+        </Select>
         {errors.business_type_id && <span id={`${id}-type-error`} role="alert">{errors.business_type_id}</span>}
         {types.isError && <span role="alert">{text('Business types could not be loaded. Reload to try again.', 'Aina za biashara hazikupakiwa. Pakia tena ujaribu.')}</span>}</label>
       {input('name', text('Category name in English', 'Jina la aina kwa Kiingereza'))}

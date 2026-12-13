@@ -15,6 +15,7 @@ import { ListToolbar, Pager } from '../administration/ListToolbar';
 import { FLEET_TIER_NAMES } from './FleetPricing';
 import { MembershipFailure, membershipDate, membershipMoney, useMembershipCopy, useMembershipExpiry } from './MembershipsScreen';
 import { VEHICLES, VehicleIcon } from './vehicles';
+import { Select } from '../../design/Select';
 
 type Text = (en: string, sw: string) => string;
 const FLEET_TYPES: { id: FleetVehicleType; name: [string, string] }[] = [...VEHICLES.map(item => ({ id: item.id as FleetVehicleType, name: item.name })),
@@ -82,7 +83,7 @@ function FleetForm({ fleet, busy, onSubmit, onCancel }: { fleet: FleetDetail | n
     <fieldset className="fleet-form-section"><legend>{text('Fleet', 'Kampuni')}</legend>
       <label>{text('Fleet or company name', 'Jina la kampuni')}<input value={values.name} onChange={set('name')} maxLength={120}/></label>
       <label>{text('Operating area code · optional', 'Msimbo wa eneo · hiari')}<input value={values.area_code} onChange={set('area_code')} maxLength={50}/></label>
-      {fleet && <label>{text('Status', 'Hali')}<select value={values.status} onChange={set('status')}><option value="active">{text('Active', 'Hai')}</option><option value="suspended">{text('Suspended', 'Imesimamishwa')}</option><option value="closed">{text('Closed', 'Imefungwa')}</option></select></label>}
+      {fleet && <label>{text('Status', 'Hali')}<Select value={values.status} onChange={set('status')}><option value="active">{text('Active', 'Hai')}</option><option value="suspended">{text('Suspended', 'Imesimamishwa')}</option><option value="closed">{text('Closed', 'Imefungwa')}</option></Select></label>}
     </fieldset>
     <fieldset className="fleet-form-section"><legend>{text('Owner', 'Mmiliki')}</legend>
       <label>{text('Owner name', 'Jina la mmiliki')}<input value={values.owner_name} onChange={set('owner_name')} maxLength={120}/></label>
@@ -213,7 +214,7 @@ function VehicleForm({ onReview, onCancel }: { onReview: (fields: { vehicle_type
     const bad = !/^[A-Z0-9 -]{3,20}$/.test(plate) || (driver !== '' && !/^\d{1,18}$/.test(driver)); setError(bad);
     if (!bad) onReview({ vehicle_type: values.vehicle_type, plate, make: values.make.trim() || null, model: values.model.trim() || null, driver_account_id: driver ? Number(driver) : null });
   }}>
-    <label>{text('Vehicle type', 'Aina ya chombo')}<select value={values.vehicle_type} onChange={set('vehicle_type')}>{FLEET_TYPES.map(item => <option key={item.id} value={item.id}>{text(...item.name)}</option>)}</select></label>
+    <label>{text('Vehicle type', 'Aina ya chombo')}<Select value={values.vehicle_type} onChange={set('vehicle_type')}>{FLEET_TYPES.map(item => <option key={item.id} value={item.id}>{text(...item.name)}</option>)}</Select></label>
     <label>{text('Plate number', 'Namba ya usajili')}<input value={values.plate} onChange={set('plate')} maxLength={20} autoCapitalize="characters" spellCheck={false}/></label>
     <label>{text('Make · optional', 'Muundo · hiari')}<input value={values.make} onChange={set('make')} maxLength={60}/></label>
     <label>{text('Model · optional', 'Modeli · hiari')}<input value={values.model} onChange={set('model')} maxLength={60}/></label>

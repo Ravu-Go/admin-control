@@ -4,7 +4,7 @@ Business permissions, state transitions and privacy rules come from the private 
 
 | Capability | Canonical owner | Source of truth | Allowed variants | Verification |
 |---|---|---|---|---|
-| Select/Listbox | Native HTML select styled with application tokens | DESIGN.md; maintained sibling filters | Native OS keyboard and popup behavior | tests/overview.spec.ts; tests/staff-management.spec.ts |
+| Select/Listbox | design/Select.tsx: native HTML select in the shared .select-field style (48px form, 42px compact filters); the option list stays the OS list | DESIGN.md; maintained sibling filters | Native OS keyboard and popup behavior; required prompts are disabled empty options | tests/overview.spec.ts; tests/staff-management.spec.ts |
 | Form | React Hook Form + Zod for reviewed commands; design/components.tsx ConfirmDialog | API request schemas and brief confirmation/version rules | Inline account review; confirmed dialog; existing editors | tests/accounts.spec.ts; src/design/components.test.tsx |
 | CRUD | staffRequest + generated API types; TanStack Query; React Router | Canonical API contract and admin-contract.lock.json | Directory/detail; versioned status command; history-preserving closure in Administration | tests/accounts.spec.ts; tests/super-admin.spec.ts |
 

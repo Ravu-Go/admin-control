@@ -12,6 +12,7 @@ import { LoadingState } from '../../design/States';
 import { ListToolbar, Pager } from '../administration/ListToolbar';
 import { MembershipFailure, membershipMoney, useMembershipCopy, useMembershipExpiry } from './MembershipsScreen';
 import { VEHICLES, VehicleCoverage, VehicleIcon, planCodePreview, type VehicleType } from './vehicles';
+import { Select } from '../../design/Select';
 
 /** plan is null when the proposal adds a plan that is not published yet. */
 type Editor = { plan: MembershipPlan | null; draft: Proposal | null };
@@ -61,10 +62,10 @@ export function MembershipDrafts() {
         <span className="proposal-start-or" aria-hidden="true">{text('or', 'au')}</span>
         <form className="proposal-pick" onSubmit={event => { event.preventDefault(); const plan = plans.data.data.find(item => item.id === pick); if (plan) open({ plan, draft: null }); }}>
           <label htmlFor="proposal-plan">{text('Change a plan', 'Badilisha mpango')}</label>
-          <select id="proposal-plan" value={pick} onChange={event => setPick(event.target.value)}>
-            <option value="">{text('Choose a plan…', 'Chagua mpango…')}</option>
+          <Select id="proposal-plan" value={pick} onChange={event => setPick(event.target.value)}>
+            <option value="" disabled>{text('Choose a plan…', 'Chagua mpango…')}</option>
             {planGroups(plans.data.data, text).map(group => <optgroup key={group.label} label={group.label}>{group.plans.map(plan => <option key={plan.id} value={plan.id}>{plan.name} · {membershipMoney(plan.annual_price_minor, locale)}</option>)}</optgroup>)}
-          </select>
+          </Select>
           <Button kind="secondary" type="submit" disabled={!pick}>{text('Edit plan', 'Hariri mpango')}</Button>
         </form>
       </div>}

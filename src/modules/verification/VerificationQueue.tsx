@@ -15,6 +15,7 @@ import { SegmentedFilter } from '../../design/SegmentedFilter';
 import { Pager } from '../administration/ListToolbar';
 import { documentLabel, reasonLabel, useVerificationCopy, verificationError } from './verification-copy';
 import './Verification.css';
+import { Select } from '../../design/Select';
 
 export function VerificationFailure({ error, retry }: { error: unknown; retry: () => void }) {
   const { text } = useVerificationCopy();
@@ -78,7 +79,7 @@ export function VerificationQueue() {
     {notice?.delivery&&<p className="verification-success" role="status"><Icon name="check"/>{text('Document decision recorded.','Uamuzi wa hati umerekodiwa.')} {deliveryCopy(notice.delivery,text)}</p>}
     {oldestError!==null&&<p role="alert">{verificationError(oldestError,text)}</p>}
     <div className="verification-filters"><SegmentedFilter label={text('Review queue','Foleni ya ukaguzi')} value={filter} onChange={value=>change('filter',value)} options={[{id:'all',label:text('All reasons','Sababu zote')},{id:'overdue',label:text('Overdue','Zilizochelewa')},{id:'mine',label:text('Assigned to me','Nilizokabidhiwa')}]}/>
-      <label>{text('Escalation reason','Sababu ya ukaguzi')}<select ref={reasonSelect} value={reason} onChange={e=>change('reason',e.target.value)}><option value="">{text('All reasons','Sababu zote')}</option>{['low_confidence','name_mismatch','face_inconclusive','duplicate','tampering','appeal','automation_unavailable'].map(r=><option key={r} value={r}>{reasonLabel(r,text)}</option>)}</select></label></div>
+      <label>{text('Escalation reason','Sababu ya ukaguzi')}<Select density="compact" ref={reasonSelect} value={reason} onChange={e=>change('reason',e.target.value)}><option value="">{text('All reasons','Sababu zote')}</option>{['low_confidence','name_mismatch','face_inconclusive','duplicate','tampering','appeal','automation_unavailable'].map(r=><option key={r} value={r}>{reasonLabel(r,text)}</option>)}</Select></label></div>
     {result.isPending?<LoadingState previousTimestamp={null}/>:result.isError?<VerificationFailure error={result.error} retry={()=>void result.refetch()}/>:<Panel title={text('Human-review queue','Foleni ya ukaguzi wa mtu')} className="verification-queue-panel">
       <DataTable rows={result.data.data} columns={columns} externalPagination filterable={false} loading={result.isFetching} previousTimestamp={null}/>
       <p className="verification-caption">{result.data.meta.pagination.total} {text('cases · ↑/↓ Move between drivers · Enter Review · F Reason filter · No bulk document decisions','kesi · ↑/↓ Chagua dereva · Enter Kagua · F Chujio · Hakuna maamuzi ya pamoja')}</p>

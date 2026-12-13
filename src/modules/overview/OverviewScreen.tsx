@@ -11,6 +11,7 @@ import { Icon } from '../../design/Icon';
 import { LoadingState } from '../../design/States';
 import { useOverviewCopy } from './overview-copy';
 import './OverviewScreen.css';
+import { Select } from '../../design/Select';
 
 export function OverviewScreen() {
   const { copy, language } = useOverviewCopy();
@@ -67,9 +68,9 @@ export function OverviewScreen() {
   return <div className="overview-screen">
     <div className="overview-heading"><h1>{firstName ? `${copy.title}, ${firstName}` : copy.title}</h1></div>
     <div className="overview-filters">
-      <label><span className="sr-only">{copy.period}</span><select aria-label={copy.period} value={days} onChange={event => change('period', event.target.value)}><option value="1">{copy.today}</option><option value="7">{copy.week}</option><option value="30">{copy.month}</option></select></label>
-      <label><span className="sr-only">{copy.area}</span><select aria-label={copy.area} value={area} onChange={event => change('area_id', event.target.value)}><option value="">{copy.allAreas}</option>{report?.areas.map(item => <option key={item.id} value={item.id}>{item.name[language]}</option>)}</select></label>
-      <label><span className="sr-only">{copy.audience}</span><select aria-label={copy.audience} value={audience} onChange={event => change('audience', event.target.value)}><option value="both">{copy.allUsers}</option><option value="rider">{copy.riders}</option><option value="driver">{copy.drivers}</option><option value="partner">{copy.partners}</option></select></label>
+      <label><span className="sr-only">{copy.period}</span><Select density="compact" aria-label={copy.period} value={days} onChange={event => change('period', event.target.value)}><option value="1">{copy.today}</option><option value="7">{copy.week}</option><option value="30">{copy.month}</option></Select></label>
+      <label><span className="sr-only">{copy.area}</span><Select density="compact" aria-label={copy.area} value={area} onChange={event => change('area_id', event.target.value)}><option value="">{copy.allAreas}</option>{report?.areas.map(item => <option key={item.id} value={item.id}>{item.name[language]}</option>)}</Select></label>
+      <label><span className="sr-only">{copy.audience}</span><Select density="compact" aria-label={copy.audience} value={audience} onChange={event => change('audience', event.target.value)}><option value="both">{copy.allUsers}</option><option value="rider">{copy.riders}</option><option value="driver">{copy.drivers}</option><option value="partner">{copy.partners}</option></Select></label>
       <div className="overview-freshness" role="status"><strong>{result.isFetching ? copy.refreshing : copy.refreshNote}</strong>{result.data && <small>{copy.updated} {time(result.data.updatedAt)} EAT</small>}</div>
       <Button kind="secondary" aria-label={copy.refresh} disabled={result.isFetching} onClick={() => void result.refetch()}>{copy.refresh}</Button>
       <Button kind="secondary" disabled title={copy.exportUnavailable}>{copy.export}</Button>

@@ -12,6 +12,7 @@ import { LoadingState } from '../../design/States';
 import { ProtectedPaymentAction } from '../payments/PaymentsScreen';
 import { BREAKDOWN, METRICS, TABLE, TABS, TREND, labelOf, useReportCopy, type MetricCopy } from './report-copy';
 import './Reports.css';
+import { Select } from '../../design/Select';
 
 const PERIODS = [7, 30, 90] as const;
 type Metric = Report['metrics'][number];
@@ -55,9 +56,9 @@ export function ReportsScreen() {
       tabs={<Tabs idPrefix="reports" label={text('Report views', 'Mionekano ya ripoti')} value={view} onChange={key => change('view', key === 'verification' ? '' : key)} items={REPORT_KINDS.map(kind => ({ id: kind, label: pick(TABS[kind]) }))}/>}/>
     <TabPanel id={view} idPrefix="reports">
       <div className="report-filters">
-        <div className="report-filter"><label htmlFor="report-period">{text('Period', 'Kipindi')}</label><select id="report-period" value={days} onChange={event => change('period', event.target.value === '7' ? '' : event.target.value)}>{PERIODS.map(value => <option key={value} value={value}>{text(`Last ${value} days`, `Siku ${value} zilizopita`)}</option>)}</select></div>
-        <div className="report-filter"><label htmlFor="report-area">{text('Area', 'Eneo')}</label><select id="report-area" value={area} onChange={event => change('area_id', event.target.value)}><option value="">{text('All permitted areas', 'Maeneo yote yanayoruhusiwa')}</option>{report?.areas.map(item => <option key={item.id} value={item.id}>{pick([item.name.en, item.name.sw])}</option>)}</select></div>
-        <div className="report-filter"><label htmlFor="report-audience">{text('Audience', 'Walengwa')}</label><select id="report-audience" value={audience} onChange={event => change('audience', event.target.value === 'all' ? '' : event.target.value)}><option value="all">{text('Clients and drivers', 'Wateja na madereva')}</option><option value="clients">{text('Clients', 'Wateja')}</option><option value="drivers">{text('Drivers', 'Madereva')}</option></select></div>
+        <div className="report-filter"><label htmlFor="report-period">{text('Period', 'Kipindi')}</label><Select density="compact" id="report-period" value={days} onChange={event => change('period', event.target.value === '7' ? '' : event.target.value)}>{PERIODS.map(value => <option key={value} value={value}>{text(`Last ${value} days`, `Siku ${value} zilizopita`)}</option>)}</Select></div>
+        <div className="report-filter"><label htmlFor="report-area">{text('Area', 'Eneo')}</label><Select density="compact" id="report-area" value={area} onChange={event => change('area_id', event.target.value)}><option value="">{text('All permitted areas', 'Maeneo yote yanayoruhusiwa')}</option>{report?.areas.map(item => <option key={item.id} value={item.id}>{pick([item.name.en, item.name.sw])}</option>)}</Select></div>
+        <div className="report-filter"><label htmlFor="report-audience">{text('Audience', 'Walengwa')}</label><Select density="compact" id="report-audience" value={audience} onChange={event => change('audience', event.target.value === 'all' ? '' : event.target.value)}><option value="all">{text('Clients and drivers', 'Wateja na madereva')}</option><option value="clients">{text('Clients', 'Wateja')}</option><option value="drivers">{text('Drivers', 'Madereva')}</option></Select></div>
         <p className="report-freshness" role="status">{result.isFetching ? text('Refreshing…', 'Inasasisha…') : result.data ? `${text('Updated', 'Imesasishwa')} ${new Intl.DateTimeFormat(locale, { timeZone: 'Africa/Dar_es_Salaam', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(result.data.updatedAt))} EAT · ${text('refreshes every minute', 'husasishwa kila dakika')}` : ''}</p>
       </div>
       {canExport && exportReceipt && exportQuery.isError && <Panel title={text('Export status unavailable', 'Hali ya ripoti haipatikani')} className="report-receipt">
