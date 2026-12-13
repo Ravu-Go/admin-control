@@ -11,6 +11,7 @@ const sw: Record<string, string> = {
   "Staff administration": "Usimamizi wa watumishi",
   "Roles": "Majukumu",
   "Staff": "Watumishi",
+  "Super admins": "Wasimamizi wakuu",
   "Access requests": "Maombi ya ufikiaji",
   "Sessions": "Vipindi",
   "Staff administration unavailable": "Usimamizi wa watumishi haupatikani",
