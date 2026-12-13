@@ -64,7 +64,7 @@ export async function mockPartners(page: Page, permissions: components['schemas'
       { id: '4', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Car wash', name_sw: null, business_type_id: '1' }] as { id: string; version: number; created_at: string; updated_at: string; created_by: string | null; updated_by: string | null; name: string; name_sw: string | null; business_type_id: string | null }[],
     businessTypes: [['Maintenance & repairs', 'Matengenezo na marekebisho'], ['Spare parts', 'Vipuri'], ['Insurance', 'Bima'], ['Legal assistance', 'Msaada wa kisheria'], ['Health & welfare', 'Afya na ustawi'], ['Training & business', 'Mafunzo na biashara']]
       .map(([name, name_sw], index) => ({ ...stamp, id: String(index + 1), name: name!, name_sw: name_sw! })).sort((a, b) => a.name.localeCompare(b.name)) };
-  await page.route(/\/api\/v1\/admin\/console\/(partners|shops|partner-categories|business-types|offers|redemptions)/, async route => {
+  await page.route(/\/api\/v1\/admin\/console\/(partners|shops|merchant-accounts|partner-categories|business-types|offers|redemptions)/, async route => {
     const url = new URL(route.request().url());
     if (route.request().method() === 'GET') state.queries.push(url.pathname.replace('/api/v1/admin/console', '') + url.search);
     const headers = { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true',
@@ -110,6 +110,8 @@ export async function mockPartners(page: Page, permissions: components['schemas'
       return json(offerFixtures().filter(offer => !audience || offer.audience === audience || offer.audience === 'all'));
     }
     if (url.pathname.endsWith('/redemptions')) return json(redemptionFixtures());
+    if (url.pathname.endsWith('/merchant-accounts')) return json([{ id: '61', display_name: 'Example Signup', status: 'active', email_masked: 'e***@example.test',
+      phone_masked: '+255 *** *** 601', phone_verified: true, created_at: '2026-12-09T08:00:00Z' }]);
     if (url.pathname.endsWith('/shops')) return json([shopFixture()]);
     if (/\/shops\/\d+$/.test(url.pathname)) return json(shopFixture());
     if (url.pathname.endsWith('/partners')) return json([state.partner]);

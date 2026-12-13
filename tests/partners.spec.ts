@@ -142,6 +142,11 @@ test('A17 offers show partner, audience and confirmed redemptions; redemptions a
   expect(state.queries).toContain('/partners?page=1&status=onboarding');
   expect(state.queries).toContain('/shops?page=1&status=onboarding');
   expect(state.queries).toContain('/shops?page=1&status=pending');
+  // A partner who signed up but has not registered a business yet is listed from the account itself.
+  const signup = page.getByRole('row', { name: /Example Signup/ });
+  await expect(signup).toContainText('Business not registered');
+  await expect(signup).toContainText('+255 *** *** 601 · e***@example.test');
+  expect(state.queries).toContain('/merchant-accounts?page=1');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: /Switch to Swahili/ }).click();
   await page.getByRole('tab', { name: 'Ofa' }).click();
