@@ -2081,15 +2081,59 @@ export interface paths {
         };
         /**
          * list partner categories
-         * @description Every category the partner form offers, alphabetical without regard to case. Partner create and edit only accept a listed name.
+         * @description Every category the partner form offers, alphabetical without regard to case, each with its business_type_id. Partner create and edit only accept a listed name.
          */
         get: operations["list_partner_categories"];
         put?: never;
         /**
          * add partner category
-         * @description Names are unique without regard to case: 409 category_exists.
+         * @description Names are unique without regard to case: 409 category_exists. A new category must name an existing business type.
          */
         post: operations["create_partner_category"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partner-categories/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * link partner category to a business type
+         * @description Moves a category to another business type, or links a category carried over from before business types. Partners keep their category name. 409 version_conflict on a stale version.
+         */
+        patch: operations["update_partner_category"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/business-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * list business types
+         * @description The parent level partner categories are grouped under (e.g. Health & welfare above Pharmacy), alphabetical without regard to case.
+         */
+        get: operations["list_business_types"];
+        put?: never;
+        /**
+         * add business type
+         * @description Names are unique without regard to case: 409 business_type_exists.
+         */
+        post: operations["create_business_type"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7748,13 +7792,56 @@ export interface components {
             name: string;
             /** @description Swahili name. Null only for categories carried over from existing partners. */
             name_sw: string | null;
+            /** @description BusinessType this category belongs to. Null only for categories added before business types until staff link them. */
+            business_type_id: string | null;
         };
         PartnerCategoryCreate: {
+            name: string;
+            name_sw: string;
+            business_type_id: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+        };
+        PartnerCategoryUpdate: {
+            business_type_id: string;
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+        };
+        BusinessType: {
+            id: string;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            created_by: string | null;
+            updated_by: string | null;
+            /** @description English name. */
+            name: string;
+            /** @description Swahili name. */
+            name_sw: string;
+        };
+        BusinessTypeCreate: {
             name: string;
             name_sw: string;
             /** @enum {boolean} */
             confirmed: true;
             reason: string;
+        };
+        update_partner_categoryResponse: {
+            data: components["schemas"]["PartnerCategory"];
+            meta: components["schemas"]["Meta"];
+        };
+        list_business_typesResponse: {
+            data: components["schemas"]["BusinessType"][];
+            meta: components["schemas"]["Meta"];
+        };
+        create_business_typeResponse: {
+            data: components["schemas"]["BusinessType"];
+            meta: components["schemas"]["Meta"];
         };
         list_partner_categoriesResponse: {
             data: components["schemas"]["PartnerCategory"][];
@@ -14658,6 +14745,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["create_partner_categoryResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    update_partner_category: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                category: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerCategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["update_partner_categoryResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_business_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["list_business_typesResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_business_type: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessTypeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["create_business_typeResponse"];
                 };
             };
             401: components["responses"]["Error401"];

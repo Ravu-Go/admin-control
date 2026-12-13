@@ -1,56 +1,104 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { loadPartnerCategories, type PartnerCategory } from '../../api/partners';
+import { loadBusinessTypes, loadPartnerCategories, type BusinessType, type PartnerCategory } from '../../api/partners';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, Panel } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { LoadingState } from '../../design/States';
 import { ListToolbar } from '../administration/ListToolbar';
 import { AddCategoryDialog } from './AddCategoryDialog';
+import { AddBusinessTypeDialog, ChangeBusinessTypeDialog } from './BusinessTypeDialogs';
 import { eatDate, useCopy, useExpiry } from './partner-copy';
 import { Failure } from './PartnersScreen';
 
 const fold = (value: string) => value.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase().trim();
+const ALL = 'all';
+const UNLINKED = 'unlinked';
 
-/** The managed list of partner categories, with the audited Add category form for staff who manage partners. */
+/**
+ * Business types and the partner categories under them (e.g. Health & welfare > Pharmacy), with the audited
+ * Add business type, Add category and Change business type forms for staff who manage partners.
+ */
 export function CategoriesPanel() {
-  const { text } = useCopy();
+  const { text, sw } = useCopy();
   const { session } = useStaffSession();
   const canManage = !!session?.permissions.includes('marketplace.manage');
   const result = useQuery({ queryKey: ['partner-categories'], queryFn: ({ signal }) => loadPartnerCategories(signal), retry: false });
-  useExpiry(result.error);
+  const typesResult = useQuery({ queryKey: ['business-types'], queryFn: ({ signal }) => loadBusinessTypes(signal), retry: false });
+  useExpiry(result.error ?? typesResult.error);
   const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState(ALL);
   const [adding, setAdding] = useState(false);
-  const [added, setAdded] = useState<PartnerCategory | null>(null);
-  // The list is small and unpaged, so search runs here: English or Swahili name, ignoring case and accents.
+  const [addingType, setAddingType] = useState(false);
+  const [changing, setChanging] = useState<PartnerCategory | null>(null);
+  const [notice, setNotice] = useState('');
+  const types = useMemo(() => typesResult.data ?? [], [typesResult.data]);
+  const byId = useMemo(() => new Map(types.map(type => [type.id, type])), [types]);
+  const typeName = (type: BusinessType | undefined) => type ? (sw ? type.name_sw : type.name) : '';
+  const categories = useMemo(() => result.data ?? [], [result.data]);
+  // The lists are small and unpaged, so search and the business type filter run here. Rows sort by business type, then name.
   const rows = useMemo(() => {
     const search = fold(query);
-    return (result.data ?? []).filter(category => !search || fold(category.name).includes(search) || fold(category.name_sw ?? '').includes(search));
-  }, [result.data, query]);
+    const typeOf = (category: PartnerCategory) => category.business_type_id ? byId.get(category.business_type_id) : undefined;
+    return categories
+      .filter(category => typeFilter === ALL || (typeFilter === UNLINKED ? !typeOf(category) : category.business_type_id === typeFilter))
+      .filter(category => !search || [category.name, category.name_sw ?? '', typeOf(category)?.name ?? '', typeOf(category)?.name_sw ?? ''].some(part => fold(part).includes(search)))
+      .sort((a, b) => {
+        const left = typeOf(a)?.name, right = typeOf(b)?.name;
+        if (left !== right) return !left ? 1 : !right ? -1 : left.localeCompare(right);
+        return a.name.localeCompare(b.name);
+      });
+  }, [categories, byId, query, typeFilter]);
+  const countFor = (typeId: string) => categories.filter(category => typeId === UNLINKED ? !(category.business_type_id && byId.has(category.business_type_id)) : category.business_type_id === typeId).length;
+  const unlinked = typesResult.isSuccess ? countFor(UNLINKED) : 0;
+  const filterOptions = [{ id: ALL, label: text(`All · ${categories.length}`, `Zote · ${categories.length}`) },
+    ...types.map(type => ({ id: type.id, label: `${typeName(type)} · ${countFor(type.id)}` })),
+    ...(unlinked ? [{ id: UNLINKED, label: text(`No business type · ${unlinked}`, `Bila aina ya biashara · ${unlinked}`) }] : [])];
   const columns: ColumnDef<PartnerCategory>[] = [
-    { id: 'name', header: text('Name · English', 'Jina · Kiingereza'), cell: ({ row }) => <strong>{row.original.name}</strong> },
-    { id: 'name_sw', header: text('Name · Swahili', 'Jina · Kiswahili'), cell: ({ row }) => row.original.name_sw
+    { id: 'type', header: text('Business type', 'Aina ya biashara'), cell: ({ row }) => {
+      const type = row.original.business_type_id ? byId.get(row.original.business_type_id) : undefined;
+      return type ? <span className="category-type"><strong>{typeName(type)}</strong><small lang={sw ? 'en' : 'sw'}>{sw ? type.name : type.name_sw}</small></span>
+        : <span className="category-unlinked">{text('Not linked yet', 'Bado haijaunganishwa')}</span>;
+    } },
+    { id: 'name', header: text('Category · English', 'Aina · Kiingereza'), cell: ({ row }) => <strong>{row.original.name}</strong> },
+    { id: 'name_sw', header: text('Category · Swahili', 'Aina · Kiswahili'), cell: ({ row }) => row.original.name_sw
       ? <span lang="sw">{row.original.name_sw}</span> : <span className="muted">{text('Not translated', 'Haijatafsiriwa')}</span> },
     { id: 'added', header: text('Added', 'Imeongezwa'), cell: ({ row }) => eatDate(row.original.created_at) },
+    ...(canManage && types.length ? [{ id: 'actions', header: () => <span className="sr-only">{text('Actions', 'Vitendo')}</span>, cell: ({ row }) =>
+      <Button kind="ghost" onClick={() => { setNotice(''); setChanging(row.original); }}>
+        {row.original.business_type_id && byId.has(row.original.business_type_id) ? text('Change type', 'Badilisha aina') : text('Link type', 'Unganisha aina')}</Button> } satisfies ColumnDef<PartnerCategory>] : []),
   ];
-  if (result.isPending) return <LoadingState previousTimestamp={null}/>;
+  if (result.isPending || typesResult.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
-  const total = result.data.length;
-  const count = query.trim() ? text(`${rows.length} of ${total} categories`, `Aina ${rows.length} kati ya ${total}`) : text(`${total} categories`, `Aina ${total}`);
-  return <Panel title={text('Partner categories', 'Aina za washirika')}
-    info={<><p>{text('Categories group partners in the directory and in the partner form. Each has an English and a Swahili name.', 'Aina huwapanga washirika kwenye orodha na kwenye fomu ya mshirika. Kila moja ina jina la Kiingereza na la Kiswahili.')}</p>
-      <p>{text('Adding a category is audited and needs a reason. Categories cannot be renamed or removed here yet.', 'Kuongeza aina hukaguliwa na huhitaji sababu. Aina haziwezi kubadilishwa jina wala kuondolewa hapa kwa sasa.')}</p></>}>
+  if (typesResult.isError) return <Failure error={typesResult.error} retry={() => void typesResult.refetch()}/>;
+  const total = categories.length;
+  const narrowed = query.trim() || typeFilter !== ALL;
+  const count = narrowed ? text(`${rows.length} of ${total} categories`, `Aina ${rows.length} kati ya ${total}`) : text(`${total} categories`, `Aina ${total}`);
+  const filteredType = byId.get(typeFilter);
+  return <Panel title={text('Business types and categories', 'Aina za biashara na makundi')}
+    info={<><p>{text('Every partner category sits under one business type, for example Pharmacy under Health & welfare. Business types are the sections riders see in the app. Each has an English and a Swahili name.', 'Kila aina ya mshirika iko chini ya aina moja ya biashara, kwa mfano Duka la dawa chini ya Afya na ustawi. Aina za biashara ni sehemu ambazo madereva huziona kwenye programu. Kila moja ina jina la Kiingereza na la Kiswahili.')}</p>
+      <p>{text('Adding a business type or category, or moving a category to another type, is audited and needs a reason. Names cannot be changed or removed here yet.', 'Kuongeza aina ya biashara au aina, au kuhamisha aina kwenda aina nyingine ya biashara, hukaguliwa na huhitaji sababu. Majina hayawezi kubadilishwa wala kuondolewa hapa kwa sasa.')}</p></>}>
     <ListToolbar count={count}
-      search={{ label: text('Search categories', 'Tafuta aina'), value: query, onChange: setQuery, placeholder: text('English or Swahili name', 'Jina la Kiingereza au Kiswahili'), clearLabel: text('Clear search', 'Futa utafutaji') }}
-      action={canManage ? <Button onClick={() => { setAdded(null); setAdding(true); }}>{text('Add category', 'Ongeza aina')}</Button> : undefined}/>
-    {added && <p role="status" className="category-added">{text(`“${added.name}” was added.`, `“${added.name_sw ?? added.name}” imeongezwa.`)}</p>}
+      search={{ label: text('Search categories', 'Tafuta aina'), value: query, onChange: setQuery, placeholder: text('Category or business type', 'Aina au aina ya biashara'), clearLabel: text('Clear search', 'Futa utafutaji') }}
+      action={canManage ? <>
+        <Button kind="secondary" onClick={() => { setNotice(''); setAddingType(true); }}>{text('Add business type', 'Ongeza aina ya biashara')}</Button>
+        <Button onClick={() => { setNotice(''); setAdding(true); }}>{text('Add category', 'Ongeza aina')}</Button></> : undefined}/>
+    <ListToolbar filter={{ label: text('Business type', 'Aina ya biashara'), value: typeFilter, onChange: setTypeFilter, options: filterOptions }}/>
+    {notice && <p role="status" className="category-added">{notice}</p>}
     {total === 0
       ? <div className="category-empty"><p>{text('No partner categories yet. Partners need a category before they can be listed.', 'Bado hakuna aina za washirika. Washirika wanahitaji aina kabla ya kuorodheshwa.')}</p>
         {canManage && <Button kind="secondary" onClick={() => setAdding(true)}>{text('Add the first category', 'Ongeza aina ya kwanza')}</Button>}</div>
       : <DataTable rows={rows} columns={columns} filterable={false} externalPagination previousTimestamp={null} loading={result.isFetching}
-        emptyMessage={text(`No category matches “${query.trim()}”.`, `Hakuna aina inayolingana na “${query.trim()}”.`)}/>}
-    {adding && <AddCategoryDialog initialName={query.trim() && !rows.length ? query.trim() : ''} onCancel={() => setAdding(false)}
-      onAdded={category => { setAdding(false); setQuery(''); setAdded(category); }}/>}
+        emptyMessage={query.trim() ? text(`No category matches “${query.trim()}”.`, `Hakuna aina inayolingana na “${query.trim()}”.`)
+          : filteredType ? text(`No categories under ${typeName(filteredType)} yet.`, `Bado hakuna aina chini ya ${typeName(filteredType)}.`)
+          : text('No categories here.', 'Hakuna aina hapa.')}/>}
+    {adding && <AddCategoryDialog initialName={query.trim() && !rows.length ? query.trim() : ''} initialTypeId={filteredType?.id ?? ''} onCancel={() => setAdding(false)}
+      onAdded={category => { setAdding(false); setQuery(''); setNotice(text(`“${category.name}” was added.`, `“${category.name_sw ?? category.name}” imeongezwa.`)); }}/>}
+    {addingType && <AddBusinessTypeDialog onCancel={() => setAddingType(false)}
+      onAdded={type => { setAddingType(false); setTypeFilter(type.id); setNotice(text(`Business type “${type.name}” was added.`, `Aina ya biashara “${type.name_sw}” imeongezwa.`)); }}/>}
+    {changing && <ChangeBusinessTypeDialog category={changing} types={types} onCancel={() => setChanging(null)}
+      onChanged={category => { setChanging(null); const type = category.business_type_id ? byId.get(category.business_type_id) : undefined;
+        setNotice(text(`“${category.name}” is now under ${type?.name ?? 'its new business type'}.`, `“${category.name_sw ?? category.name}” sasa iko chini ya ${type?.name_sw ?? 'aina yake mpya ya biashara'}.`)); }}/>}
   </Panel>;
 }

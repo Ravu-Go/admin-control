@@ -66,11 +66,14 @@
 .category-combobox-empty:not(:empty) { padding: 12px 10px; font-size: 13px; color: var(--color-mutedAccessible); }
 @media (prefers-reduced-motion: reduce) { .category-combobox-popup, .category-combobox-chevron { transition: none; } }
 .category-dialog label { display: grid; gap: 8px; font-size: 14px; font-weight: 700; }
-.category-dialog input:not([type=checkbox]), .category-dialog textarea { border: 2px solid var(--color-line); border-radius: var(--radius-button); padding: 12px; font: inherit; font-weight: 400; width: 100%; }
+.category-dialog input:not([type=checkbox]), .category-dialog textarea, .category-dialog select { background: var(--color-white); border: 2px solid var(--color-line); border-radius: var(--radius-button); padding: 12px; font: inherit; font-weight: 400; width: 100%; }
 .category-dialog [role=alert] { color: var(--color-danger); font-weight: 400; }
 
 /* Categories tab */
 .category-added { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-button); background: color-mix(in srgb, var(--color-success) 10%, var(--color-white)); color: var(--color-success); font-size: 13px; font-weight: 600; }
+.category-type { display: grid; gap: 2px; }
+.category-type small { font-size: 12px; color: var(--color-mutedAccessible); }
+.category-unlinked { color: var(--color-mutedAccessible); font-style: italic; }
 .category-empty { display: grid; justify-items: start; gap: 16px; padding: 24px 0 8px; }
 .category-empty p { margin: 0; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }
 .onboarding-empty { margin: 0; padding: 20px 0 8px; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }

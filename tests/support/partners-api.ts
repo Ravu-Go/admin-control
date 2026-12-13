@@ -58,11 +58,13 @@ export async function mockPartners(page: Page, permissions: components['schemas'
   await mockStaffApi(page, { authenticated: true, enabledFeatures: ['partners'], permissions });
   const state = { partner: partnerFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[], queries: [] as string[],
     categories: [
-      { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa' },
-      { id: '2', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Fuel stations', name_sw: 'Vituo vya mafuta' },
-      { id: '3', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Spare parts', name_sw: 'Vipuri' },
-      { id: '4', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Car wash', name_sw: null }] as { id: string; version: number; created_at: string; updated_at: string; created_by: string | null; updated_by: string | null; name: string; name_sw: string | null }[] };
-  await page.route(/\/api\/v1\/admin\/console\/(partners|shops|partner-categories|offers|redemptions)/, async route => {
+      { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa', business_type_id: null },
+      { id: '2', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Fuel stations', name_sw: 'Vituo vya mafuta', business_type_id: '1' },
+      { id: '3', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Spare parts', name_sw: 'Vipuri', business_type_id: '2' },
+      { id: '4', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Car wash', name_sw: null, business_type_id: '1' }] as { id: string; version: number; created_at: string; updated_at: string; created_by: string | null; updated_by: string | null; name: string; name_sw: string | null; business_type_id: string | null }[],
+    businessTypes: [['Maintenance & repairs', 'Matengenezo na marekebisho'], ['Spare parts', 'Vipuri'], ['Insurance', 'Bima'], ['Legal assistance', 'Msaada wa kisheria'], ['Health & welfare', 'Afya na ustawi'], ['Training & business', 'Mafunzo na biashara']]
+      .map(([name, name_sw], index) => ({ ...stamp, id: String(index + 1), name: name!, name_sw: name_sw! })).sort((a, b) => a.name.localeCompare(b.name)) };
+  await page.route(/\/api\/v1\/admin\/console\/(partners|shops|partner-categories|business-types|offers|redemptions)/, async route => {
     const url = new URL(route.request().url());
     if (route.request().method() === 'GET') state.queries.push(url.pathname.replace('/api/v1/admin/console', '') + url.search);
     const headers = { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true',
@@ -70,12 +72,25 @@ export async function mockPartners(page: Page, permissions: components['schemas'
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     const meta = { server_time: '2026-12-01T10:00:00Z', request_id: 'fixture-request', pagination: { page: 1, per_page: 25, total: 1, last_page: 1 } };
     const json = (data: unknown) => route.fulfill({ status: 200, headers, body: JSON.stringify({ data, meta }) });
+    if (route.request().method() === 'PATCH' && /\/partner-categories\/\d+$/.test(url.pathname)) {
+      const body = route.request().postDataJSON() as { business_type_id: string };
+      state.calls.push({ path: url.pathname, body, key: route.request().headers()['idempotency-key'] ?? '' });
+      const id = url.pathname.split('/').at(-1);
+      state.categories = state.categories.map(row => row.id === id ? { ...row, business_type_id: body.business_type_id, version: row.version + 1 } : row);
+      return json(state.categories.find(row => row.id === id));
+    }
     if (route.request().method() === 'POST') {
       state.calls.push({ path: url.pathname, body: route.request().postDataJSON(), key: route.request().headers()['idempotency-key'] ?? '' });
       if (url.pathname.endsWith('/partner-categories')) {
-        const body = route.request().postDataJSON() as { name: string; name_sw: string };
-        const created = { id: String(state.categories.length + 1), version: 1, created_at: '2026-12-03T08:00:00Z', updated_at: '2026-12-03T08:00:00Z', created_by: '1', updated_by: '1', name: body.name, name_sw: body.name_sw };
+        const body = route.request().postDataJSON() as { name: string; name_sw: string; business_type_id: string };
+        const created = { id: String(state.categories.length + 1), version: 1, created_at: '2026-12-03T08:00:00Z', updated_at: '2026-12-03T08:00:00Z', created_by: '1', updated_by: '1', name: body.name, name_sw: body.name_sw, business_type_id: body.business_type_id };
         state.categories = [...state.categories, created].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+        return route.fulfill({ status: 201, headers, body: JSON.stringify({ data: created, meta }) });
+      }
+      if (url.pathname.endsWith('/business-types')) {
+        const body = route.request().postDataJSON() as { name: string; name_sw: string };
+        const created = { ...stamp, id: String(state.businessTypes.length + 1), name: body.name, name_sw: body.name_sw };
+        state.businessTypes = [...state.businessTypes, created].sort((a, b) => a.name.localeCompare(b.name));
         return route.fulfill({ status: 201, headers, body: JSON.stringify({ data: created, meta }) });
       }
       const lifecycle = /\/(suspend|reinstate|archive)$/.exec(url.pathname)?.[1];
@@ -89,6 +104,7 @@ export async function mockPartners(page: Page, permissions: components['schemas'
     }
     if (url.pathname.endsWith('/registration-documents')) return route.fulfill({ status: 200, headers, body: JSON.stringify({ data: [], meta: { record_version: url.pathname.includes('/shops/') ? shopFixture().version : state.partner.version, business_version: null, server_time: meta.server_time, request_id: meta.request_id } }) });
     if (url.pathname.endsWith('/partner-categories')) return json(state.categories);
+    if (url.pathname.endsWith('/business-types')) return json(state.businessTypes);
     if (url.pathname.endsWith('/offers')) {
       const audience = url.searchParams.get('audience');
       return json(offerFixtures().filter(offer => !audience || offer.audience === audience || offer.audience === 'all'));
