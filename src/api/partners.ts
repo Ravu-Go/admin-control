@@ -10,6 +10,9 @@ export type PartnerCreate = components['schemas']['PartnerCreate'];
 export type PartnerEdit = components['schemas']['PartnerEdit'];
 export type PartnerCategory = components['schemas']['PartnerCategory'];
 export type PartnerCategoryCreate = components['schemas']['PartnerCategoryCreate'];
+export type PartnerCategoryUpdate = components['schemas']['PartnerCategoryUpdate'];
+export type BusinessType = components['schemas']['BusinessType'];
+export type BusinessTypeCreate = components['schemas']['BusinessTypeCreate'];
 export type PartnerStatus = Partner['status'];
 export type ShopStatus = ConsoleShop['status'];
 export type PartnerShopLink = components['schemas']['PartnerShopLink'];
@@ -101,12 +104,24 @@ export async function uploadPartnerLicence(partnerId: string, command: Confirmat
   return one(await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}/business-licence`, form, undefined, false, key));
 }
 
-const category: z.ZodType<PartnerCategory> = z.object({ ...metadata, name: z.string().min(1).max(60), name_sw: z.string().min(1).max(60).nullable() });
+const category: z.ZodType<PartnerCategory> = z.object({ ...metadata, name: z.string().min(1).max(60), name_sw: z.string().min(1).max(60).nullable(), business_type_id: id.nullable() });
 export async function loadPartnerCategories(signal?: AbortSignal) {
   return parse(z.object({ data: z.array(category) }), await staffRequest(`${base}/partner-categories`, undefined, signal)).data;
 }
 export async function createPartnerCategory(command: PartnerCategoryCreate, key: string) {
   return parse(z.object({ data: category }), await staffRequest(`${base}/partner-categories`, command, undefined, false, key)).data;
+}
+/** Link a category to a business type, or move it to another one. */
+export async function updatePartnerCategory(categoryId: string, command: PartnerCategoryUpdate, key: string) {
+  return parse(z.object({ data: category }), await staffRequest(`${base}/partner-categories/${encodeURIComponent(categoryId)}`, command, undefined, false, key, 'PATCH')).data;
+}
+
+const businessType: z.ZodType<BusinessType> = z.object({ ...metadata, name: z.string().min(1).max(60), name_sw: z.string().min(1).max(60) });
+export async function loadBusinessTypes(signal?: AbortSignal) {
+  return parse(z.object({ data: z.array(businessType) }), await staffRequest(`${base}/business-types`, undefined, signal)).data;
+}
+export async function createBusinessType(command: BusinessTypeCreate, key: string) {
+  return parse(z.object({ data: businessType }), await staffRequest(`${base}/business-types`, command, undefined, false, key)).data;
 }
 
 export async function loadShops(filters: { page: number; status?: ShopStatus | 'onboarding'; q?: string }, signal?: AbortSignal) {

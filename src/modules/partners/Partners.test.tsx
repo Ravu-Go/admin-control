@@ -5,8 +5,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../app/i18n';
 import { loadRegistrationDocuments } from '../../api/partner-documents';
-import { createPartner, createPartnerCategory, editPartner, loadPartner, loadPartners, readLicence, runPartnerStep, type Partner } from '../../api/partners';
+import { createPartner, createPartnerCategory, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
 import { reauthenticateStaff } from '../../api/staff-auth';
+import { CategoriesPanel } from './CategoriesPanel';
 import { PartnerForm, partnerCommand } from './PartnerForm';
 import { PartnerRecordScreen } from './PartnerRecord';
 import { PartnersScreen } from './PartnersScreen';
@@ -15,10 +16,12 @@ vi.mock('../../api/staff-auth', async original => ({ ...await original<typeof im
 
 const permissions = vi.hoisted(() => ({ list: ['marketplace.read', 'marketplace.manage'] as string[] }));
 vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: { permissions: permissions.list } }) }));
-const category = (id: string, name: string, name_sw: string | null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw });
+const category = (id: string, name: string, name_sw: string | null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw, business_type_id: null as string | null });
+const businessType = (id: string, name: string, name_sw: string) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw });
 vi.mock('../../api/partner-documents', () => ({ loadRegistrationDocuments: vi.fn(async () => ({ data: [], meta: { record_version: 3, business_version: null, server_time: '2026-12-01T08:00:00Z', request_id: null } })), readRegistrationDocument: vi.fn() }));
 vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), loadPartners: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn(),
-  loadShops: vi.fn(), loadShop: vi.fn(async () => { throw new Error('not loaded'); }), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn() }));
+  loadShops: vi.fn(), loadShop: vi.fn(async () => { throw new Error('not loaded'); }), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn(),
+  loadBusinessTypes: vi.fn(async () => [businessType('5', 'Health & welfare', 'Afya na ustawi'), businessType('6', 'Spare parts', 'Vipuri')]), createBusinessType: vi.fn(), updatePartnerCategory: vi.fn() }));
 
 function partner(overrides: Partial<Partner> = {}): Partner {
   return {
@@ -127,15 +130,18 @@ describe('Partner form', { timeout: 20_000 }, () => {
     await user.type(picker, ' Pharmacies');
     await user.click(await screen.findByRole('option', { name: 'Add “Pharmacies” as a new category' }));
     const dialog = screen.getByRole('dialog', { name: 'Add partner category' });
-    expect(within(dialog).getByLabelText(/^Name in English/)).toHaveValue('Pharmacies');
+    expect(within(dialog).getByLabelText(/^Category name in English/)).toHaveValue('Pharmacies');
     await user.click(within(dialog).getByRole('button', { name: 'Add category' }));
     expect(within(dialog).getAllByText('Required.')).toHaveLength(1);
-    await user.type(within(dialog).getByLabelText(/^Name in Swahili/), 'Maduka ya dawa');
+    expect(within(dialog).getByText('Choose a business type.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(within(dialog).getByLabelText(/^Business type/)).toBeEnabled());
+    await user.selectOptions(within(dialog).getByLabelText(/^Business type/), '5');
+    await user.type(within(dialog).getByLabelText(/^Category name in Swahili/), 'Maduka ya dawa');
     await user.type(within(dialog).getByLabelText(/^Reason · audited/), 'Fictional new partner category.');
     await user.click(within(dialog).getByRole('checkbox'));
     await user.click(within(dialog).getByRole('button', { name: 'Add category' }));
     await vi.waitFor(() => expect(picker).toHaveValue('Pharmacies'));
-    expect(vi.mocked(createPartnerCategory).mock.calls[0]![0]).toEqual({ name: 'Pharmacies', name_sw: 'Maduka ya dawa', reason: 'Fictional new partner category.', confirmed: true });
+    expect(vi.mocked(createPartnerCategory).mock.calls[0]![0]).toEqual({ name: 'Pharmacies', name_sw: 'Maduka ya dawa', business_type_id: '5', reason: 'Fictional new partner category.', confirmed: true });
     expect(editPartner).not.toHaveBeenCalled();
   });
 
@@ -321,5 +327,40 @@ describe('Partner directory actions', () => {
     await user.click(screen.getByRole('button', { name: 'Manage Example Café' }));
     expect(await screen.findByRole('menuitem', { name: 'Edit details' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /Enable…|Disable…|Delete…/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Business types and categories', () => {
+  const linked = () => [{ ...category('1', 'Pharmacy', 'Duka la dawa'), business_type_id: '5' }, { ...category('2', 'Tyres', 'Matairi'), business_type_id: '6' }, category('3', 'Food and Beverage', 'Chakula na Vinywaji')];
+
+  it('shows each category under its business type and filters by type', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadPartnerCategories).mockResolvedValueOnce(linked());
+    wrap(<CategoriesPanel/>);
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'Business type' })).toBeInTheDocument();
+    expect(within(table).getByText('Not linked yet')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Health & welfare · 1' }));
+    expect(within(table).getByText('Pharmacy')).toBeInTheDocument();
+    expect(within(table).queryByText('Tyres')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'No business type · 1' }));
+    expect(within(table).getByText('Food and Beverage')).toBeInTheDocument();
+    expect(within(table).queryByText('Pharmacy')).not.toBeInTheDocument();
+  });
+
+  it('links an older category to a business type with a reason', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadPartnerCategories).mockResolvedValue(linked());
+    vi.mocked(updatePartnerCategory).mockResolvedValue({ ...category('3', 'Food and Beverage', 'Chakula na Vinywaji'), business_type_id: '6', version: 2 });
+    wrap(<CategoriesPanel/>);
+    await user.click(await screen.findByRole('button', { name: 'Link type' }));
+    const dialog = screen.getByRole('dialog', { name: 'Link “Food and Beverage” to a business type' });
+    await user.selectOptions(within(dialog).getByLabelText('Business type'), 'Spare parts');
+    await user.type(within(dialog).getByLabelText(/^Reason · audited/), 'Fictional business type link.');
+    await user.click(within(dialog).getByRole('checkbox'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save business type' }));
+    await vi.waitFor(() => expect(updatePartnerCategory).toHaveBeenCalled());
+    expect(vi.mocked(updatePartnerCategory).mock.calls[0]!.slice(0, 2)).toEqual(['3', { business_type_id: '6', version: 1, reason: 'Fictional business type link.', confirmed: true }]);
+    expect(await screen.findByRole('status')).toHaveTextContent('“Food and Beverage” is now under Spare parts.');
   });
 });

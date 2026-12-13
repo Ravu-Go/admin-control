@@ -97,7 +97,7 @@ test('partner category is one searchable field that can add what was typed', asy
   await add.click();
   const dialog = page.getByRole('dialog', { name: 'Add partner category' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel(/^Name in English/)).toHaveValue('Pharmacies');
+  await expect(dialog.getByLabel(/^Category name in English/)).toHaveValue('Pharmacies');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -148,13 +148,19 @@ test('A17 offers show partner, audience and confirmed redemptions; redemptions a
   await expect(page.getByRole('row', { name: /Kahawa bure na kifungua kinywa/ })).toContainText('Wateja');
 });
 
-test('Categories tab lists, searches and adds partner categories', async ({ page }) => {
-  test.slow(); // Two accessibility scans and an audited add.
+test('Categories tab groups categories under business types, filters by type, adds and links', async ({ page }) => {
+  test.slow(); // Two accessibility scans and two audited changes.
   const state = await mockPartners(page);
   await page.goto('/partners?view=categories');
   const table = page.getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(5);
   await expect(table.getByRole('row', { name: /Car wash/ })).toContainText('Not translated');
+  await expect(table.getByRole('row', { name: /Car wash/ })).toContainText('Maintenance & repairs');
+  await expect(table.getByRole('row', { name: /Restaurants/ })).toContainText('Not linked yet');
+  await page.getByRole('button', { name: 'Maintenance & repairs · 2' }).click();
+  await expect(table.getByRole('row')).toHaveCount(3);
+  await expect(page.getByText('2 of 4 categories')).toBeVisible();
+  await page.getByRole('button', { name: 'All · 4' }).click();
   await page.getByRole('searchbox', { name: 'Search categories' }).fill('mafuta');
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(page.getByText('1 of 4 categories')).toBeVisible();
@@ -163,15 +169,27 @@ test('Categories tab lists, searches and adds partner categories', async ({ page
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: 'Add category', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Add partner category' });
-  await expect(dialog.getByLabel(/^Name in English/)).toHaveValue('Pharmacies');
-  await dialog.getByLabel(/^Name in Swahili/).fill('Maduka ya dawa');
+  await expect(dialog.getByLabel(/^Category name in English/)).toHaveValue('Pharmacies');
+  await dialog.getByLabel(/^Business type/).selectOption({ label: 'Health & welfare' });
+  await dialog.getByLabel(/^Category name in Swahili/).fill('Maduka ya dawa');
   await dialog.getByLabel(/^Reason · audited/).fill('Fictional category for pharmacy partners.');
   await dialog.getByRole('checkbox').check();
+  if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-add.png' });
   await dialog.getByRole('button', { name: 'Add category', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('status').filter({ hasText: '“Pharmacies” was added.' })).toBeVisible();
-  await expect(table.getByRole('row', { name: /Pharmacies/ })).toContainText('Maduka ya dawa');
-  expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partner-categories', body: { name: 'Pharmacies', name_sw: 'Maduka ya dawa', confirmed: true } });
+  await expect(table.getByRole('row', { name: /Pharmacies/ })).toContainText('Health & welfare');
+  expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partner-categories', body: { name: 'Pharmacies', name_sw: 'Maduka ya dawa', business_type_id: '5', confirmed: true } });
+
+  await table.getByRole('row', { name: /Restaurants/ }).getByRole('button', { name: 'Link type' }).click();
+  const link = page.getByRole('dialog', { name: 'Link “Restaurants” to a business type' });
+  await link.getByRole('combobox', { name: /^Business type/ }).selectOption({ label: 'Training & business' });
+  await link.getByLabel(/^Reason · audited/).fill('Fictional link for an older category.');
+  await link.getByRole('checkbox').check();
+  await link.getByRole('button', { name: 'Save business type' }).click();
+  await expect(link).toHaveCount(0);
+  await expect(table.getByRole('row', { name: /Restaurants/ })).toContainText('Training & business');
+  expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partner-categories/1', body: { business_type_id: '6', version: 1, confirmed: true } });
   if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-tab.png', fullPage: true });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

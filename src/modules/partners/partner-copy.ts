@@ -72,6 +72,7 @@ export function failureMessage(failure: unknown, text: Text): string {
     partner_already_suspended: text('This partner is already disabled.', 'Mshirika huyu tayari amezimwa.'),
     partner_not_disabled: text('Only a disabled or deleted partner can be reinstated.', 'Mshirika aliyezimwa au kufutwa pekee ndiye anaweza kurejeshwa.'),
     category_exists: text('A category with this name already exists. Choose it from the list.', 'Aina yenye jina hili tayari ipo. Ichague kutoka kwenye orodha.'),
+    business_type_exists: text('A business type with this name already exists.', 'Aina ya biashara yenye jina hili tayari ipo.'),
     disclosure_already_consumed: text('That document request was already used. Open the document again.', 'Ombi hilo la hati limeshatumika. Fungua hati tena.'),
   };
   if (failure.status === 403) return text('Your permissions do not allow this action.', 'Ruhusa zako haziruhusu hatua hii.');
