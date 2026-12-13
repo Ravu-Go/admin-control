@@ -2,6 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import { mockStaffApi } from './support/staff-api';
 import { mockStaffManagement } from './support/staff-management-api';
 import { mockSettings } from './support/settings-api';
+import { testOrigin } from './support/test-origin';
+
+const readHeaders = { 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true' };
 
 const pages: { path: string; setup: (page: Page) => Promise<unknown>; heading: string }[] = [
   { path: '/administration/access', setup: page => mockStaffManagement(page), heading: 'Staff roles and permissions' },
@@ -15,9 +18,9 @@ for (const { path, setup, heading } of pages) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
     const header = page.locator('header.page-header');
-    // One primary action per page, and it sits in the header.
-    await expect(page.locator('main [data-variant="primary"]')).toHaveCount(1);
-    await expect(header.locator('[data-variant="primary"]')).toHaveCount(1);
+    const primaryActions = path === '/administration/settings' ? 0 : 1;
+    await expect(page.locator('main [data-variant="primary"]')).toHaveCount(primaryActions);
+    await expect(header.locator('[data-variant="primary"]')).toHaveCount(primaryActions);
     // Tabs, when present, are real tabs with exactly one selected and no filled background.
     const tabs = page.getByRole('tab');
     if (await tabs.count()) {
@@ -34,26 +37,37 @@ for (const { path, setup, heading } of pages) {
 
 test('A24 tab drives the panel and survives a reload', async ({ page }) => {
   await mockSettings(page);
+  await page.route('**/api/v1/admin/console/configuration/verification_sla', route => route.fulfill({
+    headers: readHeaders,
+    json: { data: { key: 'verification_sla', version: 0, revision: 0, effective_number: 24, published: false,
+      status: null, proposed_number: null, requested_by: null } },
+  }));
   await page.goto('/administration/settings?tab=integrations');
   await expect(page.getByRole('tab', { name: 'Integrations' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tabpanel')).toContainText('Integration status');
-  await expect(page.getByRole('tabpanel')).not.toContainText('Operational policies');
+  await expect(page.getByRole('tabpanel').getByRole('spinbutton')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Integrations' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Policies' })).toBeFocused();
   await expect(page).toHaveURL(/tab=policies/);
   await page.reload();
   await expect(page.getByRole('tab', { name: 'Policies' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tabpanel')).toContainText('Operational policies');
+  await expect(page.getByRole('tabpanel').getByRole('spinbutton', { name: 'Verification review target (hours)' })).toHaveValue('24');
+  await expect(page.locator('header.page-header').getByRole('button', { name: 'Review changes…' })).toBeVisible();
   await page.getByRole('tab', { name: 'Policies' }).focus();
   await page.keyboard.press('End');
   await expect(page.getByRole('tab', { name: 'App configuration' })).toBeFocused();
   await expect(page.getByLabel('App name')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Review changes…' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Review changes…' })).toHaveCount(0);
 });
 
 test('A23 filter is a toggle group in the card, kept in the URL and shown in the export dialog', async ({ page }) => {
   await mockStaffApi(page, { authenticated: true, permissions: ['overview.read', 'audit.read', 'exports.create'] });
+  await page.route('**/api/v1/admin/console/audit?*', route => route.fulfill({
+    headers: readHeaders,
+    json: { data: [], meta: { pagination: { page: 1, per_page: 50, total: 0, last_page: 1 },
+      request_id: 'fixture-audit', server_time: '2026-12-12T08:00:00Z' } },
+  }));
   await page.goto('/administration/audit');
   await expect(page.getByRole('tab')).toHaveCount(0);
   const group = page.getByRole('group', { name: 'Filter events' });
@@ -64,7 +78,7 @@ test('A23 filter is a toggle group in the card, kept in the URL and shown in the
   await page.reload();
   await expect(group.getByRole('button', { name: 'Financial' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Export authorised scope…' }).click();
-  await expect(page.locator('dialog .export-scope')).toContainText('Financial');
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Export audit events · Financial' })).toBeVisible();
 });
 
 test('Swahili tab and button labels fit without wrapping at 1280px and scroll on phones', async ({ page }) => {
