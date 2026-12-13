@@ -4,6 +4,7 @@ import { StaffAuthError, staffRequest } from './staff-auth';
 
 export type Partner = components['schemas']['Partner'];
 export type ConsoleShop = components['schemas']['ConsoleShop'];
+export type MerchantAccount = components['schemas']['ConsoleMerchantAccount'];
 export type BusinessLocation = components['schemas']['BusinessLocation'];
 export type BusinessLocationInput = components['schemas']['BusinessLocationInput'];
 export type PartnerCreate = components['schemas']['PartnerCreate'];
@@ -129,6 +130,13 @@ export async function loadShops(filters: { page: number; status?: ShopStatus | '
   if (filters.status) params.set('status', filters.status);
   if (filters.q) params.set('q', filters.q);
   return parse(z.object({ data: z.array(shop), meta: z.object({ pagination, server_time: timestamp }) }), await staffRequest(`${base}/shops?${params}`, undefined, signal));
+}
+/** Merchant app sign-ups that have not registered a business (no shop that is not deleted), oldest first. */
+const merchantAccount = z.object({ id: z.string(), display_name: z.string(), status: z.string(), email_masked: z.string().nullable(),
+  phone_masked: z.string().nullable(), phone_verified: z.boolean(), created_at: timestamp }).strict();
+export async function loadMerchantAccounts(page: number, signal?: AbortSignal): Promise<{ data: MerchantAccount[]; meta: { pagination: z.infer<typeof pagination> } }> {
+  return parse(z.object({ data: z.array(merchantAccount), meta: z.object({ pagination, server_time: timestamp }) }),
+    await staffRequest(`${base}/merchant-accounts?page=${page}`, undefined, signal));
 }
 export async function loadShop(shopId: string, signal?: AbortSignal) {
   return oneShop(await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}`, undefined, signal));

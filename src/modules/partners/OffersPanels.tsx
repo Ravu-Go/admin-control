@@ -13,7 +13,7 @@ import { useStaffSession } from '../../app/StaffSession';
 import { archiveGovernedOffer, pauseGovernedOffer, type OfferPublication } from '../../api/offer-governance';
 import { ProtectedOfferAction } from './ProtectedOfferAction';
 import { DeleteShopButton } from './DeleteShopButton';
-import { MerchantRegistrationsTable, useMerchantRegistrations } from './MerchantRegistrations';
+import { MerchantAccountsTable, MerchantRegistrationsTable, useMerchantAccounts, useMerchantRegistrations } from './MerchantRegistrations';
 
 const pagerLabels = (text: Text) => ({ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') });
 const money = (minor: number) => { const value = BigInt(minor); const cents = value % 100n; return `TZS ${(value / 100n).toLocaleString('en-GB')}${cents ? '.' + String(cents).padStart(2, '0') : ''}`; };
@@ -170,7 +170,8 @@ export function Onboarding() {
   const shops = useQuery({ queryKey: ['shops', 'onboarding', shopPage], placeholderData: keepPreviousData, retry: false,
     queryFn: ({ signal }) => loadShops({ page: shopPage, status: 'onboarding' }, signal) });
   const registrations = useMerchantRegistrations();
-  useExpiry(partners.error ?? shops.error ?? registrations.query.error);
+  const accounts = useMerchantAccounts();
+  useExpiry(partners.error ?? shops.error ?? registrations.query.error ?? accounts.query.error);
   const stage = (partner: Partner) => partner.status === 'pending' ? { tone: 'pending' as const, label: text('Awaiting approval', 'Inasubiri idhini') }
     : partner.status === 'approved' ? { tone: 'success' as const, label: text('Approved · ready to publish', 'Imeidhinishwa · tayari kuchapishwa') }
       : { tone: 'neutral' as const, label: text('Preparing', 'Inaandaliwa') };
@@ -209,17 +210,19 @@ export function Onboarding() {
     </div> },
   ];
   return <div className="partners-onboarding">
-    {partners.isPending || registrations.query.isPending ? <LoadingState previousTimestamp={null}/>
+    {partners.isPending || registrations.query.isPending || accounts.query.isPending ? <LoadingState previousTimestamp={null}/>
       : partners.isError ? <Failure error={partners.error} retry={() => void partners.refetch()}/>
       : registrations.query.isError ? <Failure error={registrations.query.error} retry={() => void registrations.query.refetch()}/>
+      : accounts.query.isError ? <Failure error={accounts.query.error} retry={() => void accounts.query.refetch()}/>
       : <Panel title={text('Partners in onboarding', 'Washirika wanaoandaliwa')}
         info={<><p>{text('Partners not yet live, oldest first: being prepared (contact, address, licence and both languages checked), awaiting independent approval, or approved and ready to publish.', 'Washirika ambao bado hawajaanza, wa zamani kwanza: wanaoandaliwa (mawasiliano, anwani, leseni na lugha zote mbili hukaguliwa), wanaosubiri idhini huru, au walioidhinishwa na tayari kuchapishwa.')}</p>
-          <p>{text('Merchants who registered in the app show as Pending review until their TIN and business licence are verified and approved.', 'Wafanyabiashara waliosajiliwa kwenye programu huonekana kama Inasubiri ukaguzi hadi TIN na leseni ya biashara zao zithibitishwe na kuidhinishwa.')}</p></>}>
+          <p>{text('Merchants who registered in the app show as Pending review until their TIN and business licence are verified and approved.', 'Wafanyabiashara waliosajiliwa kwenye programu huonekana kama Inasubiri ukaguzi hadi TIN na leseni ya biashara zao zithibitishwe na kuidhinishwa.')}</p>
+          <p>{text('Partners who created an account but have not registered a business yet show as Business not registered.', 'Washirika waliofungua akaunti lakini bado hawajasajili biashara huonekana kama Biashara haijasajiliwa.')}</p></>}>
         {(() => {
           const linked = new Set(partners.data.data.flatMap(partner => partner.shop ? [partner.shop.id] : []));
           const pending = registrations.query.data.data.filter(shop => !linked.has(shop.id));
           const total = partners.data.meta.pagination.total + registrations.query.data.meta.pagination.total
-            - (registrations.query.data.data.length - pending.length);
+            - (registrations.query.data.data.length - pending.length) + accounts.query.data.meta.pagination.total;
           if (total === 0) return <p className="onboarding-empty">{text('No partners are in onboarding right now. New partners appear here while they are prepared, reviewed and approved, until they are published.', 'Hakuna washirika wanaoandaliwa kwa sasa. Washirika wapya huonekana hapa wakiandaliwa, kukaguliwa na kuidhinishwa, hadi watakapochapishwa.')}</p>;
           return <>
             <ListToolbar count={`${total} ${text('partners', 'washirika')}`}/>
@@ -229,6 +232,8 @@ export function Onboarding() {
             </>}
             {pending.length > 0 && <MerchantRegistrationsTable rows={pending} loading={registrations.query.isFetching} page={registrations.page}
               last={registrations.query.data.meta.pagination.last_page} onPage={registrations.setPage} pager={pagerLabels(text)} text={text}/>}
+            {accounts.query.data.meta.pagination.total > 0 && <MerchantAccountsTable rows={accounts.query.data.data} loading={accounts.query.isFetching}
+              page={accounts.page} last={accounts.query.data.meta.pagination.last_page} onPage={accounts.setPage} pager={pagerLabels(text)} text={text}/>}
           </>;
         })()}
       </Panel>}
