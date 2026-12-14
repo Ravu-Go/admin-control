@@ -163,6 +163,11 @@ export async function deleteShopPermanently(shopId: string, command: Confirmatio
   return parse(z.object({ data: z.object({ deleted: z.literal(true) }) }),
     await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}/permanent-deletion`, command, undefined, false, key)).data;
 }
+/** Permanently delete a partner that was already deleted (archived). Super Administrator only; the server enforces it. */
+export async function deletePartnerPermanently(partnerId: string, command: Confirmation, key: string) {
+  return parse(z.object({ data: z.object({ deleted: z.literal(true) }) }),
+    await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}/permanent-deletion`, command, undefined, false, key)).data;
+}
 export async function reviewShop(shopId: string, command: Confirmation & { decision: 'approve' | 'reject' | 'suspend'; evidence: string | null }, key: string) {
   return oneShop(await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}/review`, command, undefined, false, key));
 }

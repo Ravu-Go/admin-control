@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../app/i18n';
 import { loadRegistrationDocuments } from '../../api/partner-documents';
-import { createBusinessType, updateBusinessType, createPartner, createPartnerCategory, deleteBusinessType, loadBusinessTypes, deletePartnerCategory, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
+import { createBusinessType, updateBusinessType, createPartner, createPartnerCategory, deleteBusinessType, loadBusinessTypes, deletePartnerCategory, deletePartnerPermanently, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
 import { StaffAuthError, reauthenticateStaff } from '../../api/staff-auth';
 import { CategoriesPanel } from './CategoriesPanel';
 import { PartnerForm, partnerCommand } from './PartnerForm';
@@ -14,15 +14,15 @@ import { PartnersScreen } from './PartnersScreen';
 
 vi.mock('../../api/staff-auth', async original => ({ ...await original<typeof import('../../api/staff-auth')>(), reauthenticateStaff: vi.fn() }));
 
-const permissions = vi.hoisted(() => ({ list: ['marketplace.read', 'marketplace.manage'] as string[] }));
-vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: { permissions: permissions.list } }) }));
+const permissions = vi.hoisted(() => ({ list: ['marketplace.read', 'marketplace.manage'] as string[], superAdmin: false }));
+vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: { permissions: permissions.list, is_super_admin: permissions.superAdmin } }) }));
 const category = (id: string, name: string, name_sw: string | null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw, business_type_id: null as string | null });
 const businessType = (id: string, name: string, name_sw: string, benefits: string | null = null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw, benefits, benefits_sw: null });
 vi.mock('../../api/partner-documents', () => ({ loadRegistrationDocuments: vi.fn(async () => ({ data: [], meta: { record_version: 3, business_version: null, server_time: '2026-12-01T08:00:00Z', request_id: null } })), readRegistrationDocument: vi.fn() }));
 vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), loadPartners: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn(),
   loadShops: vi.fn(), loadShop: vi.fn(async () => { throw new Error('not loaded'); }), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn(),
   loadBusinessTypes: vi.fn(async () => [businessType('5', 'Health & welfare', 'Afya na ustawi'), businessType('6', 'Spare parts', 'Vipuri')]), createBusinessType: vi.fn(), updateBusinessType: vi.fn(), updatePartnerCategory: vi.fn(),
-  deletePartnerCategory: vi.fn(), deleteBusinessType: vi.fn() }));
+  deletePartnerCategory: vi.fn(), deleteBusinessType: vi.fn(), deletePartnerPermanently: vi.fn() }));
 
 function partner(overrides: Partial<Partner> = {}): Partner {
   return {
@@ -321,16 +321,44 @@ describe('Partner directory actions', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Example Café: Disabled');
   });
 
-  it('lists deleted partners with only View and Reinstate, and hides lifecycle actions from managers', async () => {
-    permissions.list = ['marketplace.read', 'marketplace.approve'];
+  it('hides restore and permanent delete of deleted partners from staff who are not Super Administrators', async () => {
+    permissions.list = ['marketplace.read', 'marketplace.approve', 'access.manage', 'access.approve'];
+    permissions.superAdmin = false;
     vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'archived' })]));
+    wrap(<PartnersScreen/>, '/partners?view=deleted');
+    expect(await screen.findByRole('link', { name: 'View profile Example Café' })).toBeInTheDocument();
+    expect(vi.mocked(loadPartners).mock.calls[0]![0]).toMatchObject({ status: 'archived' });
+    expect(screen.queryByRole('link', { name: /^Edit details/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^More actions/ })).not.toBeInTheDocument();
+  });
+
+  it('lets a Super Administrator restore a deleted partner or delete it permanently after step-up', async () => {
+    permissions.list = ['marketplace.read', 'marketplace.approve', 'access.manage', 'access.approve'];
+    permissions.superAdmin = true;
+    vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'archived' })]));
+    vi.mocked(deletePartnerPermanently).mockResolvedValue({ deleted: true });
     wrap(<PartnersScreen/>, '/partners?view=deleted');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'More actions Example Café' }));
-    expect(await screen.findByRole('menuitem', { name: 'Reinstate…' })).toBeInTheDocument();
-    expect(vi.mocked(loadPartners).mock.calls[0]![0]).toMatchObject({ status: 'archived' });
-    expect(screen.queryByRole('link', { name: /^Edit details/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: 'Restore…' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /^Delete…/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Delete permanently…' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Delete partner permanently · cannot be undone · Example Café');
+    await user.type(within(dialog).getByRole('textbox'), 'Fictional duplicate partner registration.');
+    await user.click(within(dialog).getByRole('checkbox'));
+    await user.click(within(dialog).getByRole('button', { name: /confirm/i }));
+    expect(deletePartnerPermanently).not.toHaveBeenCalled();
+    const proof = await screen.findByRole('dialog', { name: /verify|confirm/i });
+    await user.type(within(proof).getByLabelText('Current password'), 'Fictional password');
+    await user.click(within(proof).getByRole('button', { name: 'Verify and continue' }));
+    await vi.waitFor(() => expect(deletePartnerPermanently).toHaveBeenCalled());
+    const [id, command, key] = vi.mocked(deletePartnerPermanently).mock.calls[0]!;
+    expect(id).toBe('7');
+    expect(command).toEqual({ version: 3, confirmed: true, reason: 'Fictional duplicate partner registration.' });
+    expect(key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await screen.findByRole('status')).toHaveTextContent('Example Café: deleted permanently.');
+    permissions.superAdmin = false;
   });
 
   it('gives managers without approval only the two views and Edit', async () => {

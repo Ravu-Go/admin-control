@@ -71,6 +71,8 @@ export function failureMessage(failure: unknown, text: Text): string {
     partner_archived: text('This partner was deleted. Reinstate it before making changes.', 'Mshirika huyu amefutwa. Mrejeshe kabla ya kufanya mabadiliko.'),
     partner_already_suspended: text('This partner is already disabled.', 'Mshirika huyu tayari amezimwa.'),
     partner_not_disabled: text('Only a disabled or deleted partner can be reinstated.', 'Mshirika aliyezimwa au kufutwa pekee ndiye anaweza kurejeshwa.'),
+    partner_not_deleted: text('Delete this partner first. Only a deleted partner can be deleted permanently.', 'Futa mshirika huyu kwanza. Mshirika aliyefutwa pekee ndiye anaweza kufutwa kabisa.'),
+    partner_in_use: text('This partner has offers, offer drafts or offer requests, so it cannot be deleted permanently. It stays deleted and can be restored.', 'Mshirika huyu ana ofa, rasimu za ofa au maombi ya ofa, kwa hiyo hawezi kufutwa kabisa. Anabaki amefutwa na anaweza kurejeshwa.'),
     category_exists: text('A business type with this name already exists. Choose it from the list.', 'Aina ya biashara yenye jina hili tayari ipo. Ichague kutoka kwenye orodha.'),
     business_type_exists: text('A category with this name already exists.', 'Kundi lenye jina hili tayari lipo.'),
     disclosure_already_consumed: text('That document request was already used. Open the document again.', 'Ombi hilo la hati limeshatumika. Fungua hati tena.'),
