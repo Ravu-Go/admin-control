@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { loadOffers, loadPartners, loadRedemptions, loadShops, type Audience, type ConsoleOffer, type ConsoleRedemption, type ConsoleShop, type Partner } from '../../api/partners';
-import { Button, Panel, StatusBadge, Hint } from '../../design/components';
+import { Panel, StatusBadge, Hint } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { LoadingState } from '../../design/States';
 import { ListToolbar, Pager } from '../administration/ListToolbar';
@@ -14,6 +14,7 @@ import { archiveGovernedOffer, pauseGovernedOffer, type OfferPublication } from 
 import { ProtectedOfferAction } from './ProtectedOfferAction';
 import { DeleteShopButton } from './DeleteShopButton';
 import { MerchantAccountsTable, MerchantRegistrationsTable, useMerchantAccounts, useMerchantRegistrations } from './MerchantRegistrations';
+import { RowActions } from '../../design/RowActions';
 
 const pagerLabels = (text: Text) => ({ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') });
 const money = (minor: number) => { const value = BigInt(minor); const cents = value % 100n; return `TZS ${(value / 100n).toLocaleString('en-GB')}${cents ? '.' + String(cents).padStart(2, '0') : ''}`; };
@@ -78,10 +79,11 @@ export function OfferDirectory({ deleted = false }: { deleted?: boolean } = {}) 
       { id: 'deleted_at', header: text('Deleted on', 'Tarehe ya kufuta'), cell: ({ row }: { row: { original: ConsoleOffer } }) =>
         row.original.deleted_at ? eatDate(row.original.deleted_at) : '—' },
     ] : [
-      { id: 'actions', header: text('Action', 'Hatua'), cell: ({ row }: { row: { original: ConsoleOffer } }) => <>
-        {row.original.status === 'published' && approve && <Button kind="secondary" onClick={() => setAction({ offer: row.original, kind: 'pause' })}>{text('Pause…', 'Sitisha…')}</Button>}
-        {canDelete && <Button kind="secondary" onClick={() => setAction({ offer: row.original, kind: 'delete' })}>{text('Delete offer…', 'Futa ofa…')}</Button>}
-      </> },
+      { id: 'actions', header: text('Actions', 'Hatua'), cell: ({ row }: { row: { original: ConsoleOffer } }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')}
+        subject={`#${row.original.id}`} primary={[
+          { label: text('Pause…', 'Sitisha…'), icon: 'pause', hidden: !(row.original.status === 'published' && approve), onClick: () => setAction({ offer: row.original, kind: 'pause' }) },
+          { label: text('Delete offer…', 'Futa ofa…'), icon: 'trash', danger: true, hidden: !canDelete, onClick: () => setAction({ offer: row.original, kind: 'delete' }) },
+        ]}/> },
     ]),
   ];
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
@@ -189,8 +191,8 @@ export function Onboarding() {
     { id: 'stage', header: text('Stage', 'Hatua'), cell: ({ row }) => { const value = stage(row.original); return <StatusBadge status={value.tone} label={value.label}/>; } },
     { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => <span>{next(row.original)}{row.original.status === 'draft' && row.original.publish_blockers.length > 1
       && <small className="muted"> · {text(`${row.original.publish_blockers.length - 1} more`, `${row.original.publish_blockers.length - 1} zaidi`)}</small>}</span> },
-    { id: 'action', header: text('Action', 'Hatua'), cell: ({ row }) => <Link to={`/partners/${encodeURIComponent(row.original.id)}`}
-      aria-label={`${text('Review listing', 'Kagua uorodheshaji')} ${row.original.name}`}>{text('Review listing', 'Kagua uorodheshaji')}</Link> },
+    { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={row.original.name}
+      primary={[{ label: text('Review listing', 'Kagua uorodheshaji'), icon: 'eye', to: `/partners/${encodeURIComponent(row.original.id)}` }]}/> },
   ];
   const shopColumns: ColumnDef<ConsoleShop>[] = [
     { id: 'shop', header: text('Shop', 'Duka'), cell: ({ row }) => <strong>{row.original.name}</strong> },
@@ -200,14 +202,13 @@ export function Onboarding() {
     { id: 'added', header: text('Registered', 'Ilisajiliwa'), cell: ({ row }) => eatDate(row.original.created_at) },
     { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => row.original.approval_blockers[0]
       ? blockerLabel(row.original.approval_blockers[0], text) : text('Review and approve', 'Kagua na uidhinishe') },
-    { id: 'action', header: text('Action', 'Hatua'), cell: ({ row }) => <div className="shop-row-actions">
-      <Link to={`/partners/shops/${encodeURIComponent(row.original.id)}`}
-        aria-label={`${text('Review shop', 'Kagua duka')} ${row.original.name}`}>{text('Review shop', 'Kagua duka')}</Link>
-      <DeleteShopButton shop={row.original} busy={shops.isFetching} onDeleted={name => {
+    { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={row.original.name}
+      primary={[{ label: text('Review shop', 'Kagua duka'), icon: 'eye', to: `/partners/shops/${encodeURIComponent(row.original.id)}` }]}>
+      <DeleteShopButton compact shop={row.original} busy={shops.isFetching} onDeleted={name => {
         setNotice(text(`${name} was deleted permanently. The audit log keeps who deleted it and why.`, `${name} limefutwa kabisa. Kumbukumbu za ukaguzi zinahifadhi aliyelifuta na sababu.`));
         void client.invalidateQueries({ queryKey: ['shops'] });
       }}/>
-    </div> },
+    </RowActions> },
   ];
   return <div className="partners-onboarding">
     {partners.isPending || registrations.query.isPending || accounts.query.isPending ? <LoadingState previousTimestamp={null}/>

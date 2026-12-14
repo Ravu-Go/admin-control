@@ -276,7 +276,8 @@ describe('Partner directory actions', () => {
     wrap(<PartnersScreen/>, '/partners');
     const table = await screen.findByRole('table');
     expect(within(table).getByRole('columnheader', { name: 'Business category' })).toBeInTheDocument();
-    expect(within(table).getByText('Asha Merchant')).toBeInTheDocument();
+    expect(within(table).getByText('Asha Merchant').tagName).toBe('STRONG');
+    expect(within(table).getByText('Example Café')).toBeInTheDocument();
     expect(within(table).getByText('a***@example.test')).toBeInTheDocument();
     expect(within(table).getByText('Kahawa Shop')).toBeInTheDocument();
     expect(within(table).getByRole('link', { name: 'View shop Kahawa Shop' })).toHaveAttribute('href', '/partners/shops/55');
@@ -290,9 +291,9 @@ describe('Partner directory actions', () => {
     vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'published' })]));
     vi.mocked(runPartnerStep).mockResolvedValue(partner({ status: 'suspended', version: 4 }));
     wrap(<PartnersScreen/>, '/partners');
-    await user.click(await screen.findByRole('button', { name: 'Manage Example Café' }));
-    expect(await screen.findByRole('menuitem', { name: 'Edit details' })).toHaveAttribute('href', '/partners/7/edit');
-    expect(screen.getByRole('menuitem', { name: 'Delete…' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Edit details Example Café' })).toHaveAttribute('href', '/partners/7/edit');
+    await user.click(screen.getByRole('button', { name: 'More actions Example Café' }));
+    expect(await screen.findByRole('menuitem', { name: 'Delete…' })).toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Disable…' }));
     const dialog = screen.getByRole('dialog');
     await user.type(within(dialog).getByRole('textbox'), 'Fictional partner closed for renovation.');
@@ -311,22 +312,20 @@ describe('Partner directory actions', () => {
     vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'archived' })]));
     wrap(<PartnersScreen/>, '/partners?view=deleted');
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Manage Example Café' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions Example Café' }));
     expect(await screen.findByRole('menuitem', { name: 'Reinstate…' })).toBeInTheDocument();
     expect(vi.mocked(loadPartners).mock.calls[0]![0]).toMatchObject({ status: 'archived' });
-    expect(screen.queryByRole('menuitem', { name: 'Edit details' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Edit details/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /^Delete…/ })).not.toBeInTheDocument();
   });
 
   it('gives managers without approval only the two views and Edit', async () => {
-    const user = userEvent.setup();
     vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'suspended' })]));
     wrap(<PartnersScreen/>, '/partners');
     expect(await screen.findByRole('link', { name: 'View profile Example Café' })).toBeInTheDocument();
     expect(screen.getByText('Disabled')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Manage Example Café' }));
-    expect(await screen.findByRole('menuitem', { name: 'Edit details' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: /Enable…|Disable…|Delete…/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit details Example Café' })).toHaveAttribute('href', '/partners/7/edit');
+    expect(screen.queryByRole('button', { name: /^More actions/ })).not.toBeInTheDocument();
   });
 });
 
@@ -353,7 +352,7 @@ describe('Business types and categories', () => {
     vi.mocked(loadPartnerCategories).mockResolvedValue(linked());
     vi.mocked(updatePartnerCategory).mockResolvedValue({ ...category('3', 'Food and Beverage', 'Chakula na Vinywaji'), business_type_id: '6', version: 2 });
     wrap(<CategoriesPanel/>);
-    await user.click(await screen.findByRole('button', { name: 'Link type' }));
+    await user.click(await screen.findByRole('button', { name: 'Link type Food and Beverage' }));
     const dialog = screen.getByRole('dialog', { name: 'Link “Food and Beverage” to a business type' });
     await user.selectOptions(within(dialog).getByLabelText('Business type'), 'Spare parts');
     await user.type(within(dialog).getByLabelText(/^Reason · audited/), 'Fictional business type link.');

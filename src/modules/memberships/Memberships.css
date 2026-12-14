@@ -97,7 +97,7 @@
 .benefit-comparison table{width:100%;min-width:520px;border-collapse:collapse;font-size:13px}
 .benefit-comparison th,.benefit-comparison td{padding:10px 16px;border-bottom:1px solid var(--color-line);text-align:left}
 .benefit-comparison thead th{position:sticky;top:0;background:var(--color-light);font-size:12px;font-weight:700;color:var(--color-ink)}
-.benefit-comparison thead th:not(:first-child),.benefit-comparison td{text-align:center;width:18%}
+.benefit-comparison thead th:nth-child(n+3),.benefit-comparison td:not(.row-number){text-align:center;width:18%}
 .benefit-comparison tbody th{font-weight:500;color:var(--color-ink);background:transparent}
 .benefit-comparison tbody tr:last-child>*{border-bottom:0}
 .benefit-comparison tbody tr:hover{background:color-mix(in srgb,var(--color-navy) 3%,var(--color-white))}

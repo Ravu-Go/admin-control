@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import { LoadingState } from '../../design/States';
 import { Pager } from '../administration/ListToolbar';
 import './Payments.css';
 import { Select } from '../../design/Select';
+import { RowActions } from '../../design/RowActions';
 
 function useCopy() { const { i18n } = useTranslation(); return { locale: i18n.language.startsWith('sw') ? 'sw-TZ' : 'en-TZ', text: (en: string, sw: string) => i18n.language.startsWith('sw') ? sw : en }; }
 function useExpiry(error: unknown) { const { clear } = useStaffSession(); useEffect(() => { if (error instanceof StaffAuthError && [401,419].includes(error.status)) clear(); }, [error, clear]); }
@@ -39,7 +40,8 @@ export function PaymentsScreen() {
     { header: text('Provider', 'Mtoa huduma'), accessorKey: 'provider', cell: ({ row }) => <>{row.original.provider === 'azampesa' ? 'Azam Pesa' : row.original.provider}<span className="payment-secondary">{row.original.provider_reference_masked ?? text('Reference pending', 'Kumbukumbu inasubiri')}</span></> },
     { header: text('Amount', 'Kiasi'), accessorKey: 'annual_price_minor', cell: ({ row }) => <><span className="payments-money">{money(row.original.annual_price_minor, locale, '')}</span><span className="payment-secondary">{text('Annual price', 'Bei ya mwaka')}</span></> },
     { header: text('Status', 'Hali'), id: 'status', cell: ({ row }) => <PaymentState record={row.original}/> },
-    { header: text('Action', 'Hatua'), id: 'action', cell: ({ row }) => <Link to={`/payments/${row.original.id}`}>{row.original.reconciliation === 'awaiting_provider' ? text('Check status', 'Angalia hali') : row.original.status === 'failed' ? text('View reason', 'Angalia sababu') : row.original.reconciliation === 'exception' ? text('Review match', 'Kagua ulinganifu') : text('View details', 'Angalia maelezo')}</Link> },
+    { header: text('Actions', 'Hatua'), id: 'action', cell: ({ row }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} primary={[{ icon: row.original.reconciliation === 'exception' ? 'compare' : row.original.reconciliation === 'awaiting_provider' ? 'clock' : 'eye', to: `/payments/${row.original.id}`,
+      label: row.original.reconciliation === 'awaiting_provider' ? text('Check status', 'Angalia hali') : row.original.status === 'failed' ? text('View reason', 'Angalia sababu') : row.original.reconciliation === 'exception' ? text('Review match', 'Kagua ulinganifu') : text('View details', 'Angalia maelezo') }]}/> },
   ];
   return <div className="payments-screen"><PageHeader title={text('Payments & reconciliation', 'Malipo na upatanisho')} subtitle={text('Membership and authorised platform payments. Direct ride cash is not RAVU revenue.', 'Malipo ya uanachama na jukwaa yaliyoidhinishwa. Nauli ya taslimu si mapato ya RAVU.')}/>
     <div className="payments-toolbar"><SegmentedFilter label={text('Payment views', 'Mionekano ya malipo')} value={view} onChange={value => change('view', value)} options={[{ id: 'all', label: text('All transactions', 'Miamala yote') }, { id: 'unreconciled', label: text('Unreconciled', 'Haijapatanishwa') }, { id: 'failed', label: text('Failed', 'Imeshindikana') }, { id: 'refund_requests', label: text('Refund requests', 'Maombi ya marejesho') }]}/><div className="payments-actions"><Button kind="secondary" aria-expanded={showFilters} onClick={() => setShowFilters(value => !value)}>{text('Filters', 'Vichujio')}</Button>{session?.permissions.includes('exports.create') && <Button kind="secondary" disabled={result.isFetching || result.isError || !result.data?.meta.pagination.total} onClick={() => { setDownloadError(null); setExporting(true); }}>{text('Export ledger', 'Hamisha leja')}</Button>}</div></div>

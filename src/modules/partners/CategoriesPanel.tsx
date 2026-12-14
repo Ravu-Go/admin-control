@@ -11,6 +11,7 @@ import { AddCategoryDialog } from './AddCategoryDialog';
 import { AddBusinessTypeDialog, ChangeBusinessTypeDialog } from './BusinessTypeDialogs';
 import { eatDate, useCopy, useExpiry } from './partner-copy';
 import { Failure } from './PartnersScreen';
+import { RowActions } from '../../design/RowActions';
 
 const fold = (value: string) => value.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase().trim();
 const ALL = 'all';
@@ -66,8 +67,9 @@ export function CategoriesPanel() {
       ? <span lang="sw">{row.original.name_sw}</span> : <span className="muted">{text('Not translated', 'Haijatafsiriwa')}</span> },
     { id: 'added', header: text('Added', 'Imeongezwa'), cell: ({ row }) => eatDate(row.original.created_at) },
     ...(canManage && types.length ? [{ id: 'actions', header: () => <span className="sr-only">{text('Actions', 'Vitendo')}</span>, cell: ({ row }) =>
-      <Button kind="ghost" onClick={() => { setNotice(''); setChanging(row.original); }}>
-        {row.original.business_type_id && byId.has(row.original.business_type_id) ? text('Change type', 'Badilisha aina') : text('Link type', 'Unganisha aina')}</Button> } satisfies ColumnDef<PartnerCategory>] : []),
+      <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={row.original.name} primary={[row.original.business_type_id && byId.has(row.original.business_type_id)
+        ? { label: text('Change type', 'Badilisha aina'), icon: 'edit', onClick: () => { setNotice(''); setChanging(row.original); } }
+        : { label: text('Link type', 'Unganisha aina'), icon: 'link', onClick: () => { setNotice(''); setChanging(row.original); } }]}/> } satisfies ColumnDef<PartnerCategory>] : []),
   ];
   if (result.isPending || typesResult.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;

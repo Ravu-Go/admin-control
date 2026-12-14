@@ -18,6 +18,7 @@ import { useSosLive } from './SosLive';
 import { SosCommandForm, type CommandMode } from './SosCommandForm';
 import { eventCopy, sosError, statusCopy, useSosCopy } from './sos-copy';
 import './Sos.css';
+import { RowActions } from '../../design/RowActions';
 
 export function Elapsed({since,serverTime,until,warningAfter,warning}:{since:string;serverTime:string;until?:string|null;warningAfter?:number;warning?:string}){
   const [seconds,setSeconds]=useState<number|null>(null);
@@ -40,7 +41,7 @@ export function SosQueue(){
     {id:'status',header:text('Status','Hali'),cell:({row})=><StateBadge status={row.original.status}/>},
     {id:'elapsed',header:text('Elapsed','Muda'),cell:({row})=><Elapsed since={row.original.received_at} serverTime={result.data?.meta.server_time??row.original.updated_at} until={row.original.resolved_at}/>},
     {id:'responder',header:text('Responder','Mhudumu'),cell:({row})=>row.original.assigned_to?`${text('Responder','Mhudumu')} #${row.original.assigned_to}`:text('Unassigned','Hajateuliwa')},
-    {id:'action',header:text('Action','Hatua'),cell:({row})=><Link to={`/sos/${row.original.id}`} state={{returnTo}}>{text('Open incident','Fungua tukio')}</Link>},
+    {id:'action',header:text('Actions','Hatua'),cell:({row})=><RowActions moreLabel={text('More actions','Vitendo zaidi')} primary={[{label:text('Open incident','Fungua tukio'),icon:'eye',to:`/sos/${row.original.id}`,state:{returnTo}}]}/>},
   ];
   return <div className="sos-screen"><PageHeader title={text('SOS incidents','Matukio ya SOS')} subtitle={text('Human response · Highest priority · Unacknowledged alerts first','Hatua za mhudumu · Kipaumbele cha juu · Tahadhari zisizokubaliwa kwanza')} action={<Button kind="secondary" disabled={result.isFetching} onClick={()=>void result.refetch()}>{text('Refresh queue','Pakia foleni tena')}</Button>}/>
     <div className="sos-filter-row"><SegmentedFilter label={text('Incident queue','Foleni ya matukio')} value={filter} onChange={value=>change('filter',value)} options={[{id:'open',label:text('Open incidents','Matukio yaliyo wazi')},{id:'unassigned',label:text('Unassigned','Yasiyokabidhiwa')},{id:'resolved',label:text('Resolved','Yaliyotatuliwa')}]}/><LiveState/></div>

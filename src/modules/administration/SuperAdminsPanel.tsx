@@ -7,6 +7,7 @@ import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { DataTable } from '../../design/DataTable';
 import { Button, ConfirmDialog, Panel, StatusBadge } from '../../design/components';
+import { RowActions } from '../../design/RowActions';
 
 type Props = { authorize: (context: string, run: () => Promise<void>) => Promise<void> };
 type Removal = { record: SuperAdministrator; outcome: 'demote' | 'delete' };
@@ -32,10 +33,10 @@ export function SuperAdminsPanel({ authorize }: Props) {
     { accessorKey: 'mfa_enrolled', header: text('MFA', 'MFA'), cell: ({ row }) => row.original.mfa_enrolled ? text('Enrolled', 'Imesajiliwa') : text('Enrollment required', 'Usajili unahitajika') },
     { id: 'actions', header: text('Actions', 'Vitendo'), cell: ({ row }) => {
       const reason = blocked(row.original);
-      return reason ? <span>{reason}</span> : <div className="member-row-actions">
-        <Button kind="secondary" onClick={() => { setNotice(''); setRemoval({ record: row.original, outcome: 'demote' }); }}>{text('Remove super admin role…', 'Ondoa jukumu la msimamizi mkuu…')}</Button>
-        <Button kind="secondary" onClick={() => { setNotice(''); setRemoval({ record: row.original, outcome: 'delete' }); }}>{text('Delete account…', 'Futa akaunti…')}</Button>
-      </div>;
+      return reason ? <span>{reason}</span> : <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={row.original.display_name} more={[
+        { label: text('Remove super admin role…', 'Ondoa jukumu la msimamizi mkuu…'), icon: 'shield', onClick: () => { setNotice(''); setRemoval({ record: row.original, outcome: 'demote' }); } },
+        { label: text('Delete account…', 'Futa akaunti…'), icon: 'trash', danger: true, onClick: () => { setNotice(''); setRemoval({ record: row.original, outcome: 'delete' }); } },
+      ]}/>;
     } },
   ];
   return <><Panel title={text('Super admins', 'Wasimamizi wakuu')} info={<>

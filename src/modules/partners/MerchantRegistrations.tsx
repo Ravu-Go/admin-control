@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { loadMerchantAccounts, loadShops, type ConsoleShop, type MerchantAccount } from '../../api/partners';
@@ -7,6 +6,7 @@ import { StatusBadge } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { Pager } from '../administration/ListToolbar';
 import { blockerLabel, eatDate, type Text } from './partner-copy';
+import { RowActions } from '../../design/RowActions';
 
 /**
  * A merchant who registers a shop in the app has no partner record until the shop's TIN and
@@ -41,8 +41,8 @@ export function MerchantRegistrationsTable({ rows, loading, page, last, onPage, 
     { id: 'stage', header: text('Stage', 'Hatua'), cell: () => <StatusBadge status="pending" label={text('Pending review', 'Inasubiri ukaguzi')}/> },
     { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: ({ row }) => row.original.approval_blockers[0]
       ? blockerLabel(row.original.approval_blockers[0], text) : text('Verify the TIN and business licence, then approve', 'Thibitisha TIN na leseni ya biashara, kisha uidhinishe') },
-    { id: 'action', header: text('Action', 'Hatua'), cell: ({ row }) => <Link to={`/partners/shops/${encodeURIComponent(row.original.id)}`}
-      aria-label={`${text('Review documents', 'Kagua hati')} ${row.original.name}`}>{text('Review documents', 'Kagua hati')}</Link> },
+    { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={row.original.name}
+      primary={[{ label: text('Review documents', 'Kagua hati'), icon: 'doc', to: `/partners/shops/${encodeURIComponent(row.original.id)}` }]}/> },
   ];
   return <>
     <DataTable rows={rows} columns={columns} scrollLabel={text('Partners pending document review', 'Washirika wanaosubiri ukaguzi wa hati')}

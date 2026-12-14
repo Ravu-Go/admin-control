@@ -16,6 +16,7 @@ import { LoadingState } from '../../design/States';
 import { Pager } from '../administration/ListToolbar';
 import './Referrals.css';
 import { Select } from '../../design/Select';
+import { RowActions } from '../../design/RowActions';
 
 function useCopy() { const { i18n } = useTranslation(); return { locale: i18n.language.startsWith('sw') ? 'sw-TZ' : 'en-TZ', text: (en: string, sw: string) => i18n.language.startsWith('sw') ? sw : en }; }
 function useExpiry(error: unknown) { const { clear } = useStaffSession(); useEffect(() => { if (error instanceof StaffAuthError && [401,419].includes(error.status)) clear(); }, [error,clear]); }
@@ -28,7 +29,7 @@ function useColumns(): ColumnDef<Referral>[] { const { text } = useCopy(); retur
   { id:'invitee', header:text('Invitee','Mwalikwa'), cell:({row}) => row.original.invitee.display_name },
   { id:'qualification', header:text('Qualification','Ustahiki'), cell:({row}) => <State value={row.original.qualification_status}/> },
   { id:'reward', header:text('Reward','Zawadi'), cell:({row}) => <State value={row.original.reward_status}/> },
-  { id:'action', header:text('Action','Hatua'), cell:({row}) => <Link to={`/referrals/${row.original.id}`} aria-label={text(`Open case ${row.original.reference}`,`Fungua kesi ${row.original.reference}`)}>{text('Open case','Fungua kesi')}</Link> },
+  { id:'action', header:text('Actions','Hatua'), cell:({row}) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} primary={[{ label:text('Open case','Fungua kesi'), icon:'eye', to:`/referrals/${row.original.id}`, name:text(`Open case ${row.original.reference}`,`Fungua kesi ${row.original.reference}`) }]}/> },
 ]; }
 function Ledger({ rows, fetching, pagination }: { rows: RewardEntry[]; fetching: boolean; pagination?: { page: number; per_page: number } | undefined }) { const { text,locale } = useCopy(); const columns: ColumnDef<RewardEntry>[] = [
   { id:'case',header:text('Case','Kesi'),cell:({row}) => <Link to={`/referrals/${row.original.referral_id}`}>REF-{row.original.referral_id}</Link> },

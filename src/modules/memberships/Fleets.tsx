@@ -16,6 +16,7 @@ import { FLEET_TIER_NAMES } from './FleetPricing';
 import { MembershipFailure, membershipDate, membershipMoney, useMembershipCopy, useMembershipExpiry } from './MembershipsScreen';
 import { VEHICLES, VehicleIcon } from './vehicles';
 import { Select } from '../../design/Select';
+import { RowActions } from '../../design/RowActions';
 
 type Text = (en: string, sw: string) => string;
 const FLEET_TYPES: { id: FleetVehicleType; name: [string, string] }[] = [...VEHICLES.map(item => ({ id: item.id as FleetVehicleType, name: item.name })),
@@ -145,7 +146,7 @@ export function FleetScreen() {
     { id: 'driver', header: text('Driver', 'Dereva'), cell: ({ row }) => row.original.driver ? <span>{row.original.driver.display_name} · #{row.original.driver.id}</span> : <span className="muted">{text('No driver linked', 'Hakuna dereva')}</span> },
     { id: 'cover', header: text('Membership', 'Uanachama'), cell: ({ row }) => row.original.status !== 'active' ? <StatusBadge status="neutral" label={text('Inactive', 'Haitumiki')}/>
       : row.original.covered ? <StatusBadge status="success" label={text('Covered', 'Imelipiwa')}/> : <StatusBadge status="pending" label={text('Not covered until next payment', 'Haijalipiwa hadi malipo yajayo')}/> },
-    ...(canManage ? [{ id: 'actions', header: text('Action', 'Hatua'), cell: ({ row }: { row: { original: FleetVehicle } }) => <VehicleActions fleet={fleet} vehicle={row.original} ask={ask}/> }] : []),
+    ...(canManage ? [{ id: 'actions', header: text('Actions', 'Hatua'), cell: ({ row }: { row: { original: FleetVehicle } }) => <VehicleActions fleet={fleet} vehicle={row.original} ask={ask}/> }] : []),
   ];
   return <div className="memberships-screen fleet-screen">
     <PageHeader title={fleet.name} above={<Breadcrumbs items={[{ label: text('Memberships', 'Uanachama'), to: '/memberships' }, { label: text('Fleets', 'Makampuni'), to: '/memberships?view=fleets' }, { label: fleet.name }]}/>}
@@ -234,11 +235,10 @@ function VehicleActions({ fleet, vehicle, ask }: { fleet: FleetDetail; vehicle: 
     <label><span className="visually-hidden">{text(`Driver account ID for ${vehicle.plate}`, `Namba ya akaunti ya dereva wa ${vehicle.plate}`)}</span><input value={driver} onChange={event => setDriver(event.target.value)} inputMode="numeric" placeholder={text('Account ID or blank', 'Namba au wazi')}/></label>
     <Button type="submit" kind="secondary">{text('Review', 'Kagua')}</Button><Button type="button" kind="ghost" onClick={() => setDriver(null)}>{text('Cancel', 'Ghairi')}</Button>
   </form>;
-  return <div className="membership-row-actions">
-    <Button kind="ghost" onClick={() => setDriver(driverId ? String(driverId) : '')}>{vehicle.driver ? text('Change driver', 'Badilisha dereva') : text('Link driver', 'Unganisha dereva')}</Button>
-    <Button kind="ghost" onClick={() => ask({ title: toggle === 'inactive' ? text(`Deactivate ${vehicle.plate}`, `Zima ${vehicle.plate}`) : text(`Reactivate ${vehicle.plate}`, `Washa tena ${vehicle.plate}`), version: vehicle.version,
+  return <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} primary={[
+    { label: vehicle.driver ? text('Change driver', 'Badilisha dereva') : text('Link driver', 'Unganisha dereva'), icon: vehicle.driver ? 'edit' : 'link', onClick: () => setDriver(driverId ? String(driverId) : '') },
+    { label: toggle === 'inactive' ? text('Deactivate', 'Zima') : text('Reactivate', 'Washa tena'), icon: toggle === 'inactive' ? 'pause' : 'restore', onClick: () => ask({ title: toggle === 'inactive' ? text(`Deactivate ${vehicle.plate}`, `Zima ${vehicle.plate}`) : text(`Reactivate ${vehicle.plate}`, `Washa tena ${vehicle.plate}`), version: vehicle.version,
       run: command => updateFleetVehicle(fleet.id, vehicle.id, { status: toggle, driver_account_id: driverId }, command, command.idempotencyKey),
-      done: toggle === 'inactive' ? text('Vehicle deactivated. Its driver is no longer a member through the fleet.', 'Chombo kimezimwa. Dereva wake si mwanachama tena kupitia kampuni.') : text('Vehicle reactivated. Its coverage is shown in the Membership column.', 'Chombo kimewashwa tena. Hali ya malipo yake inaonyeshwa kwenye safu ya Uanachama.') })}>
-      {toggle === 'inactive' ? text('Deactivate', 'Zima') : text('Reactivate', 'Washa tena')}</Button>
-  </div>;
+      done: toggle === 'inactive' ? text('Vehicle deactivated. Its driver is no longer a member through the fleet.', 'Chombo kimezimwa. Dereva wake si mwanachama tena kupitia kampuni.') : text('Vehicle reactivated. Its coverage is shown in the Membership column.', 'Chombo kimewashwa tena. Hali ya malipo yake inaonyeshwa kwenye safu ya Uanachama.') }) },
+  ]}/>;
 }

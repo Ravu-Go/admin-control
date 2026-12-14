@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useForm } from 'react-hook-form';
@@ -18,6 +18,7 @@ import { Tabs, TabPanel, useQueryChoice } from '../../design/Tabs';
 import { SegmentedFilter } from '../../design/SegmentedFilter';
 import { Pager } from '../administration/ListToolbar';
 import './AccountsScreen.css';
+import { RowActions } from '../../design/RowActions';
 
 const views = ['all', 'drivers', 'clients', 'needs_review'] as const;
 const sections = ['overview', 'documents', 'trips', 'membership'] as const;
@@ -55,7 +56,7 @@ export function AccountsScreen() {
     { id: 'area', header: text('Area', 'Eneo'), cell: ({ row }) => row.original.area_name?.[sw ? 'sw' : 'en'] ?? '—' },
     { id: 'status', header: text('Account', 'Akaunti'), cell: ({ row }) => <AccountState value={row.original.account_status}/> },
     { id: 'documents', header: text('Documents', 'Nyaraka'), cell: ({ row }) => row.original.kind === 'driver' ? <AccountState value={row.original.verification_status}/> : text('Not applicable', 'Haihusiki') },
-    { id: 'action', header: text('Action', 'Hatua'), cell: ({ row }) => <Link to={`/accounts/${encodeURIComponent(row.original.id)}`} aria-label={`${text('Open account', 'Fungua akaunti')} ${row.original.id}`}>{text('Open account', 'Fungua akaunti')}</Link> },
+    { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={row.original.id} primary={[{ label: text('Open account', 'Fungua akaunti'), icon: 'eye', to: `/accounts/${encodeURIComponent(row.original.id)}` }]}/> },
   ];
   return <div className="accounts-screen">
     <PageHeader title={text('Accounts', 'Akaunti')} subtitle={text('One directory for clients and drivers · Sensitive contact fields are masked by default', 'Orodha moja ya wateja na madereva · Mawasiliano nyeti yamefichwa kwa chaguomsingi')}

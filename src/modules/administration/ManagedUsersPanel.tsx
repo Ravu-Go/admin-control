@@ -6,6 +6,7 @@ import { changeManagedUserStatus, createManagedUser, loadManagedUsers, requestAc
 import { StaffAuthError } from '../../api/staff-auth';
 import { useStaffSession } from '../../app/StaffSession';
 import { DataTable } from '../../design/DataTable';
+import { RowActions, type RowAction } from '../../design/RowActions';
 import { Button, ConfirmDialog, Panel } from '../../design/components';
 import { DialogHeader } from '../../design/DialogHeader';
 import { ListToolbar, Pager, matches } from './ListToolbar';
@@ -37,8 +38,11 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
   const [values, setValues] = useState<Values | null>(null);
   const users = useQuery({ queryKey: ['managed-users', view, page, kind], queryFn: ({ signal }) => loadManagedUsers(page, kind, signal, view === 'deleted' ? 'archived' : undefined), retry: false });
   const reinstating = (change: { user: ManagedUser; status: ManagedUserStatusCommand['status'] }) => change.status === 'active' && ['closed', 'archived'].includes(change.user.status);
-  const reinstate = (user: ManagedUser) => <Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user, status: 'active' }); }}>{text('Reinstate…', 'Rejesha…')}</Button>;
-  const erase = (user: ManagedUser) => <Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user, status: 'erased' }); }}>{text('Delete permanently…', 'Futa kabisa…')}</Button>;
+  const change = (user: ManagedUser, status: ManagedUserStatusCommand['status']) => () => { setNotice(''); setStatusChange({ user, status }); };
+  const reinstate = (user: ManagedUser): RowAction => ({ label: text('Reinstate…', 'Rejesha…'), icon: 'restore', onClick: change(user, 'active') });
+  const archive = (user: ManagedUser): RowAction => ({ label: text('Archive…', 'Hifadhi kwenye kumbukumbu…'), icon: 'archive', onClick: change(user, 'archived') });
+  const erase = (user: ManagedUser): RowAction => ({ label: text('Delete permanently…', 'Futa kabisa…'), icon: 'trash', danger: true, onClick: change(user, 'erased') });
+  const actions = (user: ManagedUser, primary: RowAction[], more: RowAction[] = []) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={user.display_name} primary={primary} more={more}/>;
   const expired = users.error instanceof StaffAuthError && [401, 419].includes(users.error.status);
   useEffect(() => { if (expired) clear(); }, [expired, clear]);
   const label = (kind: string) => kind === 'rider' ? text('Rider', 'Abiria') : kind === 'driver' ? text('Driver', 'Dereva') : text('Partner', 'Mshirika');
@@ -50,18 +54,19 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
     { accessorKey: 'status', header: text('Status', 'Hali'), cell: ({ row }) => statusLabel(row.original.status) },
     { accessorKey: 'email_verified', header: text('Email verified', 'Barua pepe imethibitishwa'), cell: ({ row }) => row.original.email_verified ? text('Yes', 'Ndiyo') : text('Pending', 'Inasubiri') },
     { accessorKey: 'phone_verified', header: text('Phone verified', 'Simu imethibitishwa'), cell: ({ row }) => row.original.phone_verified ? text('Yes', 'Ndiyo') : text('Pending', 'Inasubiri') },
-    { id: 'actions', header: text('Actions', 'Vitendo'), cell: ({ row }) => row.original.status === 'erased'
+    { id: 'actions', header: text('Actions', 'Vitendo'), cell: ({ row }) => { const user = row.original; return user.status === 'erased'
       ? <span>{text('Personal data erased · records kept', 'Taarifa binafsi zimefutwa · rekodi zimehifadhiwa')}</span>
-      : row.original.status === 'archived'
-      ? superAdmin ? <div className="member-row-actions">{reinstate(row.original)}{erase(row.original)}</div> : <span>{text('Deleted · history kept', 'Imefutwa · historia imehifadhiwa')}</span>
-      : row.original.status === 'closed' && !superAdmin
+      : user.status === 'archived'
+      ? superAdmin ? actions(user, [reinstate(user)], [erase(user)]) : <span>{text('Deleted · history kept', 'Imefutwa · historia imehifadhiwa')}</span>
+      : user.status === 'closed' && !superAdmin
       ? <span>{text('Closed · history retained', 'Imefungwa · historia imehifadhiwa')}</span>
-      : superAdmin && row.original.status === 'closed'
-      ? <div className="member-row-actions">{reinstate(row.original)}<Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user: row.original, status: 'archived' }); }}>{text('Archive…', 'Hifadhi kwenye kumbukumbu…')}</Button>{erase(row.original)}</div>
-      : !superAdmin ? (pendingClosures.has(row.original.id)
+      : superAdmin && user.status === 'closed'
+      ? actions(user, [reinstate(user)], [archive(user), erase(user)])
+      : !superAdmin ? (pendingClosures.has(user.id)
         ? <span className="member-pending">{text('Deletion awaiting super admin approval', 'Ufutaji unasubiri idhini ya msimamizi mkuu')}</span>
-        : <Button kind="secondary" disabled={!canRequest} onClick={() => { setNotice(''); setDeletion(row.original); }}>{text('Request deletion…', 'Omba kufuta…')}</Button>)
-      : <div className="member-row-actions"><Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user: row.original, status: row.original.status === 'active' ? 'suspended' : 'active' }); }}>{row.original.status === 'active' ? text('Disable…', 'Sitisha…') : text('Enable…', 'Wezesha…')}</Button><Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user: row.original, status: 'closed' }); }}>{text('Close account…', 'Funga akaunti…')}</Button><Button kind="secondary" onClick={() => { setNotice(''); setStatusChange({ user: row.original, status: 'archived' }); }}>{text('Archive…', 'Hifadhi kwenye kumbukumbu…')}</Button>{erase(row.original)}</div> },
+        : actions(user, [{ label: text('Request deletion…', 'Omba kufuta…'), icon: 'trash', danger: true, disabled: !canRequest, onClick: () => { setNotice(''); setDeletion(user); } }]))
+      : actions(user, [user.status === 'active' ? { label: text('Disable…', 'Sitisha…'), icon: 'pause', onClick: change(user, 'suspended') } : { label: text('Enable…', 'Wezesha…'), icon: 'restore', onClick: change(user, 'active') }],
+        [{ label: text('Close account…', 'Funga akaunti…'), icon: 'lock', onClick: change(user, 'closed') }, archive(user), erase(user)]); } },
   ];
   return <><Panel title={text('Riders, drivers and partners', 'Abiria, madereva na washirika')} info={superAdmin ? <>
       <p>{text('Creating a user sends a password setup link. Phone and driver or partner verification still apply.', 'Kuunda mtumiaji hutuma kiungo cha kusanidi nenosiri. Uthibitishaji wa simu na wa dereva au mshirika bado unahitajika.')}</p>
