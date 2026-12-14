@@ -2145,7 +2145,7 @@ export interface paths {
         };
         /**
          * list business types
-         * @description The parent level partner categories are grouped under (e.g. Health & welfare above Pharmacy), alphabetical without regard to case.
+         * @description The parent level partner categories are grouped under (e.g. Health & Welfare above Pharmacies), alphabetical without regard to case, each with an optional benefits line in English and Swahili.
          */
         get: operations["list_business_types"];
         put?: never;
@@ -8009,10 +8009,16 @@ export interface components {
             name: string;
             /** @description Swahili name. */
             name_sw: string;
+            /** @description What members get from partners of this type, in English. */
+            benefits: string | null;
+            /** @description The benefits line in Swahili. */
+            benefits_sw: string | null;
         };
         BusinessTypeCreate: {
             name: string;
             name_sw: string;
+            benefits?: string | null;
+            benefits_sw?: string | null;
             /** @enum {boolean} */
             confirmed: true;
             reason: string;

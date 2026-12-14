@@ -240,6 +240,8 @@ test('Categories tab deletes an unused category and an empty business type after
 
   await page.getByRole('button', { name: 'Maintenance & repairs · 1' }).click();
   await expect(page.getByText('To delete Maintenance & repairs, move or delete its categories first.')).toBeVisible();
+  await expect(page.getByText('Maintenance & spare parts.')).toBeVisible();
+  if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-benefits.png' });
   await page.getByRole('button', { name: 'Insurance · 0' }).click();
   if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-delete-type.png' });
   await page.getByRole('button', { name: 'Delete business type…' }).click();

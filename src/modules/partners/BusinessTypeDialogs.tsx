@@ -44,13 +44,13 @@ function AuditedDialog({ title, confirmLabel, submitLabel, busy, failure, reason
   </dialog>, document.body);
 }
 
-/** Audited form that adds a business type, the parent level above partner categories (e.g. Health & welfare). */
+/** Audited form that adds a business type, the parent level above partner categories (e.g. Health & Welfare), with an optional benefits line. */
 export function AddBusinessTypeDialog({ onCancel, onAdded }: { onCancel: () => void; onAdded: (type: BusinessType) => void }) {
   const { text } = useCopy();
   const client = useQueryClient();
   const keyFor = useCommandKey();
   const id = useId();
-  const [values, setValues] = useState({ name: '', name_sw: '', reason: '', confirmed: false });
+  const [values, setValues] = useState({ name: '', name_sw: '', benefits: '', benefits_sw: '', reason: '', confirmed: false });
   const [errors, setErrors] = useState<Partial<Record<keyof typeof values, string>>>({});
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,7 +63,8 @@ export function AddBusinessTypeDialog({ onCancel, onAdded }: { onCancel: () => v
     if (!values.confirmed) found.confirmed = text('Confirm before saving.', 'Thibitisha kabla ya kuhifadhi.');
     setErrors(found);
     if (Object.keys(found).length) return;
-    const command = { name: values.name.trim(), name_sw: values.name_sw.trim(), reason: values.reason.trim(), confirmed: true as const };
+    const command = { name: values.name.trim(), name_sw: values.name_sw.trim(), benefits: values.benefits.trim() || null, benefits_sw: values.benefits_sw.trim() || null,
+      reason: values.reason.trim(), confirmed: true as const };
     setBusy(true); setFailure('');
     try {
       const type = await createBusinessType(command, keyFor(command));
@@ -77,12 +78,17 @@ export function AddBusinessTypeDialog({ onCancel, onAdded }: { onCancel: () => v
     <input id={`${id}-${name}`} value={values[name]} onChange={event => setValues(current => ({ ...current, [name]: event.target.value }))} maxLength={60} disabled={busy}
       aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `${id}-${name}-error` : undefined}/>
     {errors[name] && <span id={`${id}-${name}-error`} role="alert">{errors[name]}</span>}</label>;
+  const benefits = (name: 'benefits' | 'benefits_sw', label: string) => <label htmlFor={`${id}-${name}`}>{label}
+    <textarea id={`${id}-${name}`} rows={2} value={values[name]} onChange={event => setValues(current => ({ ...current, [name]: event.target.value }))} maxLength={255} disabled={busy}
+      placeholder={name === 'benefits' ? text('For example: Maintenance & spare parts.', 'Kwa mfano: Matengenezo na vipuri.') : undefined}/></label>;
   return <AuditedDialog title={text('Add business type', 'Ongeza aina ya biashara')} submitLabel={text('Add business type', 'Ongeza aina ya biashara')}
     confirmLabel={text('I checked this business type is not already listed.', 'Nimehakiki aina hii ya biashara haipo tayari.')}
     busy={busy} failure={failure} errors={errors} reason={values.reason} onReason={reason => setValues(current => ({ ...current, reason }))}
     confirmed={values.confirmed} onConfirmed={confirmed => setValues(current => ({ ...current, confirmed }))} onCancel={onCancel} onSubmit={() => void submit()}>
     {input('name', text('Name in English', 'Jina kwa Kiingereza'))}
     {input('name_sw', text('Name in Swahili', 'Jina kwa Kiswahili'))}
+    {benefits('benefits', text('Member benefits in English · optional', 'Manufaa kwa wanachama kwa Kiingereza · hiari'))}
+    {benefits('benefits_sw', text('Member benefits in Swahili · optional', 'Manufaa kwa wanachama kwa Kiswahili · hiari'))}
   </AuditedDialog>;
 }
 
