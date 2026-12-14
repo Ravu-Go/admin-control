@@ -2200,6 +2200,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/merchant-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * list partner accounts with no business registered
+         * @description Merchant accounts that signed up but have no shop that is not deleted (archived or erased accounts and staff are left out), oldest first. Contact details are masked.
+         */
+        get: operations["list_merchant_accounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/shops/{shop}": {
         parameters: {
             query?: never;
@@ -6699,6 +6719,20 @@ export interface components {
             business_licence_document: components["schemas"]["BusinessLicenceDocument"] | null;
             locations: components["schemas"]["BusinessLocation"][];
             approval_blockers: string[];
+        };
+        list_merchant_accountsResponse: {
+            data: components["schemas"]["ConsoleMerchantAccount"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ConsoleMerchantAccount: {
+            id: string;
+            display_name: string;
+            status: string;
+            email_masked: string | null;
+            phone_masked: string | null;
+            phone_verified: boolean;
+            /** Format: date-time */
+            created_at: string;
         };
         list_shopsResponse: {
             data: components["schemas"]["ConsoleShop"][];
@@ -15083,6 +15117,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["list_shopsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_merchant_accounts: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["list_merchant_accountsResponse"];
                 };
             };
             401: components["responses"]["Error401"];

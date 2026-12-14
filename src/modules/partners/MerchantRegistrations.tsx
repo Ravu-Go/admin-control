@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { loadShops, type ConsoleShop } from '../../api/partners';
+import { loadMerchantAccounts, loadShops, type ConsoleShop, type MerchantAccount } from '../../api/partners';
 import { StatusBadge } from '../../design/components';
 import { DataTable } from '../../design/DataTable';
 import { Pager } from '../administration/ListToolbar';
@@ -46,6 +46,39 @@ export function MerchantRegistrationsTable({ rows, loading, page, last, onPage, 
   ];
   return <>
     <DataTable rows={rows} columns={columns} scrollLabel={text('Partners pending document review', 'Washirika wanaosubiri ukaguzi wa hati')}
+      filterable={false} externalPagination pagination={perPage ? { page, per_page: perPage } : null} loading={loading} previousTimestamp={null}/>
+    {last > 1 && <Pager page={page} last={last} onPage={onPage} labels={pager}/>}
+  </>;
+}
+
+/**
+ * Partners who created an account in the merchant app but have not registered a business yet. They have no
+ * shop or partner record, so onboarding lists the account itself until a shop is registered.
+ */
+export function useMerchantAccounts() {
+  const [page, setPage] = useState(1);
+  const query = useQuery({ queryKey: ['merchant-accounts', page], placeholderData: keepPreviousData, retry: false,
+    queryFn: ({ signal }) => loadMerchantAccounts(page, signal) });
+  return { query, page, setPage };
+}
+
+export function MerchantAccountsTable({ rows, loading, page, last, onPage, perPage, pager, text }: {
+  rows: MerchantAccount[]; loading: boolean; page: number; last: number; onPage: (page: number) => void; perPage?: number;
+  pager: { previous: string; next: string; page: string; of: string }; text: Text;
+}) {
+  const columns: ColumnDef<MerchantAccount>[] = [
+    { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <span><strong>{row.original.display_name}</strong>
+      <small className="muted"> · {text('Account only', 'Akaunti pekee')}</small></span> },
+    { id: 'contact', header: text('Contact', 'Mawasiliano'), cell: ({ row }) => {
+      const parts = [row.original.phone_masked, row.original.email_masked].filter(Boolean);
+      return parts.length ? <span>{parts.join(' · ')}</span> : <span className="muted">{text('No contact yet', 'Bado hakuna mawasiliano')}</span>;
+    } },
+    { id: 'added', header: text('Signed up', 'Alijisajili'), cell: ({ row }) => eatDate(row.original.created_at) },
+    { id: 'stage', header: text('Stage', 'Hatua'), cell: () => <StatusBadge status="neutral" label={text('Business not registered', 'Biashara haijasajiliwa')}/> },
+    { id: 'next', header: text('Next step', 'Hatua inayofuata'), cell: () => text('Partner registers the business in the app', 'Mshirika asajili biashara kwenye programu') },
+  ];
+  return <>
+    <DataTable rows={rows} columns={columns} scrollLabel={text('Partners with no business registered', 'Washirika ambao hawajasajili biashara')}
       filterable={false} externalPagination pagination={perPage ? { page, per_page: perPage } : null} loading={loading} previousTimestamp={null}/>
     {last > 1 && <Pager page={page} last={last} onPage={onPage} labels={pager}/>}
   </>;

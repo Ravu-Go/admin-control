@@ -4,14 +4,14 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../app/i18n';
-import { deleteShopPermanently, loadPartners, loadShops, type ConsoleShop } from '../../api/partners';
+import { deleteShopPermanently, loadMerchantAccounts, loadPartners, loadShops, type ConsoleShop } from '../../api/partners';
 import { Onboarding } from './OffersPanels';
 
 const session = vi.hoisted(() => ({ value: { is_super_admin: false, permissions: ['marketplace.read'] as string[] } }));
 vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: session.value }) }));
 // Step-up has its own tests; here it verifies straight away so the delete flow can be followed.
 vi.mock('../../app/CriticalActionDialog', () => ({ CriticalActionDialog: ({ onVerified }: { onVerified: () => void }) => <button type="button" onClick={onVerified}>Verify step-up</button> }));
-vi.mock('../../api/partners', () => ({ loadPartners: vi.fn(), loadShops: vi.fn(), deleteShopPermanently: vi.fn() }));
+vi.mock('../../api/partners', () => ({ loadPartners: vi.fn(), loadShops: vi.fn(), loadMerchantAccounts: vi.fn(), deleteShopPermanently: vi.fn() }));
 
 const shop = (overrides: Partial<ConsoleShop> = {}) => ({
   id: '41', version: 2, created_at: '2026-12-03T08:00:00Z', updated_at: '2026-12-03T08:00:00Z', created_by: null, updated_by: null,
@@ -30,6 +30,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(loadPartners).mockResolvedValue(page([]) as never);
   vi.mocked(loadShops).mockResolvedValue(page([shop()]) as never);
+  vi.mocked(loadMerchantAccounts).mockResolvedValue(page([]) as never);
 });
 
 describe('Merchant shops awaiting review', () => {
@@ -58,5 +59,20 @@ describe('Merchant shops awaiting review', () => {
     expect(command).toEqual({ version: 2, reason: 'Fictional duplicate registration.', confirmed: true });
     expect(key).toMatch(/^[0-9a-f-]{36}$/);
     expect(await screen.findByRole('status')).toHaveTextContent('Chaijaba was deleted permanently.');
+  });
+});
+
+describe('Partners in onboarding', () => {
+  it('lists partners who signed up but have not registered a business, next to shops pending review', async () => {
+    session.value = { is_super_admin: false, permissions: ['marketplace.read'] };
+    vi.mocked(loadMerchantAccounts).mockResolvedValue(page([{ id: '77', display_name: 'Mama Ntilie', status: 'active', email_masked: 'm***@example.test',
+      phone_masked: '+255 *** *** 601', phone_verified: true, created_at: '2026-12-10T08:00:00Z' }]) as never);
+    wrap();
+    const table = await screen.findByRole('region', { name: 'Partners with no business registered' });
+    expect(table).toHaveTextContent('Mama Ntilie');
+    expect(table).toHaveTextContent('+255 *** *** 601 · m***@example.test');
+    expect(table).toHaveTextContent('Business not registered');
+    expect(screen.getByRole('region', { name: 'Partners pending document review' })).toHaveTextContent('Chaijaba');
+    expect(screen.getByText('2 partners')).toBeInTheDocument();
   });
 });
