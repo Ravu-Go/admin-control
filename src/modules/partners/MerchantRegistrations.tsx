@@ -35,7 +35,7 @@ export function MerchantRegistrationsTable({ rows, loading, page, last, onPage, 
   const columns: ColumnDef<ConsoleShop>[] = [
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <span><strong>{row.original.name}</strong>
       <small className="muted"> · {text('Registered in the app', 'Imesajiliwa kwenye programu')}</small></span> },
-    { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.business_category },
+    { id: 'category', header: text('Business type', 'Aina ya biashara'), cell: ({ row }) => row.original.business_category },
     { id: 'documents', header: text('Documents', 'Hati'), cell: ({ row }) => documents(row.original, text) },
     { id: 'added', header: text('Registered', 'Ilisajiliwa'), cell: ({ row }) => eatDate(row.original.created_at) },
     { id: 'stage', header: text('Stage', 'Hatua'), cell: () => <StatusBadge status="pending" label={text('Pending review', 'Inasubiri ukaguzi')}/> },

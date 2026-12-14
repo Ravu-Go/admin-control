@@ -81,8 +81,8 @@ export function AddBusinessTypeDialog({ onCancel, onAdded }: { onCancel: () => v
   const benefits = (name: 'benefits' | 'benefits_sw', label: string) => <label htmlFor={`${id}-${name}`}>{label}
     <textarea id={`${id}-${name}`} rows={2} value={values[name]} onChange={event => setValues(current => ({ ...current, [name]: event.target.value }))} maxLength={255} disabled={busy}
       placeholder={name === 'benefits' ? text('For example: Maintenance & spare parts.', 'Kwa mfano: Matengenezo na vipuri.') : undefined}/></label>;
-  return <AuditedDialog title={text('Add business type', 'Ongeza aina ya biashara')} submitLabel={text('Add business type', 'Ongeza aina ya biashara')}
-    confirmLabel={text('I checked this business type is not already listed.', 'Nimehakiki aina hii ya biashara haipo tayari.')}
+  return <AuditedDialog title={text('Add category', 'Ongeza kundi')} submitLabel={text('Add category', 'Ongeza kundi')}
+    confirmLabel={text('I checked this category is not already listed.', 'Nimehakiki kundi hili halipo tayari.')}
     busy={busy} failure={failure} errors={errors} reason={values.reason} onReason={reason => setValues(current => ({ ...current, reason }))}
     confirmed={values.confirmed} onConfirmed={confirmed => setValues(current => ({ ...current, confirmed }))} onCancel={onCancel} onSubmit={() => void submit()}>
     {input('name', text('Name in English', 'Jina kwa Kiingereza'))}
@@ -109,8 +109,8 @@ export function ChangeBusinessTypeDialog({ category, types, onCancel, onChanged 
   const name = sw && category.name_sw ? category.name_sw : category.name;
   const submit = async () => {
     const found: typeof errors = {};
-    if (!typeId) found.type = text('Choose a business type.', 'Chagua aina ya biashara.');
-    else if (typeId === category.business_type_id) found.type = text('Choose a different business type.', 'Chagua aina tofauti ya biashara.');
+    if (!typeId) found.type = text('Choose a category.', 'Chagua kundi.');
+    else if (typeId === category.business_type_id) found.type = text('Choose a different category.', 'Chagua kundi tofauti.');
     if (reason.trim().length < 10) found.reason = text('Enter at least 10 characters.', 'Weka angalau herufi 10.');
     if (!confirmed) found.confirmed = text('Confirm before saving.', 'Thibitisha kabla ya kuhifadhi.');
     setErrors(found);
@@ -125,12 +125,12 @@ export function ChangeBusinessTypeDialog({ category, types, onCancel, onChanged 
       setFailure(failureMessage(error, text));
     } finally { setBusy(false); }
   };
-  return <AuditedDialog title={category.business_type_id ? text(`Change business type of “${name}”`, `Badilisha aina ya biashara ya “${name}”`) : text(`Link “${name}” to a business type`, `Unganisha “${name}” na aina ya biashara`)}
-    submitLabel={text('Save business type', 'Hifadhi aina ya biashara')} confirmLabel={text('Partners in this category will be listed under the new business type.', 'Washirika wa aina hii wataorodheshwa chini ya aina mpya ya biashara.')}
+  return <AuditedDialog title={category.business_type_id ? text(`Change category of “${name}”`, `Badilisha kundi la “${name}”`) : text(`Put “${name}” in a category`, `Weka “${name}” kwenye kundi`)}
+    submitLabel={text('Save category', 'Hifadhi kundi')} confirmLabel={text('Partners of this business type will be listed under the new category.', 'Washirika wa aina hii ya biashara wataorodheshwa chini ya kundi jipya.')}
     busy={busy} failure={failure} errors={errors} reason={reason} onReason={setReason} confirmed={confirmed} onConfirmed={setConfirmed} onCancel={onCancel} onSubmit={() => void submit()}>
-    <label htmlFor={`${id}-type`}>{text('Business type', 'Aina ya biashara')}
+    <label htmlFor={`${id}-type`}>{text('Category', 'Kundi')}
       <Select id={`${id}-type`} value={typeId} onChange={event => setTypeId(event.target.value)} disabled={busy} aria-invalid={!!errors.type} aria-describedby={errors.type ? `${id}-type-error` : undefined}>
-        <option value="" disabled>{text('Choose a business type', 'Chagua aina ya biashara')}</option>
+        <option value="" disabled>{text('Choose a category', 'Chagua kundi')}</option>
         {types.map(type => <option key={type.id} value={type.id}>{sw ? type.name_sw : type.name}</option>)}
       </Select>
       {errors.type && <span id={`${id}-type-error`} role="alert">{errors.type}</span>}</label>

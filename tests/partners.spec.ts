@@ -71,10 +71,10 @@ test('partner category is one searchable field that can add what was typed', asy
   test.slow(); // Three accessibility scans.
   await mockPartners(page);
   await page.goto('/partners/7/edit');
-  const picker = page.getByRole('combobox', { name: 'Category' });
+  const picker = page.getByRole('combobox', { name: 'Business type' });
   await expect(picker).toHaveValue('Restaurants');
   await expect(picker).toBeEnabled();
-  await page.getByRole('button', { name: 'Show categories' }).click();
+  await page.getByRole('button', { name: 'Show business types' }).click();
   await expect(page.getByRole('listbox')).toBeVisible();
   await expect(page.getByRole('option', { name: /Restaurants/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('option')).not.toHaveCount(1); // opening shows every category, not just the current one
@@ -90,14 +90,14 @@ test('partner category is one searchable field that can add what was typed', asy
   await picker.click();
   await picker.press('ControlOrMeta+a');
   await picker.pressSequentially('Pharmacies');
-  const add = page.getByRole('option', { name: 'Add “Pharmacies” as a new category' });
+  const add = page.getByRole('option', { name: 'Add “Pharmacies” as a new business type' });
   await expect(add).toBeVisible();
   if (process.env.CATEGORY_SHOTS) await page.waitForTimeout(300);
   if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/category-add.png', clip: { x: 220, y: 120, width: 900, height: 560 } });
   await add.click();
-  const dialog = page.getByRole('dialog', { name: 'Add partner category' });
+  const dialog = page.getByRole('dialog', { name: 'Add business type' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel(/^Category name in English/)).toHaveValue('Pharmacies');
+  await expect(dialog.getByLabel(/^Business type name in English/)).toHaveValue('Pharmacies');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -164,34 +164,34 @@ test('Categories tab groups categories under business types, filters by type, ad
   await expect(table.getByRole('row', { name: /Restaurants/ })).toContainText('Not linked yet');
   await page.getByRole('button', { name: 'Maintenance & repairs · 2' }).click();
   await expect(table.getByRole('row')).toHaveCount(3);
-  await expect(page.getByText('2 of 4 categories')).toBeVisible();
+  await expect(page.getByText('2 of 4 business types')).toBeVisible();
   await page.getByRole('button', { name: 'All · 4' }).click();
-  await page.getByRole('searchbox', { name: 'Search categories' }).fill('mafuta');
+  await page.getByRole('searchbox', { name: 'Search business types' }).fill('mafuta');
   await expect(table.getByRole('row')).toHaveCount(2);
-  await expect(page.getByText('1 of 4 categories')).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Search categories' }).fill('Pharmacies');
-  await expect(page.getByText('No category matches “Pharmacies”.')).toBeVisible();
+  await expect(page.getByText('1 of 4 business types')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search business types' }).fill('Pharmacies');
+  await expect(page.getByText('No business type matches “Pharmacies”.')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole('button', { name: 'Add category', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add partner category' });
-  await expect(dialog.getByLabel(/^Category name in English/)).toHaveValue('Pharmacies');
-  await dialog.getByLabel(/^Business type/).selectOption({ label: 'Health & welfare' });
-  await dialog.getByLabel(/^Category name in Swahili/).fill('Maduka ya dawa');
+  await page.getByRole('button', { name: 'Add business type', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add business type' });
+  await expect(dialog.getByLabel(/^Business type name in English/)).toHaveValue('Pharmacies');
+  await dialog.getByLabel(/^Category/).selectOption({ label: 'Health & welfare' });
+  await dialog.getByLabel(/^Business type name in Swahili/).fill('Maduka ya dawa');
   await dialog.getByLabel(/^Reason · audited/).fill('Fictional category for pharmacy partners.');
   await dialog.getByRole('checkbox').check();
   if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-add.png' });
-  await dialog.getByRole('button', { name: 'Add category', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add business type', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('status').filter({ hasText: '“Pharmacies” was added.' })).toBeVisible();
   await expect(table.getByRole('row', { name: /Pharmacies/ })).toContainText('Health & welfare');
   expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partner-categories', body: { name: 'Pharmacies', name_sw: 'Maduka ya dawa', business_type_id: '5', confirmed: true } });
 
-  await table.getByRole('row', { name: /Restaurants/ }).getByRole('button', { name: 'Link type' }).click();
-  const link = page.getByRole('dialog', { name: 'Link “Restaurants” to a business type' });
-  await link.getByRole('combobox', { name: /^Business type/ }).selectOption({ label: 'Training & business' });
+  await table.getByRole('row', { name: /Restaurants/ }).getByRole('button', { name: 'Set category' }).click();
+  const link = page.getByRole('dialog', { name: 'Put “Restaurants” in a category' });
+  await link.getByRole('combobox', { name: /^Category/ }).selectOption({ label: 'Training & business' });
   await link.getByLabel(/^Reason · audited/).fill('Fictional link for an older category.');
   await link.getByRole('checkbox').check();
-  await link.getByRole('button', { name: 'Save business type' }).click();
+  await link.getByRole('button', { name: 'Save category' }).click();
   await expect(link).toHaveCount(0);
   await expect(table.getByRole('row', { name: /Restaurants/ })).toContainText('Training & business');
   expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partner-categories/1', body: { business_type_id: '6', version: 1, confirmed: true } });
@@ -226,27 +226,27 @@ test('Categories tab deletes an unused category and an empty business type after
 
   await table.getByRole('row', { name: /Car wash/ }).getByRole('button', { name: 'More actions Car wash' }).click();
   if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-delete-menu.png' });
-  await page.getByRole('menuitem', { name: 'Delete category…' }).click();
-  await remove('Delete category: Car wash');
+  await page.getByRole('menuitem', { name: 'Delete business type…' }).click();
+  await remove('Delete business type: Car wash');
   await expect(page.getByRole('alert').filter({ hasText: 'Partners still use “Car wash”' })).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(5);
 
   await table.getByRole('row', { name: /Fuel stations/ }).getByRole('button', { name: 'More actions Fuel stations' }).click();
-  await page.getByRole('menuitem', { name: 'Delete category…' }).click();
-  await remove('Delete category: Fuel stations');
-  await expect(page.getByRole('status').filter({ hasText: 'Category “Fuel stations” was deleted.' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Delete business type…' }).click();
+  await remove('Delete business type: Fuel stations');
+  await expect(page.getByRole('status').filter({ hasText: 'Business type “Fuel stations” was deleted.' })).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(4);
   expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partner-categories/2/deletion', body: { version: 1, confirmed: true } });
 
   await page.getByRole('button', { name: 'Maintenance & repairs · 1' }).click();
-  await expect(page.getByText('To delete Maintenance & repairs, move or delete its categories first.')).toBeVisible();
+  await expect(page.getByText('To delete Maintenance & repairs, move or delete its business types first.')).toBeVisible();
   await expect(page.getByText('Maintenance & spare parts.')).toBeVisible();
   if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-benefits.png' });
   await page.getByRole('button', { name: 'Insurance · 0' }).click();
   if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-delete-type.png' });
-  await page.getByRole('button', { name: 'Delete business type…' }).click();
-  await remove('Delete business type: Insurance');
-  await expect(page.getByRole('status').filter({ hasText: 'Business type “Insurance” was deleted.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete category…' }).click();
+  await remove('Delete category: Insurance');
+  await expect(page.getByRole('status').filter({ hasText: 'Category “Insurance” was deleted.' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Insurance ·/ })).toHaveCount(0);
   expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/business-types/3/deletion', body: { version: 1, confirmed: true } });
   if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-deleted.png', fullPage: true });

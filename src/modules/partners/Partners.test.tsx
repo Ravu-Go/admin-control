@@ -56,7 +56,7 @@ describe('Partner form', { timeout: 20_000 }, () => {
     const saved = vi.fn();
     wrap(<PartnerForm onSaved={saved} onCancel={vi.fn()}/>);
     await user.type(screen.getByLabelText('Business name'), 'Example Café');
-    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    const picker = await screen.findByRole('combobox', { name: 'Business type' });
     await vi.waitFor(() => expect(picker).toBeEnabled());
     await user.type(picker, 'migah');
     await user.click(await screen.findByRole('option', { name: /Restaurants/ }));
@@ -121,26 +121,26 @@ describe('Partner form', { timeout: 20_000 }, () => {
     const user = userEvent.setup();
     vi.mocked(createPartnerCategory).mockResolvedValue(category('3', 'Pharmacies', 'Maduka ya dawa'));
     wrap(<PartnerForm partner={partner({ category: 'Restaurants' })} onSaved={vi.fn()} onCancel={vi.fn()}/>);
-    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    const picker = await screen.findByRole('combobox', { name: 'Business type' });
     await vi.waitFor(() => expect(picker).toHaveValue('Restaurants'));
     await vi.waitFor(() => expect(picker).toBeEnabled());
     await user.clear(picker);
     await user.type(picker, 'restaurants');
-    expect(screen.queryByRole('option', { name: /as a new category/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /as a new business type/ })).not.toBeInTheDocument();
     await user.clear(picker);
     await user.type(picker, ' Pharmacies');
-    await user.click(await screen.findByRole('option', { name: 'Add “Pharmacies” as a new category' }));
-    const dialog = screen.getByRole('dialog', { name: 'Add partner category' });
-    expect(within(dialog).getByLabelText(/^Category name in English/)).toHaveValue('Pharmacies');
-    await user.click(within(dialog).getByRole('button', { name: 'Add category' }));
+    await user.click(await screen.findByRole('option', { name: 'Add “Pharmacies” as a new business type' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add business type' });
+    expect(within(dialog).getByLabelText(/^Business type name in English/)).toHaveValue('Pharmacies');
+    await user.click(within(dialog).getByRole('button', { name: 'Add business type' }));
     expect(within(dialog).getAllByText('Required.')).toHaveLength(1);
-    expect(within(dialog).getByText('Choose a business type.')).toBeInTheDocument();
-    await vi.waitFor(() => expect(within(dialog).getByLabelText(/^Business type/)).toBeEnabled());
-    await user.selectOptions(within(dialog).getByLabelText(/^Business type/), '5');
-    await user.type(within(dialog).getByLabelText(/^Category name in Swahili/), 'Maduka ya dawa');
+    expect(within(dialog).getByText('Choose a category.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(within(dialog).getByLabelText(/^Category/)).toBeEnabled());
+    await user.selectOptions(within(dialog).getByLabelText(/^Category/), '5');
+    await user.type(within(dialog).getByLabelText(/^Business type name in Swahili/), 'Maduka ya dawa');
     await user.type(within(dialog).getByLabelText(/^Reason · audited/), 'Fictional new partner category.');
     await user.click(within(dialog).getByRole('checkbox'));
-    await user.click(within(dialog).getByRole('button', { name: 'Add category' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add business type' }));
     await vi.waitFor(() => expect(picker).toHaveValue('Pharmacies'));
     expect(vi.mocked(createPartnerCategory).mock.calls[0]![0]).toEqual({ name: 'Pharmacies', name_sw: 'Maduka ya dawa', business_type_id: '5', reason: 'Fictional new partner category.', confirmed: true });
     expect(editPartner).not.toHaveBeenCalled();
@@ -151,7 +151,7 @@ describe('Partner form', { timeout: 20_000 }, () => {
     vi.mocked(loadPartnerCategories).mockResolvedValueOnce([category('1', 'Restaurants', 'Migahawa'), { ...category('2', 'Tyres', 'Matairi'), business_type_id: '6' },
       { ...category('3', 'Pharmacies', 'Maduka ya dawa'), business_type_id: '5' }]);
     wrap(<PartnerForm partner={partner({ category: 'Restaurants' })} onSaved={vi.fn()} onCancel={vi.fn()}/>);
-    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    const picker = await screen.findByRole('combobox', { name: 'Business type' });
     await vi.waitFor(() => expect(picker).toBeEnabled());
     await user.clear(picker);
     await user.type(picker, 'health');
@@ -162,9 +162,9 @@ describe('Partner form', { timeout: 20_000 }, () => {
   it('keeps a legacy category that is not in the list selected', async () => {
     const user = userEvent.setup();
     wrap(<PartnerForm partner={partner({ category: 'Old spelling' })} onSaved={vi.fn()} onCancel={vi.fn()}/>);
-    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    const picker = await screen.findByRole('combobox', { name: 'Business type' });
     await vi.waitFor(() => expect(picker).toHaveValue('Old spelling'));
-    await user.click(screen.getByRole('button', { name: 'Show categories' }));
+    await user.click(screen.getByRole('button', { name: 'Show business types' }));
     expect(await screen.findByRole('option', { name: /Old spelling.*Not in the managed list/ })).toBeInTheDocument();
   });
 
@@ -172,12 +172,12 @@ describe('Partner form', { timeout: 20_000 }, () => {
     const user = userEvent.setup();
     permissions.list = ['marketplace.read'];
     wrap(<PartnerForm partner={partner()} onSaved={vi.fn()} onCancel={vi.fn()}/>);
-    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    const picker = await screen.findByRole('combobox', { name: 'Business type' });
     await vi.waitFor(() => expect(picker).toBeEnabled());
     await user.clear(picker);
     await user.type(picker, 'Pharmacies');
-    expect(await screen.findByText('No category matches “Pharmacies”.')).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: /as a new category/ })).not.toBeInTheDocument();
+    expect(await screen.findByText('No business type matches “Pharmacies”.')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /as a new business type/ })).not.toBeInTheDocument();
   });
 
   it('builds a command that drops a branch’s own values once its switch is back on', () => {
@@ -289,7 +289,7 @@ describe('Partner directory actions', () => {
       owner: { name: 'Asha Merchant', email_masked: 'a***@example.test', phone_masked: null, status: 'active' } })]));
     wrap(<PartnersScreen/>, '/partners');
     const table = await screen.findByRole('table');
-    expect(within(table).getByRole('columnheader', { name: 'Business category' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Business type' })).toBeInTheDocument();
     expect(within(table).getByText('Asha Merchant').tagName).toBe('STRONG');
     expect(within(table).getByText('Example Café')).toBeInTheDocument();
     expect(within(table).getByText('a***@example.test')).toBeInTheDocument();
@@ -351,12 +351,12 @@ describe('Business types and categories', () => {
     vi.mocked(loadPartnerCategories).mockResolvedValueOnce(linked());
     wrap(<CategoriesPanel/>);
     const table = await screen.findByRole('table');
-    expect(within(table).getByRole('columnheader', { name: 'Business type' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Category' })).toBeInTheDocument();
     expect(within(table).getByText('Not linked yet')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Health & welfare · 1' }));
     expect(within(table).getByText('Pharmacy')).toBeInTheDocument();
     expect(within(table).queryByText('Tyres')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'No business type · 1' }));
+    await user.click(screen.getByRole('button', { name: 'No category · 1' }));
     expect(within(table).getByText('Food and Beverage')).toBeInTheDocument();
     expect(within(table).queryByText('Pharmacy')).not.toBeInTheDocument();
   });
@@ -366,12 +366,12 @@ describe('Business types and categories', () => {
     vi.mocked(loadPartnerCategories).mockResolvedValue(linked());
     vi.mocked(updatePartnerCategory).mockResolvedValue({ ...category('3', 'Food and Beverage', 'Chakula na Vinywaji'), business_type_id: '6', version: 2 });
     wrap(<CategoriesPanel/>);
-    await user.click(await screen.findByRole('button', { name: 'Link type Food and Beverage' }));
-    const dialog = screen.getByRole('dialog', { name: 'Link “Food and Beverage” to a business type' });
-    await user.selectOptions(within(dialog).getByLabelText('Business type'), 'Spare parts');
+    await user.click(await screen.findByRole('button', { name: 'Set category Food and Beverage' }));
+    const dialog = screen.getByRole('dialog', { name: 'Put “Food and Beverage” in a category' });
+    await user.selectOptions(within(dialog).getByLabelText('Category'), 'Spare parts');
     await user.type(within(dialog).getByLabelText(/^Reason · audited/), 'Fictional business type link.');
     await user.click(within(dialog).getByRole('checkbox'));
-    await user.click(within(dialog).getByRole('button', { name: 'Save business type' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save category' }));
     await vi.waitFor(() => expect(updatePartnerCategory).toHaveBeenCalled());
     expect(vi.mocked(updatePartnerCategory).mock.calls[0]!.slice(0, 2)).toEqual(['3', { business_type_id: '6', version: 1, reason: 'Fictional business type link.', confirmed: true }]);
     expect(await screen.findByRole('status')).toHaveTextContent('“Food and Beverage” is now under Spare parts.');
@@ -383,8 +383,8 @@ describe('Business types and categories', () => {
     vi.mocked(deletePartnerCategory).mockResolvedValue({ deleted: true });
     wrap(<CategoriesPanel/>);
     await user.click(await screen.findByRole('button', { name: 'More actions Tyres' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete category…' }));
-    const confirm = screen.getByRole('dialog', { name: 'Delete category: Tyres' });
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete business type…' }));
+    const confirm = screen.getByRole('dialog', { name: 'Delete business type: Tyres' });
     await user.type(within(confirm).getByLabelText(/^Reason/), 'Fictional category no longer offered.');
     await user.click(within(confirm).getByRole('checkbox'));
     await user.click(within(confirm).getByRole('button', { name: 'Confirm' }));
@@ -394,7 +394,7 @@ describe('Business types and categories', () => {
     await vi.waitFor(() => expect(deletePartnerCategory).toHaveBeenCalled());
     expect(reauthenticateStaff).toHaveBeenCalledWith({ action: 'marketplace.manage', password: 'Fictional password' }, expect.any(AbortSignal));
     expect(vi.mocked(deletePartnerCategory).mock.calls[0]!.slice(0, 2)).toEqual(['2', { version: 1, reason: 'Fictional category no longer offered.', confirmed: true }]);
-    expect(await screen.findByRole('status')).toHaveTextContent('Category “Tyres” was deleted.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Business type “Tyres” was deleted.');
   });
 
   it('says what to move first when partners still use the category', async () => {
@@ -404,14 +404,14 @@ describe('Business types and categories', () => {
     vi.mocked(deletePartnerCategory).mockRejectedValue(new StaffAuthError(409, 'category_in_use'));
     wrap(<CategoriesPanel/>);
     await user.click(await screen.findByRole('button', { name: 'More actions Pharmacy' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete category…' }));
-    const confirm = screen.getByRole('dialog', { name: 'Delete category: Pharmacy' });
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete business type…' }));
+    const confirm = screen.getByRole('dialog', { name: 'Delete business type: Pharmacy' });
     await user.type(within(confirm).getByLabelText(/^Reason/), 'Fictional category no longer offered.');
     await user.click(within(confirm).getByRole('checkbox'));
     await user.click(within(confirm).getByRole('button', { name: 'Confirm' }));
     await user.type(within(await screen.findByRole('dialog')).getByLabelText('Current password'), 'Fictional password');
     await user.click(screen.getByRole('button', { name: 'Verify and continue' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Partners still use “Pharmacy”, so it was not deleted. Move them to another category first.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Partners still use “Pharmacy”, so it was not deleted. Move them to another business type first.');
   });
 
   it('offers to delete a business type only once no category is under it', async () => {
@@ -421,11 +421,11 @@ describe('Business types and categories', () => {
     vi.mocked(deleteBusinessType).mockResolvedValue({ deleted: true });
     wrap(<CategoriesPanel/>);
     await user.click(await screen.findByRole('button', { name: 'Health & welfare · 1' }));
-    expect(screen.getByText('To delete Health & welfare, move or delete its categories first.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete business type…' })).not.toBeInTheDocument();
+    expect(screen.getByText('To delete Health & welfare, move or delete its business types first.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete category…' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Spare parts · 0' }));
-    await user.click(screen.getByRole('button', { name: 'Delete business type…' }));
-    const confirm = screen.getByRole('dialog', { name: 'Delete business type: Spare parts' });
+    await user.click(screen.getByRole('button', { name: 'Delete category…' }));
+    const confirm = screen.getByRole('dialog', { name: 'Delete category: Spare parts' });
     await user.type(within(confirm).getByLabelText(/^Reason/), 'Fictional business type no longer offered.');
     await user.click(within(confirm).getByRole('checkbox'));
     await user.click(within(confirm).getByRole('button', { name: 'Confirm' }));
@@ -433,7 +433,7 @@ describe('Business types and categories', () => {
     await user.click(screen.getByRole('button', { name: 'Verify and continue' }));
     await vi.waitFor(() => expect(deleteBusinessType).toHaveBeenCalled());
     expect(vi.mocked(deleteBusinessType).mock.calls[0]!.slice(0, 2)).toEqual(['6', { version: 1, reason: 'Fictional business type no longer offered.', confirmed: true }]);
-    expect(await screen.findByRole('status')).toHaveTextContent('Business type “Spare parts” was deleted.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Category “Spare parts” was deleted.');
   });
 
   it('hides delete from staff who cannot manage partners', async () => {
@@ -451,14 +451,14 @@ describe('Business types and categories', () => {
     wrap(<CategoriesPanel/>);
     await user.click(await screen.findByRole('button', { name: 'Health & Welfare · 1' }));
     expect(screen.getByText('Member benefits').parentElement).toHaveTextContent('Member benefits Health & welfare.');
-    await user.click(screen.getByRole('button', { name: 'Add business type' }));
-    const dialog = screen.getByRole('dialog', { name: 'Add business type' });
+    await user.click(screen.getByRole('button', { name: 'Add category' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add category' });
     await user.type(within(dialog).getByLabelText('Name in English'), 'Fuel & Energy');
     await user.type(within(dialog).getByLabelText('Name in Swahili'), 'Mafuta na nishati');
     await user.type(within(dialog).getByLabelText(/^Member benefits in English/), 'Member savings.');
     await user.type(within(dialog).getByLabelText(/^Reason · audited/), 'Fictional new business type.');
     await user.click(within(dialog).getByRole('checkbox'));
-    await user.click(within(dialog).getByRole('button', { name: 'Add business type' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add category' }));
     await vi.waitFor(() => expect(createBusinessType).toHaveBeenCalled());
     expect(vi.mocked(createBusinessType).mock.calls[0]![0]).toEqual({ name: 'Fuel & Energy', name_sw: 'Mafuta na nishati', benefits: 'Member savings.', benefits_sw: null, reason: 'Fictional new business type.', confirmed: true });
   });

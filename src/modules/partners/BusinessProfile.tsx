@@ -18,7 +18,7 @@ export function BusinessDetailsPanel({ partner }: { partner: Partner }) {
   return <Panel title={text('Business details', 'Taarifa za biashara')} description={text('Contact details are masked. Passwords are never shown: they are stored hashed.', 'Mawasiliano yamefichwa. Nenosiri halionyeshwi kamwe: huhifadhiwa kwa njia fiche.')}>
     <dl className="partner-summary">
       <Fact label={text('Business name', 'Jina la biashara')}>{partner.name}</Fact>
-      <Fact label={text('Category', 'Aina')}>{partner.category}</Fact>
+      <Fact label={text('Business type', 'Aina ya biashara')}>{partner.category}</Fact>
       <Fact label={text('Business phone', 'Simu ya biashara')}>{partner.contact_masked}</Fact>
       <Fact label={text('Registered address', 'Anwani iliyosajiliwa')}>{partner.address}</Fact>
       <Fact label={text('Merchant', 'Mfanyabiashara')}>{owner ? <>{owner.name}{owner.status !== 'active' && <> <StatusBadge status={owner.status === 'deleted' ? 'danger' : 'neutral'} label={ownerStatus(owner.status, text)}/></>}</> : text('No merchant account linked', 'Hakuna akaunti ya mfanyabiashara')}</Fact>
@@ -62,7 +62,7 @@ function LinkedShop({ shop }: { shop: PartnerShopLink }) {
       <dt>{text('Shop', 'Duka')}</dt><dd><Link to={`/partners/shops/${encodeURIComponent(shop.id)}`}>{shop.name}</Link></dd>
       <dt>{text('Status', 'Hali')}</dt><dd><StatusBadge status={statusTone(shop.status)} label={shopStatus(shop.status, text)}/></dd>
       {full && <>
-        <dt>{text('Category', 'Aina')}</dt><dd>{full.business_category}</dd>
+        <dt>{text('Business type', 'Aina ya biashara')}</dt><dd>{full.business_category}</dd>
         <dt>{text('Shop phone', 'Simu ya duka')}</dt><dd>{full.contact_masked}</dd>
         <dt>{text('Address', 'Anwani')}</dt><dd>{full.address} · {full.area_code}</dd>
         <dt>{text('Listing consent', 'Ridhaa ya kuorodheshwa')}</dt><dd>{full.consent_confirmed ? <StatusBadge status="success" label={text('Confirmed', 'Imethibitishwa')}/> : <StatusBadge status="danger" label={text('Not confirmed', 'Haijathibitishwa')}/>}</dd>
