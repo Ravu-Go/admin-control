@@ -19,7 +19,7 @@ const ALL = 'all';
 const UNLINKED = 'unlinked';
 
 /**
- * Business types and the partner categories under them (e.g. Health & welfare > Pharmacy), with the audited
+ * Business types and the partner categories under them (e.g. Health & Welfare > Pharmacies), with the audited
  * Add business type, Add category and Change business type forms for staff who manage partners. Deleting a category
  * (row menu) or an empty business type (shown when the filter picks it) needs a reason and fresh step-up proof.
  */
@@ -42,6 +42,7 @@ export function CategoriesPanel() {
   const types = useMemo(() => typesResult.data ?? [], [typesResult.data]);
   const byId = useMemo(() => new Map(types.map(type => [type.id, type])), [types]);
   const typeName = (type: BusinessType | undefined) => type ? (sw ? type.name_sw : type.name) : '';
+  const benefitsOf = (type: BusinessType) => (sw ? type.benefits_sw ?? type.benefits : type.benefits) ?? '';
   const categories = useMemo(() => result.data ?? [], [result.data]);
   // The lists are small and unpaged, so search and the business type filter run here. Rows sort by business type, then name.
   const rows = useMemo(() => {
@@ -86,7 +87,7 @@ export function CategoriesPanel() {
   const count = narrowed ? text(`${rows.length} of ${total} categories`, `Aina ${rows.length} kati ya ${total}`) : text(`${total} categories`, `Aina ${total}`);
   const filteredType = byId.get(typeFilter);
   return <Panel title={text('Business types and categories', 'Aina za biashara na makundi')}
-    info={<><p>{text('Every partner category sits under one business type, for example Pharmacy under Health & welfare. Business types are the sections riders see in the app. Each has an English and a Swahili name.', 'Kila aina ya mshirika iko chini ya aina moja ya biashara, kwa mfano Duka la dawa chini ya Afya na ustawi. Aina za biashara ni sehemu ambazo madereva huziona kwenye programu. Kila moja ina jina la Kiingereza na la Kiswahili.')}</p>
+    info={<><p>{text('Every partner category sits under one business type, for example Pharmacies under Health & Welfare. Business types are the sections riders see in the app. Each has an English and a Swahili name and can list what members get; choose a type in the filter to see its benefits.', 'Kila aina ya mshirika iko chini ya aina moja ya biashara, kwa mfano Maduka ya dawa chini ya Afya na ustawi. Aina za biashara ni sehemu ambazo madereva huziona kwenye programu. Kila moja ina jina la Kiingereza na la Kiswahili na inaweza kuonyesha manufaa kwa wanachama; chagua aina kwenye kichujio kuona manufaa yake.')}</p>
       <p>{text('Adding, moving or deleting a business type or category is audited and needs a reason. Deleting also asks you to confirm your identity. Names cannot be changed here yet.', 'Kuongeza, kuhamisha au kufuta aina ya biashara au aina hukaguliwa na huhitaji sababu. Kufuta pia kunakuomba uthibitishe utambulisho wako. Majina hayawezi kubadilishwa hapa kwa sasa.')}</p>
       <p>{text('A category can be deleted only when no partner uses it, and a business type only when no category is under it. To delete a business type, choose it in the filter.', 'Aina inaweza kufutwa tu ikiwa hakuna mshirika anayeitumia, na aina ya biashara tu ikiwa hakuna aina chini yake. Ili kufuta aina ya biashara, ichague kwenye kichujio.')}</p></>}>
     <ListToolbar count={count}
@@ -95,11 +96,12 @@ export function CategoriesPanel() {
         <Button kind="secondary" onClick={() => { setNotice(''); setAddingType(true); }}>{text('Add business type', 'Ongeza aina ya biashara')}</Button>
         <Button onClick={() => { setNotice(''); setAdding(true); }}>{text('Add category', 'Ongeza aina')}</Button></> : undefined}/>
     <ListToolbar filter={{ label: text('Business type', 'Aina ya biashara'), value: typeFilter, onChange: setTypeFilter, options: filterOptions }}/>
-    {canManage && filteredType && <div className="category-type-bar">
-      {countFor(filteredType.id) === 0
+    {filteredType && (benefitsOf(filteredType) || canManage) && <div className="category-type-bar">
+      {benefitsOf(filteredType) && <p className="category-benefits"><strong>{text('Member benefits', 'Manufaa kwa wanachama')}</strong> {benefitsOf(filteredType)}</p>}
+      {!canManage ? null : countFor(filteredType.id) === 0
         ? <Button kind="ghost" className="category-type-delete" onClick={() => startDelete({ kind: 'type', id: filteredType.id, name: typeName(filteredType), version: filteredType.version })}>
           {text('Delete business type…', 'Futa aina ya biashara…')}</Button>
-        : <p>{text(`To delete ${typeName(filteredType)}, move or delete its categories first.`, `Ili kufuta ${typeName(filteredType)}, hamisha au futa aina zake kwanza.`)}</p>}
+        : <p className="category-type-hint">{text(`To delete ${typeName(filteredType)}, move or delete its categories first.`, `Ili kufuta ${typeName(filteredType)}, hamisha au futa aina zake kwanza.`)}</p>}
     </div>}
     {notice && <p role="status" className="category-added">{notice}</p>}
     {failure && <p role="alert" className="category-failure">{failure}</p>}

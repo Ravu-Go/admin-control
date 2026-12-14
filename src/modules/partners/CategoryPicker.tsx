@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Combobox } from '@base-ui/react/combobox';
 import { useQuery } from '@tanstack/react-query';
-import { loadPartnerCategories } from '../../api/partners';
+import { loadBusinessTypes, loadPartnerCategories } from '../../api/partners';
 import { AddCategoryDialog } from './AddCategoryDialog';
 import { Icon } from '../../design/Icon';
 import { useCopy, useExpiry } from './partner-copy';
@@ -11,7 +11,8 @@ const fold = (value: string) => value.normalize('NFKD').replace(/\p{Diacritic}/g
 
 /**
  * Category choice for the partner form: one searchable field (base-ui Combobox) over the managed list,
- * pre-selected with the partner's current category. Staff who may manage partners get an
+ * pre-selected with the partner's current category. Each option names its business type and the list runs type by type,
+ * so typing a business type (e.g. "Health") narrows to its categories. Staff who may manage partners get an
  * "Add “…” as a new category" option for whatever they typed, which opens the audited add form pre-filled.
  * A legacy value missing from the list stays selected so opening an older partner never silently changes it.
  */
@@ -22,12 +23,19 @@ export function CategoryPicker({ id, value, onChange, invalid, describedBy, disa
   const [adding, setAdding] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const result = useQuery({ queryKey: ['partner-categories'], queryFn: ({ signal }) => loadPartnerCategories(signal), retry: false });
+  const types = useQuery({ queryKey: ['business-types'], queryFn: ({ signal }) => loadBusinessTypes(signal), retry: false });
   useExpiry(result.error);
   const options = useMemo<Option[]>(() => {
-    const list = (result.data ?? []).map(category => ({ value: category.name, label: sw && category.name_sw ? category.name_sw : category.name, detail: sw ? category.name : category.name_sw ?? undefined }));
+    const byId = new Map((types.data ?? []).map(type => [type.id, sw ? type.name_sw : type.name]));
+    const typeOf = (id: string | null) => (id && byId.get(id)) || '';
+    const list = [...(result.data ?? [])]
+      .sort((a, b) => { const left = typeOf(a.business_type_id), right = typeOf(b.business_type_id);
+        return left !== right ? (!left ? 1 : !right ? -1 : left.localeCompare(right)) : a.name.localeCompare(b.name); })
+      .map(category => ({ value: category.name, label: sw && category.name_sw ? category.name_sw : category.name,
+        detail: [typeOf(category.business_type_id), sw ? category.name : category.name_sw].filter(Boolean).join(' · ') || undefined }));
     return value && !list.some(option => option.value === value) ? [{ value, label: value, detail: sw ? 'Haipo kwenye orodha' : 'Not in the managed list' }, ...list] : list;
     // Keep option identity stable between renders: a new selected object makes the combobox reset what was typed.
-  }, [result.data, sw, value]);
+  }, [result.data, types.data, sw, value]);
   const selected = useMemo(() => options.find(option => option.value === value) ?? null, [options, value]);
   const typed = query.trim();
   // Offer "Add …" only for text that is not already a category in either language.

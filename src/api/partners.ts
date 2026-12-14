@@ -123,7 +123,8 @@ export async function deletePartnerCategory(categoryId: string, command: Confirm
     await staffRequest(`${base}/partner-categories/${encodeURIComponent(categoryId)}/deletion`, command, undefined, false, key)).data;
 }
 
-const businessType: z.ZodType<BusinessType> = z.object({ ...metadata, name: z.string().min(1).max(60), name_sw: z.string().min(1).max(60) });
+const businessType: z.ZodType<BusinessType> = z.object({ ...metadata, name: z.string().min(1).max(60), name_sw: z.string().min(1).max(60),
+  benefits: z.string().max(255).nullable(), benefits_sw: z.string().max(255).nullable() });
 export async function loadBusinessTypes(signal?: AbortSignal) {
   return parse(z.object({ data: z.array(businessType) }), await staffRequest(`${base}/business-types`, undefined, signal)).data;
 }

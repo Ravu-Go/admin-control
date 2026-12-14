@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../app/i18n';
 import { loadRegistrationDocuments } from '../../api/partner-documents';
-import { createPartner, createPartnerCategory, deleteBusinessType, deletePartnerCategory, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
+import { createBusinessType, createPartner, createPartnerCategory, deleteBusinessType, loadBusinessTypes, deletePartnerCategory, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
 import { StaffAuthError, reauthenticateStaff } from '../../api/staff-auth';
 import { CategoriesPanel } from './CategoriesPanel';
 import { PartnerForm, partnerCommand } from './PartnerForm';
@@ -17,7 +17,7 @@ vi.mock('../../api/staff-auth', async original => ({ ...await original<typeof im
 const permissions = vi.hoisted(() => ({ list: ['marketplace.read', 'marketplace.manage'] as string[] }));
 vi.mock('../../app/StaffSession', () => ({ useStaffSession: () => ({ clear: vi.fn(), session: { permissions: permissions.list } }) }));
 const category = (id: string, name: string, name_sw: string | null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw, business_type_id: null as string | null });
-const businessType = (id: string, name: string, name_sw: string) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw });
+const businessType = (id: string, name: string, name_sw: string, benefits: string | null = null) => ({ id, version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name, name_sw, benefits, benefits_sw: null });
 vi.mock('../../api/partner-documents', () => ({ loadRegistrationDocuments: vi.fn(async () => ({ data: [], meta: { record_version: 3, business_version: null, server_time: '2026-12-01T08:00:00Z', request_id: null } })), readRegistrationDocument: vi.fn() }));
 vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), loadPartners: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn(),
   loadShops: vi.fn(), loadShop: vi.fn(async () => { throw new Error('not loaded'); }), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn(),
@@ -144,6 +144,19 @@ describe('Partner form', { timeout: 20_000 }, () => {
     await vi.waitFor(() => expect(picker).toHaveValue('Pharmacies'));
     expect(vi.mocked(createPartnerCategory).mock.calls[0]![0]).toEqual({ name: 'Pharmacies', name_sw: 'Maduka ya dawa', business_type_id: '5', reason: 'Fictional new partner category.', confirmed: true });
     expect(editPartner).not.toHaveBeenCalled();
+  });
+
+  it('lists categories type by type and finds them by business type', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadPartnerCategories).mockResolvedValueOnce([category('1', 'Restaurants', 'Migahawa'), { ...category('2', 'Tyres', 'Matairi'), business_type_id: '6' },
+      { ...category('3', 'Pharmacies', 'Maduka ya dawa'), business_type_id: '5' }]);
+    wrap(<PartnerForm partner={partner({ category: 'Restaurants' })} onSaved={vi.fn()} onCancel={vi.fn()}/>);
+    const picker = await screen.findByRole('combobox', { name: 'Category' });
+    await vi.waitFor(() => expect(picker).toBeEnabled());
+    await user.clear(picker);
+    await user.type(picker, 'health');
+    const options = await screen.findAllByRole('option');
+    expect(options.map(option => option.textContent).filter(label => !label?.startsWith('Add'))).toEqual(['PharmaciesHealth & welfare · Maduka ya dawa']);
   });
 
   it('keeps a legacy category that is not in the list selected', async () => {
@@ -429,5 +442,24 @@ describe('Business types and categories', () => {
     wrap(<CategoriesPanel/>);
     await screen.findByRole('table');
     expect(screen.queryByRole('button', { name: /^More actions/ })).not.toBeInTheDocument();
+  });
+  it('shows a business type’s member benefits and adds a type with benefits', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadPartnerCategories).mockResolvedValue(linked());
+    vi.mocked(loadBusinessTypes).mockResolvedValue([businessType('5', 'Health & Welfare', 'Afya na ustawi', 'Health & welfare.'), businessType('6', 'Spare parts', 'Vipuri')]);
+    vi.mocked(createBusinessType).mockResolvedValue(businessType('7', 'Fuel & Energy', 'Mafuta na nishati', 'Member savings.'));
+    wrap(<CategoriesPanel/>);
+    await user.click(await screen.findByRole('button', { name: 'Health & Welfare · 1' }));
+    expect(screen.getByText('Member benefits').parentElement).toHaveTextContent('Member benefits Health & welfare.');
+    await user.click(screen.getByRole('button', { name: 'Add business type' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add business type' });
+    await user.type(within(dialog).getByLabelText('Name in English'), 'Fuel & Energy');
+    await user.type(within(dialog).getByLabelText('Name in Swahili'), 'Mafuta na nishati');
+    await user.type(within(dialog).getByLabelText(/^Member benefits in English/), 'Member savings.');
+    await user.type(within(dialog).getByLabelText(/^Reason · audited/), 'Fictional new business type.');
+    await user.click(within(dialog).getByRole('checkbox'));
+    await user.click(within(dialog).getByRole('button', { name: 'Add business type' }));
+    await vi.waitFor(() => expect(createBusinessType).toHaveBeenCalled());
+    expect(vi.mocked(createBusinessType).mock.calls[0]![0]).toEqual({ name: 'Fuel & Energy', name_sw: 'Mafuta na nishati', benefits: 'Member savings.', benefits_sw: null, reason: 'Fictional new business type.', confirmed: true });
   });
 });

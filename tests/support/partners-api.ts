@@ -68,7 +68,7 @@ export async function mockPartners(page: Page, permissions: components['schemas'
       { id: '3', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Spare parts', name_sw: 'Vipuri', business_type_id: '2' },
       { id: '4', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Car wash', name_sw: null, business_type_id: '1' }] as { id: string; version: number; created_at: string; updated_at: string; created_by: string | null; updated_by: string | null; name: string; name_sw: string | null; business_type_id: string | null }[],
     businessTypes: [['Maintenance & repairs', 'Matengenezo na marekebisho'], ['Spare parts', 'Vipuri'], ['Insurance', 'Bima'], ['Legal assistance', 'Msaada wa kisheria'], ['Health & welfare', 'Afya na ustawi'], ['Training & business', 'Mafunzo na biashara']]
-      .map(([name, name_sw], index) => ({ ...stamp, id: String(index + 1), name: name!, name_sw: name_sw! })).sort((a, b) => a.name.localeCompare(b.name)) };
+      .map(([name, name_sw], index) => ({ ...stamp, id: String(index + 1), name: name!, name_sw: name_sw!, benefits: name === 'Maintenance & repairs' ? 'Maintenance & spare parts.' : null as string | null, benefits_sw: null as string | null })).sort((a, b) => a.name.localeCompare(b.name)) };
   await page.route(/\/api\/v1\/admin\/console\/(partners|shops|merchant-accounts|partner-categories|business-types|offers|redemptions)/, async route => {
     const url = new URL(route.request().url());
     if (route.request().method() === 'GET') state.queries.push(url.pathname.replace('/api/v1/admin/console', '') + url.search);
@@ -106,8 +106,8 @@ export async function mockPartners(page: Page, permissions: components['schemas'
         return route.fulfill({ status: 201, headers, body: JSON.stringify({ data: created, meta }) });
       }
       if (url.pathname.endsWith('/business-types')) {
-        const body = route.request().postDataJSON() as { name: string; name_sw: string };
-        const created = { ...stamp, id: String(state.businessTypes.length + 1), name: body.name, name_sw: body.name_sw };
+        const body = route.request().postDataJSON() as { name: string; name_sw: string; benefits?: string | null; benefits_sw?: string | null };
+        const created = { ...stamp, id: String(state.businessTypes.length + 1), name: body.name, name_sw: body.name_sw, benefits: body.benefits ?? null, benefits_sw: body.benefits_sw ?? null };
         state.businessTypes = [...state.businessTypes, created].sort((a, b) => a.name.localeCompare(b.name));
         return route.fulfill({ status: 201, headers, body: JSON.stringify({ data: created, meta }) });
       }
