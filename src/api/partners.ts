@@ -14,6 +14,7 @@ export type PartnerCategoryCreate = components['schemas']['PartnerCategoryCreate
 export type PartnerCategoryUpdate = components['schemas']['PartnerCategoryUpdate'];
 export type BusinessType = components['schemas']['BusinessType'];
 export type BusinessTypeCreate = components['schemas']['BusinessTypeCreate'];
+export type BusinessTypeUpdate = components['schemas']['BusinessTypeUpdate'];
 export type PartnerStatus = Partner['status'];
 export type ShopStatus = ConsoleShop['status'];
 export type PartnerShopLink = components['schemas']['PartnerShopLink'];
@@ -130,6 +131,10 @@ export async function loadBusinessTypes(signal?: AbortSignal) {
 }
 export async function createBusinessType(command: BusinessTypeCreate, key: string) {
   return parse(z.object({ data: businessType }), await staffRequest(`${base}/business-types`, command, undefined, false, key)).data;
+}
+/** Rename a business type or change its benefits; 409 business_type_exists or version_conflict. */
+export async function updateBusinessType(typeId: string, command: BusinessTypeUpdate, key: string) {
+  return parse(z.object({ data: businessType }), await staffRequest(`${base}/business-types/${encodeURIComponent(typeId)}`, command, undefined, false, key, 'PATCH')).data;
 }
 /** Delete a business type with no categories under it; 409 business_type_in_use otherwise. Needs fresh marketplace.manage proof. */
 export async function deleteBusinessType(typeId: string, command: Confirmation, key: string) {

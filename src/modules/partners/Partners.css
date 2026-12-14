@@ -80,12 +80,6 @@
 .category-type small { font-size: 12px; color: var(--color-mutedAccessible); }
 .category-unlinked { color: var(--color-mutedAccessible); font-style: italic; }
 .category-failure { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-button); background: color-mix(in srgb, var(--color-danger) 8%, var(--color-white)); color: var(--color-danger); font-size: 13px; font-weight: 600; }
-.category-type-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: -4px 0 12px; }
-.category-type-bar p { margin: 0; color: var(--color-mutedAccessible); font-size: 13px; line-height: 1.5; }
-.category-type-bar .category-benefits { color: var(--color-ink); max-width: 70ch; }
-.category-type-bar .category-benefits strong { margin-right: 6px; }
-.category-type-hint, .category-type-delete { margin-left: auto !important; }
-.category-type-delete { color: var(--color-danger); }
 .category-empty { display: grid; justify-items: start; gap: 16px; padding: 24px 0 8px; }
 .category-empty p { margin: 0; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }
 .onboarding-empty { margin: 0; padding: 20px 0 8px; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }
@@ -142,3 +136,33 @@
 .partner-directory table { min-width: 880px; }
 .partner-directory td:nth-child(2) { min-width: 200px; }
 .partners-onboarding { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-width: 0; }
+
+/* Categories: one row per category, its business types as chips */
+.category-type .category-type-count { margin-top: 4px; color: var(--color-ink); font-weight: 600; }
+.category-groups td { vertical-align: top; padding-top: 16px; padding-bottom: 16px; }
+.category-groups td:nth-child(2) { min-width: 200px; }
+.category-groups td:nth-child(3) { width: 48%; }
+.category-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.category-chips li { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 10px; border: 1px solid var(--color-line); border-radius: 999px; background: var(--color-light); color: var(--color-ink); font-size: 13px; line-height: 1.3; }
+.category-chips li.is-match { border-color: var(--color-navy); background: var(--color-white); font-weight: 600; }
+.category-chips .category-chips-more { padding: 0; border-style: dashed; background: transparent; }
+.category-chips-more button { min-height: 28px; padding: 3px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--color-navy); font: inherit; font-weight: 600; cursor: pointer; }
+.category-chips-more button:hover { text-decoration: underline; }
+.category-chips-more button:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 1px; }
+.category-benefits-cell { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-width: 36ch; color: var(--color-mutedAccessible); font-size: 13px; line-height: 1.5; }
+
+/* View category dialog */
+.category-view { width: min(680px, 92vw); padding: 28px 32px; }
+.category-view h2 { margin: 0; }
+.category-view h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.category-view-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.category-view-head p { margin: 4px 0 0; color: var(--color-mutedAccessible); }
+.category-view-benefits { margin-bottom: 20px; padding: 14px 16px; border-radius: var(--radius-button); background: var(--color-light); }
+.category-view-benefits p { margin: 0; line-height: 1.5; max-width: 70ch; }
+.category-view-benefits .category-view-meta { margin-top: 8px; font-size: 12px; color: var(--color-mutedAccessible); }
+.category-view-count { margin-top: 4px !important; }
+.category-view-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-line); }
+.category-view-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--color-line); }
+.category-view-list li > span { display: grid; gap: 2px; }
+.category-view-list small { font-size: 12px; color: var(--color-mutedAccessible); }
+@media (max-width: 640px) { .category-view { padding: 20px; } .category-groups td:nth-child(3) { width: auto; } }
