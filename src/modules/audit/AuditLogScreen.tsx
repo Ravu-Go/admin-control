@@ -98,7 +98,7 @@ export function AuditLogScreen() {
       {live && page === 1 && result.dataUpdatedAt > 0 && <p className="audit-updated" role="status">{text('Updated', 'Imesasishwa')} {time(new Date(result.dataUpdatedAt).toISOString())}</p>}
       {result.error && !expired ? <div role="alert" className="audit-error"><p>{denied ? text('You do not have access to the audit log.', 'Huna ruhusa ya kuona kumbukumbu za ukaguzi.') : text('The audit log could not be loaded. Try again.', 'Kumbukumbu za ukaguzi hazikupakiwa. Jaribu tena.')}</p>
         {!denied && <Button kind="secondary" onClick={() => void result.refetch()}>{text('Try again', 'Jaribu tena')}</Button>}</div> : <>
-        <DataTable rows={result.data?.data ?? []} columns={columns} externalPagination filterable={false} loading={result.isPending} previousTimestamp={null}/>
+        <DataTable rows={result.data?.data ?? []} columns={columns} externalPagination pagination={result.data?.perPage ? { page, per_page: result.data.perPage } : null} filterable={false} loading={result.isPending} previousTimestamp={null}/>
         {result.data && <Pager page={page} last={result.data.lastPage} onPage={setPage} labels={{ previous: text('Newer', 'Mapya zaidi'), next: text('Older', 'Ya zamani'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/>}
       </>}
     </Panel>

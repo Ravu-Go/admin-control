@@ -11,7 +11,7 @@
 .payments-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .payments-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .payments-filters label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
-.payments-filters input, .payments-filters select { min-height: 40px; max-width: 100%; }
+.payments-filters input { min-height: 40px; max-width: 100%; } .payments-filters .select-field { max-width: 100%; }
 .payments-caption { color: var(--color-slate-accessible, #626E84); font-size: 12px; line-height: 1.6; }
 .payments-ledger { min-width: 0; }
 .payments-ledger table { min-width: 870px; }
@@ -27,4 +27,4 @@
 .payments-money { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .payments-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 @media (max-width: 1000px) { .payments-metrics, .payments-review-grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 600px) { .payments-screen { gap: 24px; } .payments-toolbar > *, .payments-filters, .payments-filters label { width: 100%; } .payments-filters input, .payments-filters select { width: 100%; } .payments-facts { grid-template-columns: minmax(0, 1fr); gap: 6px; } .payments-facts dd { margin-bottom: 12px; } }
+@media (max-width: 600px) { .payments-screen { gap: 24px; } .payments-toolbar > *, .payments-filters, .payments-filters label { width: 100%; } .payments-filters input { width: 100%; } .payments-filters .select-field { width: 100%; } .payments-facts { grid-template-columns: minmax(0, 1fr); gap: 6px; } .payments-facts dd { margin-bottom: 12px; } }

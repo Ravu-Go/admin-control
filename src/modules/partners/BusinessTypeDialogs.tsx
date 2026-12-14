@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createBusinessType, updatePartnerCategory, type BusinessType, type PartnerCategory } from '../../api/partners';
 import { Button } from '../../design/components';
 import { failureMessage, useCopy } from './partner-copy';
+import { Select } from '../../design/Select';
 
 /** One idempotency key per distinct command, so a retried save of the same values is not applied twice. */
 function useCommandKey() {
@@ -122,10 +123,10 @@ export function ChangeBusinessTypeDialog({ category, types, onCancel, onChanged 
     submitLabel={text('Save business type', 'Hifadhi aina ya biashara')} confirmLabel={text('Partners in this category will be listed under the new business type.', 'Washirika wa aina hii wataorodheshwa chini ya aina mpya ya biashara.')}
     busy={busy} failure={failure} errors={errors} reason={reason} onReason={setReason} confirmed={confirmed} onConfirmed={setConfirmed} onCancel={onCancel} onSubmit={() => void submit()}>
     <label htmlFor={`${id}-type`}>{text('Business type', 'Aina ya biashara')}
-      <select id={`${id}-type`} value={typeId} onChange={event => setTypeId(event.target.value)} disabled={busy} aria-invalid={!!errors.type} aria-describedby={errors.type ? `${id}-type-error` : undefined}>
-        <option value="">{text('Choose a business type', 'Chagua aina ya biashara')}</option>
+      <Select id={`${id}-type`} value={typeId} onChange={event => setTypeId(event.target.value)} disabled={busy} aria-invalid={!!errors.type} aria-describedby={errors.type ? `${id}-type-error` : undefined}>
+        <option value="" disabled>{text('Choose a business type', 'Chagua aina ya biashara')}</option>
         {types.map(type => <option key={type.id} value={type.id}>{sw ? type.name_sw : type.name}</option>)}
-      </select>
+      </Select>
       {errors.type && <span id={`${id}-type-error`} role="alert">{errors.type}</span>}</label>
   </AuditedDialog>;
 }

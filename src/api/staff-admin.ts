@@ -9,7 +9,7 @@ export type Session = components['schemas']['Session'];
 export type Invitation = components['schemas']['StaffInvitation'];
 export type Command = components['schemas']['StaffManagementCommand'];
 export type Area = components['schemas']['ManagementArea'];
-export type Page<T> = { data: T[]; total: number; page: number; lastPage: number };
+export type Page<T> = { data: T[]; total: number; page: number; lastPage: number; perPage?: number };
 const metadata = { id: z.string(), version: z.number().int().positive(), created_at: z.string(), updated_at: z.string(), created_by: z.string().nullable(), updated_by: z.string().nullable() };
 const permission = z.custom<Role['permissions'][number]>(value => typeof value === 'string');
 const staff: z.ZodType<Staff> = z.object({ ...metadata, display_name: z.string(), email_masked: z.string(), role_ids: z.array(z.string()), status: z.enum(['active', 'suspended']), mfa_enrolled: z.boolean() });
@@ -20,8 +20,8 @@ const session: z.ZodType<Session> = z.object({ ...metadata, staff_id: z.string()
 const invitation: z.ZodType<Invitation> = z.object({ ...metadata, email_masked: z.string(), role_id: z.string().nullable(), status: z.enum(['pending', 'accepted', 'revoked', 'expired']), expires_at: z.string() });
 const base = '/api/v1/admin/console/';
 async function page<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<Page<T>> {
-  const result = z.object({ data: z.array(schema), meta: z.object({ pagination: z.object({ total: z.number().int().nonnegative(), page: z.number().int().positive(), last_page: z.number().int().positive() }) }) }).parse(await staffRequest(base + path, undefined, signal));
-  return { data: result.data, total: result.meta.pagination.total, page: result.meta.pagination.page, lastPage: result.meta.pagination.last_page };
+  const result = z.object({ data: z.array(schema), meta: z.object({ pagination: z.object({ total: z.number().int().nonnegative(), page: z.number().int().positive(), last_page: z.number().int().positive(), per_page: z.number().int().positive().optional() }) }) }).parse(await staffRequest(base + path, undefined, signal));
+  return { data: result.data, total: result.meta.pagination.total, page: result.meta.pagination.page, lastPage: result.meta.pagination.last_page, ...(result.meta.pagination.per_page ? { perPage: result.meta.pagination.per_page } : {}) };
 }
 const query = (pageNumber: number, filters: Record<string, string>) => new URLSearchParams({ page: String(pageNumber), ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value.trim())) }).toString();
 /** `q` searches every staff record on the server, not just the loaded page. */
