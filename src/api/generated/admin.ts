@@ -2160,6 +2160,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/business-types/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * rename business type or change its benefits
+         * @description Replaces the English and Swahili names and the benefits lines. Partners store their category name, so a rename moves nothing. Names are unique without regard to case: 409 business_type_exists. Saving the same values changes nothing. 409 version_conflict on a stale version.
+         */
+        patch: operations["update_business_type"];
+        trace?: never;
+    };
     "/api/v1/admin/console/business-types/{type}/deletion": {
         parameters: {
             query?: never;
@@ -8022,6 +8042,20 @@ export interface components {
             /** @enum {boolean} */
             confirmed: true;
             reason: string;
+        };
+        BusinessTypeUpdate: {
+            name: string;
+            name_sw: string;
+            benefits?: string | null;
+            benefits_sw?: string | null;
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+        };
+        update_business_typeResponse: {
+            data: components["schemas"]["BusinessType"];
+            meta: components["schemas"]["Meta"];
         };
         update_partner_categoryResponse: {
             data: components["schemas"]["PartnerCategory"];
@@ -15096,6 +15130,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["create_business_typeResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    update_business_type: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessTypeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["update_business_typeResponse"];
                 };
             };
             401: components["responses"]["Error401"];

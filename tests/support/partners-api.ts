@@ -90,6 +90,13 @@ export async function mockPartners(page: Page, permissions: components['schemas'
       }
       return json({ deleted: true });
     }
+    if (route.request().method() === 'PATCH' && /\/business-types\/\d+$/.test(url.pathname)) {
+      const body = route.request().postDataJSON() as { name: string; name_sw: string; benefits: string | null; benefits_sw: string | null };
+      state.calls.push({ path: url.pathname, body, key: route.request().headers()['idempotency-key'] ?? '' });
+      const id = url.pathname.split('/').at(-1);
+      state.businessTypes = state.businessTypes.map(row => row.id === id ? { ...row, name: body.name, name_sw: body.name_sw, benefits: body.benefits, benefits_sw: body.benefits_sw, version: row.version + 1 } : row);
+      return json(state.businessTypes.find(row => row.id === id));
+    }
     if (route.request().method() === 'PATCH' && /\/partner-categories\/\d+$/.test(url.pathname)) {
       const body = route.request().postDataJSON() as { business_type_id: string };
       state.calls.push({ path: url.pathname, body, key: route.request().headers()['idempotency-key'] ?? '' });

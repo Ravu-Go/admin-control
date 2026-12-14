@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { createBusinessType, updatePartnerCategory, type BusinessType, type PartnerCategory } from '../../api/partners';
+import { createBusinessType, updateBusinessType, updatePartnerCategory, type BusinessType, type PartnerCategory } from '../../api/partners';
 import { Button } from '../../design/components';
 import { failureMessage, useCopy } from './partner-copy';
 import { Select } from '../../design/Select';
@@ -44,13 +44,16 @@ function AuditedDialog({ title, confirmLabel, submitLabel, busy, failure, reason
   </dialog>, document.body);
 }
 
-/** Audited form that adds a business type, the parent level above partner categories (e.g. Health & Welfare), with an optional benefits line. */
-export function AddBusinessTypeDialog({ onCancel, onAdded }: { onCancel: () => void; onAdded: (type: BusinessType) => void }) {
+/**
+ * Audited form that adds a business type (shown as a category, e.g. Health & Welfare) or, given one, renames it and
+ * changes its optional benefits lines.
+ */
+export function AddBusinessTypeDialog({ type, onCancel, onAdded }: { type?: BusinessType; onCancel: () => void; onAdded: (type: BusinessType) => void }) {
   const { text } = useCopy();
   const client = useQueryClient();
   const keyFor = useCommandKey();
   const id = useId();
-  const [values, setValues] = useState({ name: '', name_sw: '', benefits: '', benefits_sw: '', reason: '', confirmed: false });
+  const [values, setValues] = useState({ name: type?.name ?? '', name_sw: type?.name_sw ?? '', benefits: type?.benefits ?? '', benefits_sw: type?.benefits_sw ?? '', reason: '', confirmed: false });
   const [errors, setErrors] = useState<Partial<Record<keyof typeof values, string>>>({});
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,13 +66,15 @@ export function AddBusinessTypeDialog({ onCancel, onAdded }: { onCancel: () => v
     if (!values.confirmed) found.confirmed = text('Confirm before saving.', 'Thibitisha kabla ya kuhifadhi.');
     setErrors(found);
     if (Object.keys(found).length) return;
-    const command = { name: values.name.trim(), name_sw: values.name_sw.trim(), benefits: values.benefits.trim() || null, benefits_sw: values.benefits_sw.trim() || null,
+    const fields = { name: values.name.trim(), name_sw: values.name_sw.trim(), benefits: values.benefits.trim() || null, benefits_sw: values.benefits_sw.trim() || null,
       reason: values.reason.trim(), confirmed: true as const };
     setBusy(true); setFailure('');
     try {
-      const type = await createBusinessType(command, keyFor(command));
+      const saved = type
+        ? await updateBusinessType(type.id, { ...fields, version: type.version }, keyFor({ ...fields, id: type.id, version: type.version }))
+        : await createBusinessType(fields, keyFor(fields));
       await client.invalidateQueries({ queryKey: ['business-types'] });
-      onAdded(type);
+      onAdded(saved);
     } catch (error) {
       setFailure(failureMessage(error, text));
     } finally { setBusy(false); }
@@ -81,8 +86,9 @@ export function AddBusinessTypeDialog({ onCancel, onAdded }: { onCancel: () => v
   const benefits = (name: 'benefits' | 'benefits_sw', label: string) => <label htmlFor={`${id}-${name}`}>{label}
     <textarea id={`${id}-${name}`} rows={2} value={values[name]} onChange={event => setValues(current => ({ ...current, [name]: event.target.value }))} maxLength={255} disabled={busy}
       placeholder={name === 'benefits' ? text('For example: Maintenance & spare parts.', 'Kwa mfano: Matengenezo na vipuri.') : undefined}/></label>;
-  return <AuditedDialog title={text('Add category', 'Ongeza kundi')} submitLabel={text('Add category', 'Ongeza kundi')}
-    confirmLabel={text('I checked this category is not already listed.', 'Nimehakiki kundi hili halipo tayari.')}
+  return <AuditedDialog title={type ? text(`Update ${type.name}`, `Sasisha ${type.name_sw}`) : text('Add category', 'Ongeza kundi')}
+    submitLabel={type ? text('Save changes', 'Hifadhi mabadiliko') : text('Add category', 'Ongeza kundi')}
+    confirmLabel={type ? text('Riders and partners will see the new names and benefits.', 'Madereva na washirika wataona majina na manufaa mapya.') : text('I checked this category is not already listed.', 'Nimehakiki kundi hili halipo tayari.')}
     busy={busy} failure={failure} errors={errors} reason={values.reason} onReason={reason => setValues(current => ({ ...current, reason }))}
     confirmed={values.confirmed} onConfirmed={confirmed => setValues(current => ({ ...current, confirmed }))} onCancel={onCancel} onSubmit={() => void submit()}>
     {input('name', text('Name in English', 'Jina kwa Kiingereza'))}
