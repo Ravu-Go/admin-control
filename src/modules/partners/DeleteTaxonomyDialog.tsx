@@ -21,8 +21,8 @@ export function DeleteTaxonomyDialog({ target, currentVersion, onCancel, onDelet
   const [command, setCommand] = useState<ConfirmedCommand | null>(null);
   const [running, setRunning] = useState(false);
   const title = target.kind === 'category'
-    ? `${text('Delete category', 'Futa aina')}: ${target.name}`
-    : `${text('Delete business type', 'Futa aina ya biashara')}: ${target.name}`;
+    ? `${text('Delete business type', 'Futa aina ya biashara')}: ${target.name}`
+    : `${text('Delete category', 'Futa kundi')}: ${target.name}`;
 
   async function remove(proof: ConfirmedCommand) {
     if (running) return;
@@ -36,9 +36,9 @@ export function DeleteTaxonomyDialog({ target, currentVersion, onCancel, onDelet
     } catch (failure) {
       const code = failure instanceof StaffAuthError ? failure.code : '';
       onFailed(code === 'category_in_use'
-        ? text(`Partners still use “${target.name}”, so it was not deleted. Move them to another category first.`, `Washirika bado wanatumia “${target.name}”, kwa hiyo haikufutwa. Wahamishe kwenda aina nyingine kwanza.`)
+        ? text(`Partners still use “${target.name}”, so it was not deleted. Move them to another business type first.`, `Washirika bado wanatumia “${target.name}”, kwa hiyo haikufutwa. Wahamishe kwenda aina nyingine ya biashara kwanza.`)
         : code === 'business_type_in_use'
-          ? text(`Categories are still listed under “${target.name}”, so it was not deleted. Move them to another business type or delete them first.`, `Bado kuna aina chini ya “${target.name}”, kwa hiyo haikufutwa. Zihamishe kwenda aina nyingine ya biashara au uzifute kwanza.`)
+          ? text(`Business types are still listed under “${target.name}”, so it was not deleted. Move them to another category or delete them first.`, `Bado kuna aina za biashara chini ya “${target.name}”, kwa hiyo halikufutwa. Zihamishe kwenda kundi jingine au uzifute kwanza.`)
           : code === 'version_conflict'
             ? text(`“${target.name}” changed since you opened it. Check the list and try again.`, `“${target.name}” imebadilika tangu uifungue. Angalia orodha ujaribu tena.`)
             : text(`“${target.name}” was not deleted. Reload the list and try again.`, `“${target.name}” haikufutwa. Pakia orodha upya ujaribu tena.`));

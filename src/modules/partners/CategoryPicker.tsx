@@ -49,23 +49,23 @@ export function CategoryPicker({ id, value, onChange, invalid, describedBy, disa
       filter={(option, search) => matches(option, search)} onInputValueChange={next => setQuery(next)}
       onValueChange={option => { if (option?.create) { setAdding(option.label); return; } onChange(option?.value ?? ''); }}>
       <div className="category-combobox" data-invalid={invalid || undefined}>
-        <Combobox.Input id={id} aria-invalid={invalid} aria-describedby={describedBy} placeholder={result.isPending ? text('Loading categories…', 'Inapakia aina…') : canAdd ? text('Search or add a category', 'Tafuta au ongeza aina') : text('Search categories', 'Tafuta aina')}/>
-        <Combobox.Trigger className="category-combobox-trigger" aria-label={text('Show categories', 'Onyesha aina')}><svg className="category-combobox-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></svg></Combobox.Trigger>
+        <Combobox.Input id={id} aria-invalid={invalid} aria-describedby={describedBy} placeholder={result.isPending ? text('Loading business types…', 'Inapakia aina za biashara…') : canAdd ? text('Search or add a business type', 'Tafuta au ongeza aina ya biashara') : text('Search business types', 'Tafuta aina za biashara')}/>
+        <Combobox.Trigger className="category-combobox-trigger" aria-label={text('Show business types', 'Onyesha aina za biashara')}><svg className="category-combobox-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></svg></Combobox.Trigger>
       </div>
       <Combobox.Portal>
         <Combobox.Positioner sideOffset={6} className="category-combobox-positioner">
           <Combobox.Popup className="category-combobox-popup">
-            <Combobox.Empty className="category-combobox-empty">{typed ? text(`No category matches “${typed}”.`, `Hakuna aina inayolingana na “${typed}”.`) : text('No categories yet.', 'Bado hakuna aina.')}</Combobox.Empty>
+            <Combobox.Empty className="category-combobox-empty">{typed ? text(`No business type matches “${typed}”.`, `Hakuna aina ya biashara inayolingana na “${typed}”.`) : text('No business types yet.', 'Bado hakuna aina za biashara.')}</Combobox.Empty>
             <Combobox.List className="category-combobox-list">
               {(option: Option) => option.create
-                ? <Combobox.Item key={option.value} value={option} className="category-combobox-item is-create"><svg className="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"/></svg><span>{text(`Add “${option.label}” as a new category`, `Ongeza “${option.label}” kama aina mpya`)}</span></Combobox.Item>
+                ? <Combobox.Item key={option.value} value={option} className="category-combobox-item is-create"><svg className="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"/></svg><span>{text(`Add “${option.label}” as a new business type`, `Ongeza “${option.label}” kama aina mpya ya biashara`)}</span></Combobox.Item>
                 : <Combobox.Item key={option.value} value={option} className="category-combobox-item"><Combobox.ItemIndicator className="category-combobox-check"><Icon name="check" size={16}/></Combobox.ItemIndicator><span className="category-combobox-label">{option.label}{option.detail && <small>{option.detail}</small>}</span></Combobox.Item>}
             </Combobox.List>
           </Combobox.Popup>
         </Combobox.Positioner>
       </Combobox.Portal>
     </Combobox.Root>
-    {result.isError && <span role="alert">{text('Categories could not be loaded. Reload to try again.', 'Aina hazikupakiwa. Pakia tena ujaribu.')}</span>}
+    {result.isError && <span role="alert">{text('Business types could not be loaded. Reload to try again.', 'Aina za biashara hazikupakiwa. Pakia tena ujaribu.')}</span>}
     {adding !== null && <AddCategoryDialog initialName={adding} onCancel={() => setAdding(null)} onAdded={category => { setAdding(null); onChange(category.name); }}/>}
   </>;
 }

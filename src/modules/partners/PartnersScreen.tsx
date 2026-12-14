@@ -42,7 +42,7 @@ export function PartnersScreen() {
     <PageHeader title={text('Partners & offers', 'Washirika na ofa')} subtitle={text('Marketplace partners and merchant shops · TIN and business licence are required for every business', 'Washirika wa soko na maduka · TIN na leseni ya biashara zinahitajika kwa kila biashara')}
       action={canManage ? <Button onClick={() => navigate('/partners/new')}>{text('Add partner…', 'Ongeza mshirika…')}</Button> : undefined}
       tabs={<Tabs label={text('Partner views', 'Mionekano ya washirika')} idPrefix="partners" value={view} onChange={value => setView(value as typeof view)}
-        items={views.map(id => ({ id, label: ({ partners: text('Partners', 'Washirika'), offers: text('Offers', 'Ofa'), redemptions: text('Redemptions', 'Matumizi'), onboarding: text('Onboarding', 'Uandikishaji'), categories: text('Categories', 'Aina'), deleted: text('Deleted', 'Zilizofutwa'), shops: text('Merchant shops', 'Maduka ya wafanyabiashara') })[id] }))}/>}/>
+        items={views.map(id => ({ id, label: ({ partners: text('Partners', 'Washirika'), offers: text('Offers', 'Ofa'), redemptions: text('Redemptions', 'Matumizi'), onboarding: text('Onboarding', 'Uandikishaji'), categories: text('Categories', 'Makundi'), deleted: text('Deleted', 'Zilizofutwa'), shops: text('Merchant shops', 'Maduka ya wafanyabiashara') })[id] }))}/>}/>
     <TabPanel id={view} idPrefix="partners">{view === 'shops' ? <ShopDirectory/> : view === 'offers' ? <OfferDirectory/> : view === 'redemptions' ? <RedemptionList/>
       : view === 'onboarding' ? <Onboarding/> : view === 'categories' ? <CategoriesPanel/> : view === 'deleted' ? <DeletedDirectory/> : <PartnerDirectory view="partners"/>}</TabPanel>
   </div>;
@@ -81,7 +81,7 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
   const columns: ColumnDef<Partner>[] = [
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <PartnerIdentity partner={row.original}/> },
     { id: 'shop', header: text('Shop', 'Duka'), cell: ({ row }) => <PartnerShops partner={row.original}/> },
-    { id: 'category', header: text('Business category', 'Aina ya biashara'), cell: ({ row }) => row.original.category },
+    { id: 'category', header: text('Business type', 'Aina ya biashara'), cell: ({ row }) => row.original.category },
     { id: 'listing', header: text('Listing', 'Uorodheshaji'), cell: ({ row }) => <StatusBadge status={statusTone(row.original.status)} label={partnerStatusLabel(row.original.status, text)}/> },
     { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => {
       const partner = row.original;
@@ -185,7 +185,7 @@ function ShopDirectory() {
   useExpiry(result.error);
   const columns: ColumnDef<ConsoleShop>[] = [
     { id: 'shop', header: text('Shop', 'Duka'), cell: ({ row }) => <strong>{row.original.name}</strong> },
-    { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.business_category },
+    { id: 'category', header: text('Business type', 'Aina ya biashara'), cell: ({ row }) => row.original.business_category },
     { id: 'registration', header: text('TIN & licence', 'TIN na leseni'), cell: ({ row }) => row.original.tin && row.original.business_licence_number
       ? <StatusBadge status="success" label={text('On file', 'Zipo')}/> : <StatusBadge status="danger" label={text('Missing', 'Hazipo')}/> },
     { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => <StatusBadge status={statusTone(row.original.status)} label={row.original.status === 'pending' ? text('Awaiting review', 'Inasubiri ukaguzi') : statusLabel(row.original.status, text)}/> },

@@ -104,7 +104,7 @@ export function PartnerForm({ partner, onSaved, onCancel }: { partner?: Partner;
       <div className="partner-grid">
         {field('name', text('Business name', 'Jina la biashara'))}
         {/* The label names only the input: wrapping the combobox would pull its hidden controls into the field's name. */}
-        <div className="partner-field"><label htmlFor="partner-category">{text('Category', 'Aina')}</label>
+        <div className="partner-field"><label htmlFor="partner-category">{text('Business type', 'Aina ya biashara')}</label>
           <Controller control={control} name="category" render={({ field: category }) => <Suspense fallback={<input id="partner-category" className="category-combobox-loading" value={category.value} disabled readOnly aria-busy="true"/>}><CategoryPicker id="partner-category" value={category.value} onChange={category.onChange}
             invalid={!!errors.category} describedBy={errors.category ? 'partner-category-error' : undefined} disabled={isSubmitting} canAdd={canAddCategory}/></Suspense>}/>
           {errors.category && <span id="partner-category-error" role="alert">{errors.category.message}</span>}</div>

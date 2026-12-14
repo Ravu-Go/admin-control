@@ -182,7 +182,7 @@ export function Onboarding() {
       : partner.publish_blockers[0] ? blockerLabel(partner.publish_blockers[0], text) : text('Submit for approval', 'Wasilisha kwa idhini');
   const partnerColumns: ColumnDef<Partner>[] = [
     { id: 'partner', header: text('Partner', 'Mshirika'), cell: ({ row }) => <strong>{row.original.name}</strong> },
-    { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.category },
+    { id: 'category', header: text('Business type', 'Aina ya biashara'), cell: ({ row }) => row.original.category },
     { id: 'documents', header: text('Documents', 'Hati'), cell: ({ row }) => {
       const parts = [row.original.business_licence_document && text('Partner licence', 'Leseni ya mshirika'), row.original.shop?.business_licence_document && text('Shop licence', 'Leseni ya duka')].filter(Boolean);
       return parts.length ? <span>{parts.join(' · ')}</span> : <span className="muted">{text('No licence yet', 'Bado hakuna leseni')}</span>;
@@ -196,7 +196,7 @@ export function Onboarding() {
   ];
   const shopColumns: ColumnDef<ConsoleShop>[] = [
     { id: 'shop', header: text('Shop', 'Duka'), cell: ({ row }) => <strong>{row.original.name}</strong> },
-    { id: 'category', header: text('Category', 'Aina'), cell: ({ row }) => row.original.business_category },
+    { id: 'category', header: text('Business type', 'Aina ya biashara'), cell: ({ row }) => row.original.business_category },
     { id: 'documents', header: text('Documents', 'Hati'), cell: ({ row }) => row.original.business_licence_document
       ? <span>{text('Licence on file', 'Leseni ipo')}</span> : <span className="muted">{text('No licence yet', 'Bado hakuna leseni')}</span> },
     { id: 'added', header: text('Registered', 'Ilisajiliwa'), cell: ({ row }) => eatDate(row.original.created_at) },
