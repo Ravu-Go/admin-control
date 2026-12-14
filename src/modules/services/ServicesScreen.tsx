@@ -12,6 +12,7 @@ import { LoadingState } from '../../design/States';
 import { useCopy, useExpiry, type Text } from '../partners/partner-copy';
 import { StaffAuthError } from '../../api/staff-auth';
 import './Services.css';
+import { Select } from '../../design/Select';
 
 function serviceTime(value: string, sw: boolean): string { return new Intl.DateTimeFormat(sw ? 'sw-TZ' : 'en-GB', { timeZone: 'Africa/Dar_es_Salaam', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) + ' EAT'; }
 export function categoryLabel(key: string, text: Text): string { return ({ building_consultation: text('Building consultation', 'Ushauri wa ujenzi'), towing_recovery: text('Towing & recovery', 'Kuvuta na kuokoa magari'), salon: text('Salon & beauty', 'Saluni na urembo'), electrical: text('Electrical', 'Umeme'), plumbing: text('Plumbing', 'Mabomba'), babysitting: text('Childcare', 'Malezi ya watoto') })[key] ?? text('Other service', 'Huduma nyingine'); }
@@ -56,9 +57,9 @@ export function ServicesScreen() {
   <TabPanel id={view} idPrefix="services">
   <form className="service-filters" aria-label={text('Filter services', 'Chuja huduma')} onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); update({ q: String(form.get('q') ?? '').trim() }); }}>
    <label>{text('Search providers', 'Tafuta watoa huduma')}<input key={q} name="q" type="search" defaultValue={q} maxLength={120} placeholder={text('Provider name', 'Jina la mtoa huduma')}/></label>
-   <label>{text('Category', 'Aina')}<select value={category} onChange={event => update({ category: event.target.value })}><option value="">{text('All categories', 'Aina zote')}</option>{categories.map(key => <option key={key} value={key}>{categoryLabel(key, text)}</option>)}</select></label>
-   <label>{text('Area', 'Eneo')}<select value={area} onChange={event => update({ area_code: event.target.value })}><option value="">{text('All permitted areas', 'Maeneo yote yaliyoruhusiwa')}</option>{directory.data?.meta.areas.map(key => <option key={key} value={key}>{key}</option>)}</select></label>
-   {view !== 'disputes' && <label>{text('Status', 'Hali')}<select value={status} onChange={event => update({ status: event.target.value })}><option value="">{text('All statuses', 'Hali zote')}</option>{statuses.map(key => <option key={key} value={key}>{stateLabel(key, text)}</option>)}</select></label>}
+   <label>{text('Category', 'Aina')}<Select density="compact" value={category} onChange={event => update({ category: event.target.value })}><option value="">{text('All categories', 'Aina zote')}</option>{categories.map(key => <option key={key} value={key}>{categoryLabel(key, text)}</option>)}</Select></label>
+   <label>{text('Area', 'Eneo')}<Select density="compact" value={area} onChange={event => update({ area_code: event.target.value })}><option value="">{text('All permitted areas', 'Maeneo yote yaliyoruhusiwa')}</option>{directory.data?.meta.areas.map(key => <option key={key} value={key}>{key}</option>)}</Select></label>
+   {view !== 'disputes' && <label>{text('Status', 'Hali')}<Select density="compact" value={status} onChange={event => update({ status: event.target.value })}><option value="">{text('All statuses', 'Hali zote')}</option>{statuses.map(key => <option key={key} value={key}>{stateLabel(key, text)}</option>)}</Select></label>}
    <Button type="submit">{text('Search', 'Tafuta')}</Button>{(q || category || area || status) && <Button kind="secondary" onClick={() => setParams({ view })}>{text('Clear filters', 'Ondoa vichujio')}</Button>}
   </form>
   {requests.error instanceof StaffAuthError && requests.error.status === 403 ? <Failure error={requests.error} retry={() => { void directory.refetch(); void requests.refetch(); }}/> : directory.isPending ? <LoadingState previousTimestamp={null}/> : directory.isError ? <Failure error={directory.error} retry={() => void directory.refetch()}/> : !directory.data ? null : <>

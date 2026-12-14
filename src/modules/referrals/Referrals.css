@@ -16,7 +16,7 @@
 .referral-table .table-scroll:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
 .referral-filters { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .referral-filters label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
-.referral-filters select { min-height: 40px; max-width: 100%; }
+.referral-filters .select-field { max-width: 100%; }
 .referral-caption { color: var(--color-slate-accessible,#626E84); font-size: 12px; line-height: 1.6; }
 .referral-guardrail { position: relative; padding-left: 56px; }
 .referral-guardrail > svg { position: absolute; left: 20px; top: 22px; }

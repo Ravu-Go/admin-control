@@ -6,8 +6,8 @@
 .report-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
 .report-filter { display: grid; gap: 6px; }
 .report-filters label { display: block; font-size: 12px; font-weight: 600; color: var(--color-mutedAccessible); }
-.report-filters select { min-height: 42px; min-width: 180px; max-width: 100%; border: 2px solid var(--color-line); border-radius: var(--radius-button); background: var(--color-white); font: inherit; font-size: 14px; font-weight: 600; color: var(--color-ink); padding: 8px 12px; }
-.report-filters select:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; }
+.report-filters .select-field { min-width: 180px; max-width: 100%; }
+
 .report-freshness { margin: 0 0 10px auto; font-size: 12px; color: var(--color-mutedAccessible); }
 
 .report-metrics { display: grid; grid-template-columns: repeat(var(--report-cards, 3), minmax(0, 1fr)); gap: 16px; }
@@ -47,5 +47,5 @@
 .report-receipt [role=alert] { color: var(--color-danger); font-size: 13px; }
 
 @media (max-width: 1100px) { .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .report-charts { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 600px) { .report-metrics { grid-template-columns: minmax(0, 1fr); } .report-filter, .report-filters select { width: 100%; } .report-freshness { margin: 0; } .report-bars li { grid-template-columns: minmax(90px, 40%) minmax(0, 1fr) auto; } }
+@media (max-width: 600px) { .report-metrics { grid-template-columns: minmax(0, 1fr); } .report-filter { width: 100%; } .report-filters .select-field { width: 100%; } .report-freshness { margin: 0; } .report-bars li { grid-template-columns: minmax(90px, 40%) minmax(0, 1fr) auto; } }
 @media (prefers-reduced-motion: reduce) { .report-charts > .panel, .report-table-panel, .report-bar-fill { animation: none; } }

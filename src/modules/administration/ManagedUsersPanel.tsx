@@ -12,6 +12,7 @@ import { ListToolbar, Pager, matches } from './ListToolbar';
 import { SegmentedFilter } from '../../design/SegmentedFilter';
 
 import './ManagedUsersPanel.css';
+import { Select } from '../../design/Select';
 
 type Values = Omit<ManagedUserCreate, 'confirmed' | 'reason'>;
 type Props = {
@@ -132,9 +133,9 @@ function MemberEditor({ areas, locale, onCancel, onReview }: { areas: Area[]; lo
     <label>{text('Name', 'Jina')}<input autoFocus required maxLength={120} value={name} onChange={event => setName(event.target.value)}/></label>
     <label>{text('Email', 'Barua pepe')}<input type="email" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)}/></label>
     <label>{text('Phone (+255)', 'Simu (+255)')}<input type="tel" required pattern="\+255[67][0-9]{8}" maxLength={13} value={phone} onChange={event => setPhone(event.target.value)}/></label>
-    <label>{text('Account type', 'Aina ya akaunti')}<select value={kind} onChange={event => setKind(event.target.value as Values['kind'])}><option value="rider">{text('Rider', 'Abiria')}</option><option value="driver">{text('Driver', 'Dereva')}</option><option value="partner">{text('Partner', 'Mshirika')}</option></select></label>
-    <label>{text('Language', 'Lugha')}<select value={language} onChange={event => setLanguage(event.target.value as 'en' | 'sw')}><option value="en">English</option><option value="sw">Kiswahili</option></select></label>
-    <label>{text('Operating area (optional)', 'Eneo la shughuli (si lazima)')}<select value={area} onChange={event => setArea(event.target.value)}><option value="">{text('Not assigned', 'Halijapangwa')}</option>{areas.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+    <label>{text('Account type', 'Aina ya akaunti')}<Select value={kind} onChange={event => setKind(event.target.value as Values['kind'])}><option value="rider">{text('Rider', 'Abiria')}</option><option value="driver">{text('Driver', 'Dereva')}</option><option value="partner">{text('Partner', 'Mshirika')}</option></Select></label>
+    <label>{text('Language', 'Lugha')}<Select value={language} onChange={event => setLanguage(event.target.value as 'en' | 'sw')}><option value="en">English</option><option value="sw">Kiswahili</option></Select></label>
+    <label>{text('Operating area (optional)', 'Eneo la shughuli (si lazima)')}<Select value={area} onChange={event => setArea(event.target.value)}><option value="">{text('Not assigned', 'Halijapangwa')}</option>{areas.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</Select></label>
     <div className="dialog-actions"><Button kind="secondary" onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button><Button type="submit">{text('Confirm creation', 'Thibitisha uundaji')}</Button></div>
   </form></dialog>;
 }
