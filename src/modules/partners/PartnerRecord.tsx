@@ -67,7 +67,7 @@ export function PartnerRecordScreen() {
       action={canManage && partner.status !== 'archived' ? <Button kind="secondary" onClick={() => navigate(`/partners/${encodeURIComponent(partner.id)}/edit`)}>{text('Edit partner…', 'Hariri mshirika…')}</Button> : undefined}/>
     <PartnerRecordTabs partnerId={partner.id} active="profile"/>
     {notice && <p role="status">{notice}</p>}
-    {partner.status === 'archived' && <p role="status">{text('This partner was deleted. Its history is kept; reinstate it from Deleted in the partner directory to make changes.', 'Mshirika huyu amefutwa. Historia yake imehifadhiwa; mrejeshe kutoka Zilizofutwa kwenye orodha ya washirika ili kufanya mabadiliko.')}</p>}
+    {partner.status === 'archived' && <p role="status">{text('This partner was deleted. Its history is kept; a Super Administrator can restore it, or delete it permanently, from Deleted in the partner directory.', 'Mshirika huyu amefutwa. Historia yake imehifadhiwa; Msimamizi Mkuu anaweza kumrejesha, au kumfuta kabisa, kutoka Zilizofutwa kwenye orodha ya washirika.')}</p>}
     <BusinessDetailsPanel partner={partner}/>
     <div className="partner-record-grid">
       <div className="partner-column">

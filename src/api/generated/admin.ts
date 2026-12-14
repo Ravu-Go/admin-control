@@ -2043,7 +2043,7 @@ export interface paths {
         put?: never;
         /**
          * reinstate partner
-         * @description Enable a disabled partner or bring back a deleted one. A disabled partner returns to its earlier status only while its recorded approval still matches the record exactly, otherwise to draft; a deleted partner returns as a draft. 409 partner_not_disabled.
+         * @description Enable a disabled partner or bring back a deleted one. A disabled partner returns to its earlier status only while its recorded approval still matches the record exactly, otherwise to draft; a deleted partner returns as a draft. Bringing back a deleted partner is for a current Super Administrator only (403 otherwise). 409 partner_not_disabled.
          */
         post: operations["reinstate_partner"];
         delete?: never;
@@ -2063,9 +2063,29 @@ export interface paths {
         put?: never;
         /**
          * delete partner
-         * @description Delete by archiving (no hard deletes): the partner leaves the default directory and the member app, any approval is withdrawn, and history is kept. Other partner writes then return 409 partner_archived until it is reinstated.
+         * @description Delete by archiving: the partner leaves the default directory and the member app, any approval is withdrawn, and history is kept. Other partner writes then return 409 partner_archived until a Super Administrator reinstates it or deletes it permanently.
          */
         post: operations["archive_partner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/partners/{partner}/permanent-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Permanently delete a deleted partner
+         * @description Current Super Administrator only, with fresh access.manage proof, reason, confirmation and current version. Only a partner that was already deleted (archived) can be deleted permanently; otherwise 409 partner_not_deleted. Deletes the partner, its locations, language reviews and licence documents; a linked shop is kept. The audit entry partner.deleted_permanently keeps who deleted which partner and why. A partner that offers, offer drafts or offer requests refer to returns 409 partner_in_use and stays deleted.
+         */
+        post: operations["delete_partner_permanently"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14921,6 +14941,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["get_partnerResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    delete_partner_permanently: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                partner: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Partner deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            deleted: true;
+                        };
+                    };
                 };
             };
             401: components["responses"]["Error401"];
