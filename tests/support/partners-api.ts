@@ -56,6 +56,11 @@ export const shopFixture = (id = '31'): Shop => ({
 
 export async function mockPartners(page: Page, permissions: components['schemas']['Bootstrap']['permissions'] = ['marketplace.read', 'marketplace.manage']) {
   await mockStaffApi(page, { authenticated: true, enabledFeatures: ['partners'], permissions });
+  await page.route('**/api/v1/admin/console/auth/step-up', async route => {
+    const headers = { 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type, x-xsrf-token', 'access-control-allow-methods': 'POST, OPTIONS' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    return route.fulfill({ headers, json: { data: { action: route.request().postDataJSON().action, expires_at: new Date(Date.now() + 300000).toISOString() } } });
+  });
   const state = { partner: partnerFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[], queries: [] as string[],
     categories: [
       { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa', business_type_id: null },
@@ -72,6 +77,19 @@ export async function mockPartners(page: Page, permissions: components['schemas'
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     const meta = { server_time: '2026-12-01T10:00:00Z', request_id: 'fixture-request', pagination: { page: 1, per_page: 25, total: 1, last_page: 1 } };
     const json = (data: unknown) => route.fulfill({ status: 200, headers, body: JSON.stringify({ data, meta }) });
+    if (route.request().method() === 'POST' && /\/(partner-categories|business-types)\/\d+\/deletion$/.test(url.pathname)) {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      state.calls.push({ path: url.pathname, body, key: route.request().headers()['idempotency-key'] ?? '' });
+      const id = url.pathname.split('/').at(-2);
+      if (url.pathname.includes('/business-types/')) {
+        if (state.categories.some(row => row.business_type_id === id)) return route.fulfill({ status: 409, headers, body: JSON.stringify({ error: 'business_type_in_use', message: 'In use.' }) });
+        state.businessTypes = state.businessTypes.filter(row => row.id !== id);
+      } else {
+        if (state.categories.find(row => row.id === id)?.name === state.partner.category) return route.fulfill({ status: 409, headers, body: JSON.stringify({ error: 'category_in_use', message: 'In use.' }) });
+        state.categories = state.categories.filter(row => row.id !== id);
+      }
+      return json({ deleted: true });
+    }
     if (route.request().method() === 'PATCH' && /\/partner-categories\/\d+$/.test(url.pathname)) {
       const body = route.request().postDataJSON() as { business_type_id: string };
       state.calls.push({ path: url.pathname, body, key: route.request().headers()['idempotency-key'] ?? '' });

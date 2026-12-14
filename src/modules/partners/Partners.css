@@ -79,6 +79,10 @@
 .category-type { display: grid; gap: 2px; }
 .category-type small { font-size: 12px; color: var(--color-mutedAccessible); }
 .category-unlinked { color: var(--color-mutedAccessible); font-style: italic; }
+.category-failure { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-button); background: color-mix(in srgb, var(--color-danger) 8%, var(--color-white)); color: var(--color-danger); font-size: 13px; font-weight: 600; }
+.category-type-bar { display: flex; justify-content: flex-end; align-items: center; margin: -4px 0 12px; }
+.category-type-bar p { margin: 0; color: var(--color-mutedAccessible); font-size: 13px; }
+.category-type-delete { color: var(--color-danger); }
 .category-empty { display: grid; justify-items: start; gap: 16px; padding: 24px 0 8px; }
 .category-empty p { margin: 0; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }
 .onboarding-empty { margin: 0; padding: 20px 0 8px; max-width: 60ch; color: var(--color-mutedAccessible); line-height: 1.6; }

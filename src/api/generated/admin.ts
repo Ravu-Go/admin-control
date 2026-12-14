@@ -2116,6 +2116,26 @@ export interface paths {
         patch: operations["update_partner_category"];
         trace?: never;
     };
+    "/api/v1/admin/console/partner-categories/{category}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * delete partner category
+         * @description Fresh marketplace.manage proof, reason, confirmation and current version. Partners store the category name, so a category any partner uses (deleted partners included) returns 409 category_in_use; move those partners to another category first. 409 version_conflict on a stale version.
+         */
+        post: operations["delete_partner_category"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/business-types": {
         parameters: {
             query?: never;
@@ -2134,6 +2154,26 @@ export interface paths {
          * @description Names are unique without regard to case: 409 business_type_exists.
          */
         post: operations["create_business_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/business-types/{type}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * delete business type
+         * @description Fresh marketplace.manage proof, reason, confirmation and current version. A business type with any category listed under it returns 409 business_type_in_use; move those categories to another business type or delete them first. 409 version_conflict on a stale version.
+         */
+        post: operations["delete_business_type"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14955,6 +14995,49 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    delete_partner_category: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                category: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            deleted: true;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     list_business_types: {
         parameters: {
             query?: never;
@@ -15007,6 +15090,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["create_business_typeResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    delete_business_type: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Deleted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            deleted: true;
+                        };
+                    };
                 };
             };
             401: components["responses"]["Error401"];
