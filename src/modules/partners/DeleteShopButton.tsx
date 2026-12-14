@@ -5,11 +5,12 @@ import { CriticalActionDialog } from '../../app/CriticalActionDialog';
 import { useStaffSession } from '../../app/StaffSession';
 import { Button, ConfirmDialog, type ConfirmedCommand } from '../../design/components';
 import { useCopy } from './partner-copy';
+import { RowIconAction } from '../../design/RowActions';
 
-type Props = { shop: ConsoleShop; busy: boolean; onDeleted: (name: string) => void };
+type Props = { shop: ConsoleShop; busy: boolean; onDeleted: (name: string) => void; /** A table row's trash icon instead of a labelled button. */ compact?: boolean };
 
 /** Super Administrator only: permanently delete a merchant shop after a named confirmation and fresh step-up proof. */
-export function DeleteShopButton({ shop, busy, onDeleted }: Props) {
+export function DeleteShopButton({ shop, busy, onDeleted, compact = false }: Props) {
   const { text } = useCopy();
   const { session } = useStaffSession();
   const [openedVersion, setOpenedVersion] = useState<number | null>(null);
@@ -36,10 +37,12 @@ export function DeleteShopButton({ shop, busy, onDeleted }: Props) {
   }
 
   return <>
-    <Button kind="secondary" disabled={busy || running} aria-label={`${text('Delete permanently', 'Futa kabisa')} ${shop.name}`}
+    {compact ? <RowIconAction name={`${text('Delete permanently', 'Futa kabisa')} ${shop.name}`} action={{ label: text('Delete permanently…', 'Futa kabisa…'), icon: 'trash', danger: true,
+      disabled: busy || running, onClick: () => { setOpenedVersion(shop.version); setError(null); } }}/>
+      : <Button kind="secondary" disabled={busy || running} aria-label={`${text('Delete permanently', 'Futa kabisa')} ${shop.name}`}
       onClick={() => { setOpenedVersion(shop.version); setError(null); }}>
       {text('Delete permanently…', 'Futa kabisa…')}
-    </Button>
+    </Button>}
     {error && <p role="alert">{error === 'in_use'
       ? text('Offer requests refer to this shop, so it cannot be deleted permanently. Archive it instead.', 'Maombi ya ofa yanahusiana na duka hili, kwa hiyo haliwezi kufutwa kabisa. Lihifadhi badala yake.')
       : text('The shop was not deleted. Reload the list and try again.', 'Duka halikufutwa. Pakia orodha upya ujaribu tena.')}</p>}

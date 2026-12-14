@@ -19,6 +19,7 @@ import { Tabs, TabPanel } from '../../design/Tabs';
 import { Pager } from '../administration/ListToolbar';
 import './Memberships.css';
 import { Select } from '../../design/Select';
+import { RowActions } from '../../design/RowActions';
 
 export function useMembershipCopy() { const { i18n } = useTranslation(); return { locale: i18n.language.startsWith('sw') ? 'sw-TZ' : 'en-TZ', text: (en: string, sw: string) => i18n.language.startsWith('sw') ? sw : en }; }
 export function useMembershipExpiry(error: unknown) { const { clear } = useStaffSession(); useEffect(() => { if (error instanceof StaffAuthError && [401, 419].includes(error.status)) clear(); }, [error, clear]); }
@@ -62,7 +63,10 @@ export function MembershipsScreen() {
     { header: text('Renewal date', 'Tarehe ya kuhuisha'), accessorKey: 'ends_at', cell: ({ row }) => membershipDate(row.original.ends_at, locale) },
     { header: text('Status', 'Hali'), accessorKey: 'period_status', cell: ({ row }) => <MembershipState state={row.original.period_status}/> },
     { header: text('Dispatch', 'Ugawaji'), id: 'dispatch', cell: ({ row }) => <DispatchBlockers blockers={row.original.dispatch_blockers}/> },
-    { header: text('Action', 'Hatua'), id: 'action', cell: ({ row }) => <div className="membership-row-actions"><Link to={`/memberships/${row.original.id}`}>{text('Open renewal', 'Fungua uhuishaji')}</Link>{session?.permissions.includes('memberships.manage') && <Button kind="ghost" disabled={list.isFetching} onClick={() => { setNotice(''); setReminder(row.original); }}>{text('Send reminder', 'Tuma ukumbusho')}</Button>}</div> },
+    { header: text('Actions', 'Hatua'), id: 'action', cell: ({ row }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} primary={[
+      { label: text('Open renewal', 'Fungua uhuishaji'), icon: 'eye', to: `/memberships/${row.original.id}` },
+      { label: text('Send reminder', 'Tuma ukumbusho'), icon: 'bell', hidden: !session?.permissions.includes('memberships.manage'), disabled: list.isFetching, onClick: () => { setNotice(''); setReminder(row.original); } },
+    ]}/> },
   ];
   const rawVehicle = params.get('vehicle'); const vehicle: VehicleType | 'all' = VEHICLES.some(item => item.id === rawVehicle) ? rawVehicle as VehicleType : 'all';
   const fees: FeeView = params.get('fees') === 'monthly' ? 'monthly' : 'annual';

@@ -23,6 +23,7 @@ import { TabPanel, Tabs, useQueryChoice } from '../../design/Tabs';
 import { Pager } from '../administration/ListToolbar';
 import './Trips.css';
 import { Select } from '../../design/Select';
+import { RowActions } from '../../design/RowActions';
 
 function useCopy(){const {i18n}=useTranslation();return {locale:i18n.language.startsWith('sw')?'sw-TZ':'en-TZ',text:(en:string,sw:string)=>i18n.language.startsWith('sw')?sw:en};}
 function useExpiry(error:unknown){const {clear}=useStaffSession();useEffect(()=>{if(error instanceof StaffAuthError&&[401,419].includes(error.status))clear();},[error,clear]);}
@@ -45,7 +46,7 @@ export function TripsQueue(){
     {header:text('Driver / client','Dereva / mteja'),id:'people',cell:({row})=><span>{row.original.driver?.display_name??text('Unassigned','Hajakabidhiwa')} / {row.original.rider?.display_name??'—'}</span>},
     {header:text('Stage','Hatua'),accessorKey:'status',cell:({getValue})=><TripState value={String(getValue())}/>},
     {header:text('Fare','Nauli'),accessorKey:'fare_amount',cell:({getValue})=>money(Number(getValue()),locale)},
-    {header:text('Action','Hatua'),id:'action',cell:({row})=><Link to={`/trips/${row.original.id}`} state={{returnTo:location.pathname+location.search}}>{text('Open trip','Fungua safari')}</Link>},
+    {header:text('Actions','Hatua'),id:'action',cell:({row})=><RowActions moreLabel={text('More actions', 'Vitendo zaidi')} primary={[{label:text('Open trip','Fungua safari'),icon:'eye',to:`/trips/${row.original.id}`,state:{returnTo:location.pathname+location.search}}]}/>},
   ];
   const options=[{id:'live',label:text('Live trips','Safari za sasa')},{id:'scheduled',label:text('Scheduled','Zilizopangwa')},{id:'completed',label:text('Completed','Zilizokamilika')},{id:'exceptions',label:text('Exceptions','Zenye hitilafu')}];
   const data=!result.isError?result.data:undefined;

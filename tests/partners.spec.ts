@@ -28,7 +28,7 @@ test('A17 submit needs a reason and confirmation and sends one versioned command
   await page.getByLabel('Reason · audited').fill('Fictional partner ready for review.');
   await page.getByRole('checkbox', { name: 'I confirm this decision.' }).check();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Recorded');
+  await expect(page.getByRole('status').filter({ hasText: 'Recorded' })).toBeVisible();
   expect(state.calls).toHaveLength(1);
   expect(state.calls[0]?.path).toMatch(/\/partners\/7\/submit$/);
   expect(state.calls[0]?.body).toEqual({ version: 3, confirmed: true, reason: 'Fictional partner ready for review.' });
@@ -49,8 +49,8 @@ test('merchant shops cannot be approved while TIN and licence are missing', asyn
 test('directory row actions: disable and delete need a reason, then the partner appears under Deleted', async ({ page }) => {
   const state = await mockPartners(page, ['marketplace.read', 'marketplace.manage', 'marketplace.approve']);
   await page.goto('/partners');
-  await page.getByRole('button', { name: 'Manage Example Café' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Edit details' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit details Example Café' })).toBeVisible();
+  await page.getByRole('button', { name: 'More actions Example Café' }).click();
   await page.getByRole('menuitem', { name: 'Delete…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Delete partner · archived, history kept');
@@ -63,7 +63,7 @@ test('directory row actions: disable and delete need a reason, then the partner 
   await page.getByRole('tab', { name: 'Deleted' }).click();
   await expect(page.getByRole('link', { name: 'View profile Example Café' })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole('button', { name: 'Manage Example Café' }).click();
+  await page.getByRole('button', { name: 'More actions Example Café' }).click();
   await expect(page.getByRole('menuitem', { name: 'Reinstate…' })).toBeVisible();
 });
 

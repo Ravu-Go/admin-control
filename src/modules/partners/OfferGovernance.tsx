@@ -19,6 +19,7 @@ import { blockerLabel, eatDate, useCopy, useExpiry, type Text } from './partner-
 import './Partners.css';
 import './OfferGovernance.css';
 import { Select } from '../../design/Select';
+import { RowActions } from '../../design/RowActions';
 
 const blank: OfferFields = { title: { en: '', sw: '' }, terms: { en: '', sw: '' }, audience: null, eligible_plans: null, redemption_limit: null, starts_at: null, ends_at: null };
 type PartnerProof = OfferContext['data']['partner'];
@@ -265,10 +266,10 @@ function PartnerOfferList({ partner, rows, canAdd, onOpen, onChanged, onDenied }
     // Partner-listed offers are listing only: staff never publish them again.
     if (item.listed_offer) return <span className="muted">{text('Listed by the partner', 'Imeorodheshwa na mshirika')}</span>;
     if (!manage) return <span className="muted">{text('Waiting for staff', 'Inasubiri wafanyakazi')}</span>;
-    return <span className="offer-request-actions">
-      <Button kind="secondary" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'propose' }); }}>{text('Turn into proposal…', 'Badilisha kuwa pendekezo…')}</Button>
-      <Button kind="ghost" disabled={!!act || requests.isFetching} onClick={() => { setNotice(''); setAct({ item, kind: 'decline' }); }}>{text('Decline…', 'Kataa…')}</Button>
-    </span>;
+    return <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} primary={[
+      { label: text('Turn into proposal…', 'Badilisha kuwa pendekezo…'), icon: 'edit', disabled: !!act || requests.isFetching, onClick: () => { setNotice(''); setAct({ item, kind: 'propose' }); } },
+      { label: text('Decline…', 'Kataa…'), icon: 'ban', danger: true, disabled: !!act || requests.isFetching, onClick: () => { setNotice(''); setAct({ item, kind: 'decline' }); } },
+    ]}/>;
   };
   const columns: ColumnDef<OfferRow>[] = [
     { id: 'offer', header: text('Offer', 'Ofa'), cell: ({ row: { original: row } }) => row.kind === 'draft'
@@ -278,8 +279,8 @@ function PartnerOfferList({ partner, rows, canAdd, onOpen, onChanged, onDenied }
     { id: 'status', header: text('Status', 'Hali'), cell: ({ row: { original: row } }) => row.kind === 'draft' ? status(row.draft) : requestStatus(row.request) },
     { id: 'starts', header: text('Starts · EAT', 'Inaanza · EAT'), cell: ({ row: { original: row } }) => when(row.kind === 'draft' ? row.draft.fields.starts_at : row.request.starts_at) },
     { id: 'ends', header: text('Ends · EAT', 'Inaisha · EAT'), cell: ({ row: { original: row } }) => when(row.kind === 'draft' ? row.draft.fields.ends_at : row.request.ends_at) },
-    { id: 'open', header: text('Action', 'Hatua'), cell: ({ row: { original: row } }) => row.kind === 'draft'
-      ? <Button kind="secondary" onClick={() => onOpen(row.draft.id)}>{row.draft.can_edit ? text('Edit', 'Hariri') : text('Open', 'Fungua')}</Button>
+    { id: 'open', header: text('Actions', 'Hatua'), cell: ({ row: { original: row } }) => row.kind === 'draft'
+      ? <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} primary={[row.draft.can_edit ? { label: text('Edit', 'Hariri'), icon: 'edit', onClick: () => onOpen(row.draft.id) } : { label: text('Open', 'Fungua'), icon: 'eye', onClick: () => onOpen(row.draft.id) }]}/>
       : requestAction(row.request) },
   ];
   const listing = text(' Partner requests that are not live yet, usually because the partner is not verified or the terms are incomplete, show as Waiting for staff: turn one into a proposal to finish it.', ' Maombi ya mshirika ambayo bado hayatumiki, kwa kawaida kwa sababu mshirika hajathibitishwa au masharti hayajakamilika, yanaonyeshwa kama Inasubiri wafanyakazi: yabadilishe kuwa pendekezo ili kuyakamilisha.');

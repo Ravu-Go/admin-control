@@ -94,7 +94,8 @@
   .sessions-table td[data-label] { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
   .sessions-table td[data-label]::before { content: attr(data-label); color: var(--color-mutedAccessible); }
   .sessions-table tbody th { grid-column: 1; grid-row: 1; }
-  .sessions-table td:nth-of-type(3) { grid-column: 2; grid-row: 1; }
+  .sessions-table td.row-number { display: none; }
+  .sessions-table td:nth-of-type(4) { grid-column: 2; grid-row: 1; }
   .session-action { grid-column: 1 / -1; text-align: left; }
   .session-action .button { width: 100%; }
   .session-action small { white-space: normal; }

@@ -12,6 +12,8 @@ async function verify(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Verify and continue' }).click();
 }
 
+const member = 'Fictional managed member';
+
 test('super admin applies an administrator invitation directly', async ({ page }) => {
   const state = await mockStaffManagement(page, { superAdmin: true, ownRequest: true });
   await page.goto('/administration');
@@ -126,10 +128,13 @@ test('owner member disable, enable and closure require confirmation and fresh pr
   await expect(info).toHaveAccessibleDescription(/protected owner role prevents accidental self-lockout/);
   await page.getByRole('tab', { name: 'Users', exact: true }).click();
   const row = page.getByRole('row').filter({ hasText: 'Fictional managed member' });
-  await expect(row.getByRole('button', { name: 'Disable…', exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: `Disable… ${member}`, exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('owner-controls-desktop.png'), fullPage: true });
   for (const [index, action] of ['Disable…', 'Enable…', 'Close account…'].entries()) {
-    await row.getByRole('button', { name: action, exact: true }).click();
+    if (action === 'Close account…') {
+      await row.getByRole('button', { name: `More actions ${member}`, exact: true }).click();
+      await page.getByRole('menuitem', { name: action, exact: true }).click();
+    } else await row.getByRole('button', { name: `${action} ${member}`, exact: true }).click();
     expect(state.statusUpdates).toBe(index);
     await verify(page);
     await expect(page.getByRole('status').filter({ hasText: 'Account status updated.' })).toBeVisible();
@@ -138,14 +143,15 @@ test('owner member disable, enable and closure require confirmation and fresh pr
     expect(state.command).toMatchObject({ confirmed: true, version: index + 1, status: ['suspended','active','closed'][index] });
     expect(state.headers['idempotency-key']).toMatch(/^[a-f0-9-]{36}$/);
   }
-  await expect(row.getByRole('button', { name: 'Disable…', exact: true })).toHaveCount(0);
-  await row.getByRole('button', { name: 'Archive…', exact: true }).click();
+  await expect(row.getByRole('button', { name: `Disable… ${member}`, exact: true })).toHaveCount(0);
+  await row.getByRole('button', { name: `More actions ${member}`, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Archive…', exact: true }).click();
   await verify(page);
   await expect(page.getByRole('status').filter({ hasText: 'Account deleted. Its history is kept.' })).toBeVisible();
   expect(state.command).toMatchObject({ confirmed: true, version: 4, status: 'archived' });
   await expect(row).toHaveCount(0);
   await page.getByRole('button', { name: 'Deleted', exact: true }).click();
-  await expect(page.getByRole('row').filter({ hasText: 'Fictional managed member' }).getByRole('button', { name: 'Reinstate…', exact: true })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: member }).getByRole('button', { name: `Reinstate… ${member}`, exact: true })).toBeVisible();
 });
 
 test('owner archives an open member after confirmation and fresh proof', async ({ page }) => {
@@ -158,7 +164,8 @@ test('owner archives an open member after confirmation and fresh proof', async (
   await page.keyboard.press('Escape');
   await expect(page.getByRole('tooltip').filter({ hasText: 'Deleting archives the account' })).toBeHidden();
   const row = page.getByRole('row').filter({ hasText: 'Fictional managed member' });
-  await row.getByRole('button', { name: 'Archive…', exact: true }).click();
+  await row.getByRole('button', { name: `More actions ${member}`, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Archive…', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Delete account · archived, history kept: Fictional managed member' })).toBeVisible();
   await verify(page);
   await expect(page.getByRole('status').filter({ hasText: 'Account deleted. Its history is kept.' })).toBeVisible();
@@ -175,7 +182,7 @@ test('owner reinstates a deleted member from the Deleted list', async ({ page })
   await expect.poll(() => state.userQueries.at(-1)).toContain('status=archived');
   const row = page.getByRole('row').filter({ hasText: 'Fictional managed member' });
   await expect(row).toContainText('Deleted');
-  await row.getByRole('button', { name: 'Reinstate…', exact: true }).click();
+  await row.getByRole('button', { name: `Reinstate… ${member}`, exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Reinstate account · history kept: Fictional managed member' })).toBeVisible();
   await verify(page);
   await expect(page.getByRole('status').filter({ hasText: 'Account reinstated.' })).toBeVisible();
@@ -191,7 +198,8 @@ test('owner permanently deletes a deleted member; the record stays anonymous and
   await page.goto('/administration/access?tab=users');
   await page.getByRole('button', { name: 'Deleted', exact: true }).click();
   const row = page.getByRole('row').filter({ hasText: 'Fictional managed member' });
-  await row.getByRole('button', { name: 'Delete permanently…', exact: true }).click();
+  await row.getByRole('button', { name: `More actions ${member}`, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Delete permanently…', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Delete permanently · cannot be undone: Fictional managed member' })).toBeVisible();
   await verify(page);
   await expect(page.getByRole('status').filter({ hasText: 'Account permanently deleted.' })).toBeVisible();
@@ -207,12 +215,12 @@ test('a stale member status decision shows conflict and never reports success', 
   state.users.push(memberFixture()); state.statusConflict = true;
   await page.goto('/administration');
   await page.getByRole('tab', { name: 'Users', exact: true }).click();
-  await page.getByRole('button', { name: 'Disable…', exact: true }).click();
+  await page.getByRole('button', { name: `Disable… ${member}`, exact: true }).click();
   await verify(page);
   await expect(page.getByRole('alert').filter({ hasText: 'The record changed.' })).toBeVisible();
   await expect(page.getByText('Account status updated.', { exact: true })).toHaveCount(0);
   expect(state.statusUpdates).toBe(0);
-  await expect(page.getByRole('button', { name: 'Disable…', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Disable… ${member}`, exact: true })).toBeVisible();
 });
 
 test('member controls remain accessible in Swahili on mobile without page overflow', async ({ page }, testInfo) => {
@@ -223,7 +231,7 @@ test('member controls remain accessible in Swahili on mobile without page overfl
   await page.getByRole('tab', { name: 'Users', exact: true }).click();
   await page.getByRole('button', { name: /Switch to Swahili/ }).click();
   const row = page.getByRole('row').filter({ hasText: 'Fictional managed member' });
-  await row.getByRole('button', { name: 'Sitisha…', exact: true }).click();
+  await row.getByRole('button', { name: `Sitisha… ${member}`, exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Sitisha akaunti: Fictional managed member' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('owner-controls-mobile.png'), fullPage: true });
   await page.locator('dialog.confirm-dialog').getByRole('button', { name: 'Ghairi', exact: true }).click();
@@ -244,5 +252,5 @@ test('super admin approves a pending account deletion and the account closes', a
   expect(state.reviews).toBe(1);
   await page.getByRole('tab', { name: 'Users' }).click();
   await page.getByRole('button', { name: 'Deleted', exact: true }).click();
-  await expect(page.getByRole('row').filter({ hasText: 'Fictional rider member' }).getByRole('button', { name: 'Reinstate…', exact: true })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Fictional rider member' }).getByRole('button', { name: 'Reinstate… Fictional rider member', exact: true })).toBeVisible();
 });

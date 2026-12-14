@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { Page, Session, Staff } from '../../api/staff-admin';
-import { Button, Panel, StatusBadge } from '../../design/components';
+import { Panel, StatusBadge } from '../../design/components';
 import { Icon } from '../../design/Icon';
 import { useAccessText } from './access-copy';
 import { ListToolbar, Pager } from './ListToolbar';
+import { RowActions } from '../../design/RowActions';
 
 type List<T> = { data?: Page<T> | undefined; isPending: boolean; error: unknown };
 type Props = {
@@ -64,7 +65,7 @@ export function StaffSessionsPanel(props: Props) {
                     <td><StatusBadge status={status.tone} label={status.label}/></td>
                     <td className="session-action">{record.current ? <small>{tr('Use Sign out to end this session.')}</small>
                       : props.canManage && !ended(record) ? (record.can_revoke
-                        ? <Button kind="secondary" onClick={() => props.onRevoke(record)}>{tr('Revoke…')}</Button>
+                        ? <RowActions moreLabel={tr('More actions')} primary={[{ label: tr('Revoke…'), icon: 'logout', danger: true, onClick: () => props.onRevoke(record) }]}/>
                         : <small>{tr('Revocation restricted')}</small>) : null}</td>
                   </tr>;
                 })}</tbody>

@@ -34,7 +34,8 @@ describe('super admin management', () => {
     const user = userEvent.setup();
     const authorize = show();
     const other = (await screen.findByText('Fictional co-owner')).closest('tr') as HTMLElement;
-    await user.click(within(other).getByRole('button', { name: 'Remove super admin role…' }));
+    await user.click(within(other).getByRole('button', { name: 'More actions Fictional co-owner' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Remove super admin role…' }));
     const dialog = screen.getByRole('dialog', { name: 'Remove super admin role: Fictional co-owner' });
     await user.type(within(dialog).getByRole('textbox'), 'Fictional ownership change');
     await user.click(within(dialog).getByRole('checkbox'));
