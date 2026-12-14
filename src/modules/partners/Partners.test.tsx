@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../app/i18n';
 import { loadRegistrationDocuments } from '../../api/partner-documents';
-import { createPartner, createPartnerCategory, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
-import { reauthenticateStaff } from '../../api/staff-auth';
+import { createPartner, createPartnerCategory, deleteBusinessType, deletePartnerCategory, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
+import { StaffAuthError, reauthenticateStaff } from '../../api/staff-auth';
 import { CategoriesPanel } from './CategoriesPanel';
 import { PartnerForm, partnerCommand } from './PartnerForm';
 import { PartnerRecordScreen } from './PartnerRecord';
@@ -21,7 +21,8 @@ const businessType = (id: string, name: string, name_sw: string) => ({ id, versi
 vi.mock('../../api/partner-documents', () => ({ loadRegistrationDocuments: vi.fn(async () => ({ data: [], meta: { record_version: 3, business_version: null, server_time: '2026-12-01T08:00:00Z', request_id: null } })), readRegistrationDocument: vi.fn() }));
 vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), loadPartners: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn(),
   loadShops: vi.fn(), loadShop: vi.fn(async () => { throw new Error('not loaded'); }), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn(),
-  loadBusinessTypes: vi.fn(async () => [businessType('5', 'Health & welfare', 'Afya na ustawi'), businessType('6', 'Spare parts', 'Vipuri')]), createBusinessType: vi.fn(), updatePartnerCategory: vi.fn() }));
+  loadBusinessTypes: vi.fn(async () => [businessType('5', 'Health & welfare', 'Afya na ustawi'), businessType('6', 'Spare parts', 'Vipuri')]), createBusinessType: vi.fn(), updatePartnerCategory: vi.fn(),
+  deletePartnerCategory: vi.fn(), deleteBusinessType: vi.fn() }));
 
 function partner(overrides: Partial<Partner> = {}): Partner {
   return {
@@ -361,5 +362,72 @@ describe('Business types and categories', () => {
     await vi.waitFor(() => expect(updatePartnerCategory).toHaveBeenCalled());
     expect(vi.mocked(updatePartnerCategory).mock.calls[0]!.slice(0, 2)).toEqual(['3', { business_type_id: '6', version: 1, reason: 'Fictional business type link.', confirmed: true }]);
     expect(await screen.findByRole('status')).toHaveTextContent('“Food and Beverage” is now under Spare parts.');
+  });
+  it('deletes a category from the row menu after a reason and identity check', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadPartnerCategories).mockResolvedValue(linked());
+    vi.mocked(reauthenticateStaff).mockResolvedValue({ action: 'marketplace.manage', expires_at: '2026-12-01T08:05:00Z' });
+    vi.mocked(deletePartnerCategory).mockResolvedValue({ deleted: true });
+    wrap(<CategoriesPanel/>);
+    await user.click(await screen.findByRole('button', { name: 'More actions Tyres' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete category…' }));
+    const confirm = screen.getByRole('dialog', { name: 'Delete category: Tyres' });
+    await user.type(within(confirm).getByLabelText(/^Reason/), 'Fictional category no longer offered.');
+    await user.click(within(confirm).getByRole('checkbox'));
+    await user.click(within(confirm).getByRole('button', { name: 'Confirm' }));
+    const verify = await screen.findByRole('dialog');
+    await user.type(within(verify).getByLabelText('Current password'), 'Fictional password');
+    await user.click(within(verify).getByRole('button', { name: 'Verify and continue' }));
+    await vi.waitFor(() => expect(deletePartnerCategory).toHaveBeenCalled());
+    expect(reauthenticateStaff).toHaveBeenCalledWith({ action: 'marketplace.manage', password: 'Fictional password' }, expect.any(AbortSignal));
+    expect(vi.mocked(deletePartnerCategory).mock.calls[0]!.slice(0, 2)).toEqual(['2', { version: 1, reason: 'Fictional category no longer offered.', confirmed: true }]);
+    expect(await screen.findByRole('status')).toHaveTextContent('Category “Tyres” was deleted.');
+  });
+
+  it('says what to move first when partners still use the category', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadPartnerCategories).mockResolvedValue(linked());
+    vi.mocked(reauthenticateStaff).mockResolvedValue({ action: 'marketplace.manage', expires_at: '2026-12-01T08:05:00Z' });
+    vi.mocked(deletePartnerCategory).mockRejectedValue(new StaffAuthError(409, 'category_in_use'));
+    wrap(<CategoriesPanel/>);
+    await user.click(await screen.findByRole('button', { name: 'More actions Pharmacy' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete category…' }));
+    const confirm = screen.getByRole('dialog', { name: 'Delete category: Pharmacy' });
+    await user.type(within(confirm).getByLabelText(/^Reason/), 'Fictional category no longer offered.');
+    await user.click(within(confirm).getByRole('checkbox'));
+    await user.click(within(confirm).getByRole('button', { name: 'Confirm' }));
+    await user.type(within(await screen.findByRole('dialog')).getByLabelText('Current password'), 'Fictional password');
+    await user.click(screen.getByRole('button', { name: 'Verify and continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Partners still use “Pharmacy”, so it was not deleted. Move them to another category first.');
+  });
+
+  it('offers to delete a business type only once no category is under it', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadPartnerCategories).mockResolvedValue([{ ...category('1', 'Pharmacy', 'Duka la dawa'), business_type_id: '5' }]);
+    vi.mocked(reauthenticateStaff).mockResolvedValue({ action: 'marketplace.manage', expires_at: '2026-12-01T08:05:00Z' });
+    vi.mocked(deleteBusinessType).mockResolvedValue({ deleted: true });
+    wrap(<CategoriesPanel/>);
+    await user.click(await screen.findByRole('button', { name: 'Health & welfare · 1' }));
+    expect(screen.getByText('To delete Health & welfare, move or delete its categories first.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete business type…' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Spare parts · 0' }));
+    await user.click(screen.getByRole('button', { name: 'Delete business type…' }));
+    const confirm = screen.getByRole('dialog', { name: 'Delete business type: Spare parts' });
+    await user.type(within(confirm).getByLabelText(/^Reason/), 'Fictional business type no longer offered.');
+    await user.click(within(confirm).getByRole('checkbox'));
+    await user.click(within(confirm).getByRole('button', { name: 'Confirm' }));
+    await user.type(within(await screen.findByRole('dialog')).getByLabelText('Current password'), 'Fictional password');
+    await user.click(screen.getByRole('button', { name: 'Verify and continue' }));
+    await vi.waitFor(() => expect(deleteBusinessType).toHaveBeenCalled());
+    expect(vi.mocked(deleteBusinessType).mock.calls[0]!.slice(0, 2)).toEqual(['6', { version: 1, reason: 'Fictional business type no longer offered.', confirmed: true }]);
+    expect(await screen.findByRole('status')).toHaveTextContent('Business type “Spare parts” was deleted.');
+  });
+
+  it('hides delete from staff who cannot manage partners', async () => {
+    permissions.list = ['marketplace.read'];
+    vi.mocked(loadPartnerCategories).mockResolvedValue(linked());
+    wrap(<CategoriesPanel/>);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('button', { name: /^More actions/ })).not.toBeInTheDocument();
   });
 });

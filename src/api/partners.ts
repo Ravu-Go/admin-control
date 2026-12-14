@@ -117,12 +117,23 @@ export async function updatePartnerCategory(categoryId: string, command: Partner
   return parse(z.object({ data: category }), await staffRequest(`${base}/partner-categories/${encodeURIComponent(categoryId)}`, command, undefined, false, key, 'PATCH')).data;
 }
 
+/** Delete a category no partner uses; 409 category_in_use otherwise. Needs fresh marketplace.manage proof. */
+export async function deletePartnerCategory(categoryId: string, command: Confirmation, key: string) {
+  return parse(z.object({ data: z.object({ deleted: z.literal(true) }) }),
+    await staffRequest(`${base}/partner-categories/${encodeURIComponent(categoryId)}/deletion`, command, undefined, false, key)).data;
+}
+
 const businessType: z.ZodType<BusinessType> = z.object({ ...metadata, name: z.string().min(1).max(60), name_sw: z.string().min(1).max(60) });
 export async function loadBusinessTypes(signal?: AbortSignal) {
   return parse(z.object({ data: z.array(businessType) }), await staffRequest(`${base}/business-types`, undefined, signal)).data;
 }
 export async function createBusinessType(command: BusinessTypeCreate, key: string) {
   return parse(z.object({ data: businessType }), await staffRequest(`${base}/business-types`, command, undefined, false, key)).data;
+}
+/** Delete a business type with no categories under it; 409 business_type_in_use otherwise. Needs fresh marketplace.manage proof. */
+export async function deleteBusinessType(typeId: string, command: Confirmation, key: string) {
+  return parse(z.object({ data: z.object({ deleted: z.literal(true) }) }),
+    await staffRequest(`${base}/business-types/${encodeURIComponent(typeId)}/deletion`, command, undefined, false, key)).data;
 }
 
 export async function loadShops(filters: { page: number; status?: ShopStatus | 'onboarding'; q?: string }, signal?: AbortSignal) {

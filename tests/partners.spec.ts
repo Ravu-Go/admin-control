@@ -205,3 +205,48 @@ test('read-only staff see partner categories without Add category', async ({ pag
   await expect(page.getByRole('table').getByRole('row', { name: /Restaurants/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Add/ })).toHaveCount(0);
 });
+
+test('Categories tab deletes an unused category and an empty business type after step-up', async ({ page }) => {
+  test.slow();
+  const state = await mockPartners(page);
+  state.partner = { ...state.partner, category: 'Car wash' };
+  await page.goto('/partners?view=categories');
+  const table = page.getByRole('table');
+  await expect(table.getByRole('row')).toHaveCount(5);
+
+  const remove = async (subject: string) => {
+    const confirm = page.getByRole('dialog', { name: subject });
+    await confirm.getByLabel(/^Reason/).fill('Fictional cleanup of the category list.');
+    await confirm.getByRole('checkbox').check();
+    await confirm.getByRole('button', { name: 'Confirm' }).click();
+    const verify = page.getByRole('dialog');
+    await verify.getByLabel('Current password').fill('Fictional password');
+    await verify.getByRole('button', { name: 'Verify and continue' }).click();
+  };
+
+  await table.getByRole('row', { name: /Car wash/ }).getByRole('button', { name: 'More actions Car wash' }).click();
+  if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-delete-menu.png' });
+  await page.getByRole('menuitem', { name: 'Delete category…' }).click();
+  await remove('Delete category: Car wash');
+  await expect(page.getByRole('alert').filter({ hasText: 'Partners still use “Car wash”' })).toBeVisible();
+  await expect(table.getByRole('row')).toHaveCount(5);
+
+  await table.getByRole('row', { name: /Fuel stations/ }).getByRole('button', { name: 'More actions Fuel stations' }).click();
+  await page.getByRole('menuitem', { name: 'Delete category…' }).click();
+  await remove('Delete category: Fuel stations');
+  await expect(page.getByRole('status').filter({ hasText: 'Category “Fuel stations” was deleted.' })).toBeVisible();
+  await expect(table.getByRole('row')).toHaveCount(4);
+  expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/partner-categories/2/deletion', body: { version: 1, confirmed: true } });
+
+  await page.getByRole('button', { name: 'Maintenance & repairs · 1' }).click();
+  await expect(page.getByText('To delete Maintenance & repairs, move or delete its categories first.')).toBeVisible();
+  await page.getByRole('button', { name: 'Insurance · 0' }).click();
+  if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-delete-type.png' });
+  await page.getByRole('button', { name: 'Delete business type…' }).click();
+  await remove('Delete business type: Insurance');
+  await expect(page.getByRole('status').filter({ hasText: 'Business type “Insurance” was deleted.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Insurance ·/ })).toHaveCount(0);
+  expect(state.calls.at(-1)).toMatchObject({ path: '/api/v1/admin/console/business-types/3/deletion', body: { version: 1, confirmed: true } });
+  if (process.env.CATEGORY_SHOTS) await page.screenshot({ path: '/tmp/categories-deleted.png', fullPage: true });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
