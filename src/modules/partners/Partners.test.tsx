@@ -419,6 +419,17 @@ describe('Business types and categories', () => {
     expect(await screen.findByText('Partners still use “Pharmacy”, so it was not deleted. Move them to another business type first.')).toBeInTheDocument();
   });
 
+  it('says the server failed, with the error number, when a delete breaks on the server', async () => {
+    const user = userEvent.setup();
+    vi.mocked(loadPartnerCategories).mockResolvedValue([{ ...category('1', 'Pharmacy', 'Duka la dawa'), business_type_id: '5' }]);
+    vi.mocked(reauthenticateStaff).mockResolvedValue({ action: 'marketplace.manage', expires_at: '2026-12-01T08:05:00Z' });
+    vi.mocked(deleteBusinessType).mockRejectedValue(new StaffAuthError(500, 'server_error'));
+    wrap(<CategoriesPanel/>);
+    await user.click(await screen.findByRole('button', { name: 'Delete Spare parts' }));
+    await verify(user, 'Fictional business type no longer offered.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server failed while deleting “Spare parts” (error 500), so nothing was deleted.');
+  });
+
   it('deletes a category only once nothing is under it', async () => {
     const user = userEvent.setup();
     vi.mocked(loadPartnerCategories).mockResolvedValue([{ ...category('1', 'Pharmacy', 'Duka la dawa'), business_type_id: '5' }]);
