@@ -55,7 +55,7 @@ export function FleetDirectory() {
       search={{ label: text('Search fleets', 'Tafuta makampuni'), value: query, onChange: setQuery, placeholder: text('Fleet or owner name', 'Jina la kampuni au mmiliki'), clearLabel: text('Clear search', 'Futa utafutaji') }}
       filter={{ label: text('Status', 'Hali'), value: status, onChange: setStatus, options: [{ id: '', label: text('All', 'Zote') }, { id: 'active', label: text('Active', 'Hai') }, { id: 'suspended', label: text('Suspended', 'Imesimamishwa') }, { id: 'closed', label: text('Closed', 'Imefungwa') }] }}
       action={session?.permissions.includes('memberships.manage') ? <Link className="button primary" to="/memberships/fleets/new">{text('New fleet', 'Kampuni mpya')}</Link> : undefined}/>
-    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}
+    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null}
       emptyMessage={q || status ? text('No fleet matches these filters.', 'Hakuna kampuni inayolingana na vichujio hivi.') : text('No fleet accounts yet.', 'Bado hakuna akaunti za makampuni.')}/>
     <Pager page={page} last={last_page} onPage={next => setPaging({ key, page: next })} labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/>
   </Panel>;
@@ -178,8 +178,8 @@ export function FleetScreen() {
     <Panel title={text('Paid periods', 'Vipindi vilivyolipiwa')}>
       {fleet.periods.length === 0 ? <p className="membership-caption">{text('No payment recorded yet.', 'Bado hakuna malipo yaliyorekodiwa.')}</p>
         : <div className="fleet-table-scroll" role="region" aria-label={text('Paid periods table', 'Jedwali la vipindi vilivyolipiwa')} tabIndex={0}><table className="fleet-table"><caption className="visually-hidden">{text('Paid periods', 'Vipindi vilivyolipiwa')}</caption>
-          <thead><tr><th scope="col">{text('Period', 'Kipindi')}</th><th scope="col">{text('Tier', 'Daraja')}</th><th scope="col">{text('Vehicles', 'Vyombo')}</th><th scope="col">{text('Total', 'Jumla')}</th><th scope="col">{text('Reference', 'Kumbukumbu')}</th></tr></thead>
-          <tbody>{fleet.periods.map(period => <tr key={period.id}><th scope="row">{membershipDate(period.starts_at, locale)} → {membershipDate(period.ends_at, locale)}</th><td>{FLEET_TIER_NAMES[period.tier]}</td>
+          <thead><tr><th scope="col" className="row-number">#</th><th scope="col">{text('Period', 'Kipindi')}</th><th scope="col">{text('Tier', 'Daraja')}</th><th scope="col">{text('Vehicles', 'Vyombo')}</th><th scope="col">{text('Total', 'Jumla')}</th><th scope="col">{text('Reference', 'Kumbukumbu')}</th></tr></thead>
+          <tbody>{fleet.periods.map((period, index) => <tr key={period.id}><td className="row-number">{index + 1}</td><th scope="row">{membershipDate(period.starts_at, locale)} → {membershipDate(period.ends_at, locale)}</th><td>{FLEET_TIER_NAMES[period.tier]}</td>
             <td>{period.vehicle_count}</td><td>{money(period.total_minor)} <small className="muted">({money(period.account_fee_minor)} + {period.vehicle_count} × {money(period.vehicle_fee_minor)})</small></td><td><code>{period.payment_reference}</code></td></tr>)}</tbody></table></div>}
     </Panel>
     {canManage && <Panel title={text('Fleet details', 'Taarifa za kampuni')}>

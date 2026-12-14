@@ -58,8 +58,8 @@ function BenefitComparison({ plans, category }: { plans: MembershipPlan[]; categ
   <div className="benefit-comparison" role="region" aria-label={text(`${category} benefits by tier`, `Manufaa ya ${category} kwa daraja`)} tabIndex={0}>
     <table>
       <caption className="visually-hidden">{text(`${category} benefits by tier`, `Manufaa ya ${category} kwa daraja`)}</caption>
-      <thead><tr><th scope="col">{text('Member benefit', 'Manufaa ya mwanachama')}</th>{plans.map(plan => <th key={plan.id} scope="col">{short(plan.name)}</th>)}</tr></thead>
-      <tbody>{rows.map(row => <tr key={row.en}><th scope="row" lang={sw ? 'sw' : 'en'}>{sw ? row.sw : row.en}</th>
+      <thead><tr><th scope="col" className="row-number">#</th><th scope="col">{text('Member benefit', 'Manufaa ya mwanachama')}</th>{plans.map(plan => <th key={plan.id} scope="col">{short(plan.name)}</th>)}</tr></thead>
+      <tbody>{rows.map((row, rowIndex) => <tr key={row.en}><td className="row-number">{rowIndex + 1}</td><th scope="row" lang={sw ? 'sw' : 'en'}>{sw ? row.sw : row.en}</th>
         {lists.map((list, index) => list.some(item => item.en === row.en)
           ? <td key={plans[index]!.id} className="is-included"><Icon name="check" size={16}/><span className="visually-hidden">{text('Included', 'Imejumuishwa')}</span></td>
           : <td key={plans[index]!.id} className="is-excluded"><span aria-hidden="true">—</span><span className="visually-hidden">{text('Not included', 'Haijajumuishwa')}</span></td>)}

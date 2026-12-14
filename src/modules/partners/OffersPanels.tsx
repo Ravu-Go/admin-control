@@ -91,7 +91,7 @@ export function OfferDirectory({ deleted = false }: { deleted?: boolean } = {}) 
     info={deleted ? undefined : <><p>{text('Audience is who can use an offer: clients (riders), drivers, or both. Filtering by clients or drivers also lists offers open to both.', 'Walengwa ni wanaoweza kutumia ofa: wateja (abiria), madereva, au wote. Kuchuja kwa wateja au madereva huonyesha pia ofa za wote.')}</p>
       <p>{text('Only confirmed redemptions count toward savings. Offers past their end date show as Expired.', 'Matumizi yaliyothibitishwa pekee ndiyo huhesabiwa kwenye akiba. Ofa zilizopita tarehe ya mwisho huonyeshwa kuwa Imeisha muda.')}</p></>}>
     {controls.toolbar(`${total} ${text('offers', 'ofa')}`)}
-    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
+    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null}/>
     <Pager page={controls.page} last={last_page} onPage={controls.setPage} labels={pagerLabels(text)}/>
     {action && <ProtectedOfferAction title={action.kind === 'delete'
       ? text('Delete offer', 'Futa ofa') + ' · ' + (sw ? action.offer.title.sw : action.offer.title.en)
@@ -152,7 +152,7 @@ export function RedemptionList({ partnerId, evidence = false }: { partnerId?: st
     info={<><p>{text('Offers members redeemed at partners, newest first. Members appear only by type and account number; receipts stay private.', 'Ofa ambazo wanachama walitumia kwa washirika, mpya kwanza. Wanachama huonyeshwa kwa aina na namba ya akaunti pekee; risiti hubaki siri.')}</p>
       <p>{text('A saving counts once the redemption is confirmed; until then it shows as claimed.', 'Akiba huhesabiwa matumizi yakithibitishwa; hadi hapo huonyeshwa kama imedaiwa.')}</p></>}>
     {controls.toolbar(`${total} ${text('redemptions', 'matumizi')}`)}
-    <DataTable rows={result.data.data} columns={evidence ? evidenceColumns : columns} scrollLabel={text('Redemption evidence table', 'Jedwali la ushahidi wa matumizi')} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
+    <DataTable rows={result.data.data} columns={evidence ? evidenceColumns : columns} scrollLabel={text('Redemption evidence table', 'Jedwali la ushahidi wa matumizi')} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null}/>
     <Pager page={controls.page} last={last_page} onPage={controls.setPage} labels={pagerLabels(text)}/>
     {evidence && <Hint>{text('Only confirmed savings enter the value tracker. Pending claims do not increase totals. Open a reference to review its receipt and record an independent decision.', 'Akiba iliyothibitishwa pekee huingia kwenye jumla. Madai yanayosubiri hayaongezi jumla. Hati za ushahidi hubaki siri; jedwali hili haliidhinishi madai.')}</Hint>}
   </Panel>;
@@ -224,11 +224,11 @@ export function Onboarding() {
           return <>
             <ListToolbar count={`${total} ${text('partners', 'washirika')}`}/>
             {partners.data.meta.pagination.total > 0 && <>
-              <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination loading={partners.isFetching} previousTimestamp={null}/>
+              <DataTable rows={partners.data.data} columns={partnerColumns} filterable={false} externalPagination pagination={partners.data.meta.pagination} loading={partners.isFetching} previousTimestamp={null}/>
               <Pager page={page} last={partners.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
             </>}
             {pending.length > 0 && <MerchantRegistrationsTable rows={pending} loading={registrations.query.isFetching} page={registrations.page}
-              last={registrations.query.data.meta.pagination.last_page} onPage={registrations.setPage} pager={pagerLabels(text)} text={text}/>}
+              last={registrations.query.data.meta.pagination.last_page} onPage={registrations.setPage} perPage={registrations.query.data.meta.pagination.per_page} pager={pagerLabels(text)} text={text}/>}
           </>;
         })()}
       </Panel>}
@@ -240,7 +240,7 @@ export function Onboarding() {
           ? <p className="onboarding-empty">{text('No merchant shops are waiting for review right now.', 'Hakuna maduka ya wafanyabiashara yanayosubiri ukaguzi kwa sasa.')}</p>
           : <>
             <ListToolbar count={`${shops.data.meta.pagination.total} ${text('shops', 'maduka')}`}/>
-            <DataTable rows={shops.data.data} columns={shopColumns} filterable={false} externalPagination loading={shops.isFetching} previousTimestamp={null}/>
+            <DataTable rows={shops.data.data} columns={shopColumns} filterable={false} externalPagination pagination={shops.data.meta.pagination} loading={shops.isFetching} previousTimestamp={null}/>
             <Pager page={shopPage} last={shops.data.meta.pagination.last_page} onPage={setShopPage} labels={pagerLabels(text)}/>
           </>}
       </Panel>}

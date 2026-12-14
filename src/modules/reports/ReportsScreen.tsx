@@ -140,8 +140,8 @@ function ReportBody({ report }: { report: Report }) {
     </div>
     <Panel title={pick(TABLE[kind].title)} className="report-table-panel">
       {report.rows.items.length === 0 ? <p className="report-empty">{text('No rows for these filters.', 'Hakuna safu kwa vichujio hivi.')}</p>
-        : <div className="report-table-scroll" tabIndex={0} role="region" aria-label={pick(TABLE[kind].title)}><table className="report-table"><thead><tr><th scope="col">{pick(TABLE[kind].first)}</th>{Object.values(columns).map(header => <th key={header[0]} scope="col">{pick(header)}</th>)}</tr></thead>
-          <tbody>{report.rows.items.map(row => <tr key={row.key}><th scope="row">{labelOf(row.key, pick)}</th>{Object.keys(columns).map(column => <td key={column}>{cellText(row.cells.find(cell => cell.key === column))}</td>)}</tr>)}</tbody></table></div>}
+        : <div className="report-table-scroll" tabIndex={0} role="region" aria-label={pick(TABLE[kind].title)}><table className="report-table"><thead><tr><th scope="col" className="row-number">#</th><th scope="col">{pick(TABLE[kind].first)}</th>{Object.values(columns).map(header => <th key={header[0]} scope="col">{pick(header)}</th>)}</tr></thead>
+          <tbody>{report.rows.items.map((row, index) => <tr key={row.key}><td className="row-number">{index + 1}</td><th scope="row">{labelOf(row.key, pick)}</th>{Object.keys(columns).map(column => <td key={column}>{cellText(row.cells.find(cell => cell.key === column))}</td>)}</tr>)}</tbody></table></div>}
       {TABLE[kind].caption && <p className="report-caption">{pick(TABLE[kind].caption!)}</p>}
     </Panel>
   </>;

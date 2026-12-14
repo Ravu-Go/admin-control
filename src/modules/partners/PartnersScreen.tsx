@@ -104,7 +104,7 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
       : <><p>{text('Partner identity, consent, contacts, TIN, licence and copy are verified before publication.', 'Utambulisho, ridhaa, mawasiliano, TIN, leseni na maandishi huthibitishwa kabla ya kuchapisha.')}</p>
         <p>{text('Disable hides a partner from members; Enable restores it. Delete archives it and keeps its history.', 'Kuzima humficha mshirika kwa wanachama; kuwasha humrejesha. Kufuta humhifadhi na kubakiza historia yake.')}</p></>}>
     {notice && <p role="status" className="partner-notice">{notice}</p>}
-    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
+    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null}/>
     <p className="muted">{result.data.meta.pagination.total} {text('partners', 'washirika')}</p>
     <Pager page={page} last={result.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
     {action && <ConfirmDialog key={`${action.partner.id}-${action.kind}`} title={title(action.kind, action.partner)} confirmKind={action.kind === 'archive' ? 'danger' : 'primary'}
@@ -209,7 +209,7 @@ function ShopDirectory() {
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
   return <Panel title={text('Merchant shops', 'Maduka ya wafanyabiashara')} info={<p>{text('Merchants register shops in the app. Pending shops are listed first, oldest first.', 'Wafanyabiashara husajili maduka kwenye programu. Maduka yanayosubiri yanaonyeshwa kwanza, ya zamani kwanza.')}</p>}>
-    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
+    <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null}/>
     <p className="muted">{result.data.meta.pagination.total} {text('shops', 'maduka')}</p>
     <Pager page={page} last={result.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
   </Panel>;

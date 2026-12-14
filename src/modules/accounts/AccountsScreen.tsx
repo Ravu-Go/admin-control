@@ -66,7 +66,7 @@ export function AccountsScreen() {
       <p>{text('No bulk approval or suspension.', 'Hakuna kuidhinisha au kusimamisha kwa pamoja.')}</p>
       <p id="account-export-help">{text('Controlled exports are not connected yet. Contacts remain masked; no personal data is exported.', 'Uhamishaji unaodhibitiwa haujaunganishwa bado. Mawasiliano yamefichwa; hakuna taarifa binafsi zinazohamishwa.')}</p>
     </>}>
-      <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination loading={result.isFetching} previousTimestamp={null}/>
+      <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null}/>
       <p className="muted">{result.data.meta.pagination.total} {text('accounts', 'akaunti')}</p>
       <Pager page={page} last={result.data.meta.pagination.last_page} onPage={setPage} labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/>
     </Panel>}

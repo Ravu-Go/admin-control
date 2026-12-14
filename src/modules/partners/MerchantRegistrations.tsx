@@ -28,8 +28,8 @@ function documents(shop: ConsoleShop, text: Text) {
     : <span>{text('TIN and licence on file · not yet verified', 'TIN na leseni zipo · bado hazijathibitishwa')}</span>;
 }
 
-export function MerchantRegistrationsTable({ rows, loading, page, last, onPage, pager, text }: {
-  rows: ConsoleShop[]; loading: boolean; page: number; last: number; onPage: (page: number) => void;
+export function MerchantRegistrationsTable({ rows, loading, page, last, onPage, perPage, pager, text }: {
+  rows: ConsoleShop[]; loading: boolean; page: number; last: number; onPage: (page: number) => void; perPage?: number;
   pager: { previous: string; next: string; page: string; of: string }; text: Text;
 }) {
   const columns: ColumnDef<ConsoleShop>[] = [
@@ -46,7 +46,7 @@ export function MerchantRegistrationsTable({ rows, loading, page, last, onPage, 
   ];
   return <>
     <DataTable rows={rows} columns={columns} scrollLabel={text('Partners pending document review', 'Washirika wanaosubiri ukaguzi wa hati')}
-      filterable={false} externalPagination loading={loading} previousTimestamp={null}/>
+      filterable={false} externalPagination pagination={perPage ? { page, per_page: perPage } : null} loading={loading} previousTimestamp={null}/>
     {last > 1 && <Pager page={page} last={last} onPage={onPage} labels={pager}/>}
   </>;
 }

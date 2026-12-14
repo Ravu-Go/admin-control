@@ -23,6 +23,7 @@ export function StaffSessionsPanel(props: Props) {
   const people = (props.people.data?.data ?? []).filter(person => person.id !== props.me);
   const selectedName = props.selected === props.me ? tr('You') : props.people.data?.data.find(person => person.id === props.selected)?.display_name ?? tr('Staff member');
   const rows = (props.sessions.data?.data ?? []).filter(record => filter === 'all' || (filter === 'ended') === ended(record));
+  const sessionOffset = props.sessions.data ? (props.sessions.data.page - 1) * (props.sessions.data.perPage ?? 0) : 0;
   const state = (record: Session) => record.revoked ? { tone: 'neutral' as const, label: tr('Revoked') }
     : ended(record) ? { tone: 'neutral' as const, label: tr('Expired') }
       : record.current ? { tone: 'success' as const, label: tr('This session') } : { tone: 'success' as const, label: tr('Active') };
@@ -52,10 +53,11 @@ export function StaffSessionsPanel(props: Props) {
           : !props.sessions.data?.data.length ? <p className="list-empty">{tr('No sessions for this staff member.')}</p>
             : rows.length === 0 ? <p className="list-empty">{tr('No sessions match this filter.')}</p>
               : <div className="access-table-scroll"><table className="sessions-table">
-                <thead><tr><th scope="col">{tr('Session')}</th><th scope="col">{tr('Last active')}</th><th scope="col">{tr('Expires')}</th><th scope="col">{tr('Status')}</th><th scope="col"><span className="visually-hidden">{tr('Action')}</span></th></tr></thead>
-                <tbody>{rows.map(record => {
+                <thead><tr><th scope="col" className="row-number">#</th><th scope="col">{tr('Session')}</th><th scope="col">{tr('Last active')}</th><th scope="col">{tr('Expires')}</th><th scope="col">{tr('Status')}</th><th scope="col"><span className="visually-hidden">{tr('Action')}</span></th></tr></thead>
+                <tbody>{rows.map((record, index) => {
                   const status = state(record);
                   return <tr key={record.id}>
+                    <td className="row-number">{sessionOffset + index + 1}</td>
                     <th scope="row"><span className="session-name"><Icon name="device" size={18}/><span><strong>{tr('Session')} {record.id}</strong><small>{tr('Started')} <time dateTime={record.created_at}>{props.time(record.created_at)}</time></small></span></span></th>
                     <td data-label={tr('Last active')}><time dateTime={record.last_activity_at}>{props.time(record.last_activity_at)}</time></td>
                     <td data-label={tr('Expires')}><time dateTime={record.expires_at}>{props.time(record.expires_at)}</time></td>
