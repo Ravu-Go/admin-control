@@ -3,7 +3,7 @@
 .offer-toolbar, .offer-editor-heading, .offer-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .offer-toolbar { justify-content: space-between; font-size: 12px; }
 .offer-toolbar label { display: flex; align-items: center; gap: 8px; }
-.offer-toolbar select { width: 170px; max-width: 100%; min-width: 0; min-height: 44px; border: 2px solid var(--color-line); border-radius: var(--radius-button); padding: 8px 10px; background: var(--color-white); color: var(--color-ink); font: inherit; }
+.offer-toolbar .select-field { width: 170px; max-width: 100%; min-width: 0; }
 .offer-governance-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .offer-governance-grid > * { min-width: 0; }
 .offer-editor-heading { justify-content: space-between; margin-top: 16px; }
@@ -12,7 +12,7 @@
 .offer-language .button[aria-pressed=true] { color: var(--color-white); background: var(--color-ink); }
 .offer-fields { display: grid; gap: 20px; border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
 .offer-fields label { display: grid; gap: 8px; font-size: 14px; font-weight: 700; min-width: 0; }
-.offer-fields input:not([type=checkbox]), .offer-fields select, .offer-fields textarea { width: 100%; min-width: 0; min-height: 48px; border: 2px solid var(--color-line); border-radius: var(--radius-button); padding: 10px 12px; font: inherit; font-weight: 400; background: var(--color-white); color: var(--color-ink); }
+.offer-fields input:not([type=checkbox]), .offer-fields textarea { width: 100%; min-width: 0; min-height: 48px; border: 2px solid var(--color-line); border-radius: var(--radius-button); padding: 10px 12px; font: inherit; font-weight: 400; background: var(--color-white); color: var(--color-ink); } .offer-fields .select-field { width: 100%; min-width: 0; }
 .offer-fields textarea { min-height: 96px; resize: vertical; }
 .offer-fields input::placeholder { color: var(--color-mutedAccessible); }
 .offer-fields :disabled { opacity: 1; color: var(--color-mutedAccessible); background: var(--color-light); cursor: not-allowed; }

@@ -9,6 +9,7 @@ import { PageHeader } from '../../design/PageHeader';
 import { Tabs, TabPanel, useQueryChoice } from '../../design/Tabs';
 import { DialogHeader } from '../../design/DialogHeader';
 import './StaffAccessPage.css';
+import { Select } from '../../design/Select';
 
 type Staff = components['schemas']['Staff'];
 type Role = components['schemas']['Role'];
@@ -126,10 +127,10 @@ function AccessEditor({ editor, roles, capabilities, areas, onClose, onSubmit, d
       {editor.kind === 'role' && <><label>{tr("Name (Swahili)")}<input value={nameSw} maxLength={120} required disabled={editor.role?.defaults} onChange={event => setNameSw(event.target.value)}/></label><label className="checkbox"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)}/>{tr(direct ? 'Enable role' : 'Enable after independent approval')}</label>{editor.role?.defaults && <p>{tr("Approved default names and grants are fixed. Create a custom role to request different permissions.")}</p>}</>}
       {editor.kind === 'invite' && <label>{tr("Email")}<input type="email" value={email} maxLength={254} autoComplete="off" required onChange={event => setEmail(event.target.value)}/></label>}
       {editor.kind !== 'role' ? <>
-        <label>{tr("Role")}<select required value={roleId} onChange={event => setRoleId(event.target.value)}><option value="">{tr("Choose a role")}</option>{roles.filter(role => role.enabled && !role.protected).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
-        {editor.kind === 'staff' && <label>{tr("Access status")}<select value={status} onChange={event => setStatus(event.target.value as Staff['status'])}><option value="active">{tr("Active")}</option><option value="suspended">{tr("Suspended")}</option></select></label>}
-        <label>{tr("Access scope")}<select required value={scope} onChange={event => { setScope(event.target.value); setAreaId(''); }}><option value="">{tr("Choose access scope")}</option><option value="global">{tr("All operations")}</option><option value="area">{tr("Specific operating area")}</option></select></label>
-        {scope === 'area' && <label>{tr("Operating area")}<select required value={areaId} onChange={event => setAreaId(event.target.value)}><option value="">{tr("Choose an operating area")}</option>{areas.map(area => <option key={area.id} value={area.id}>{area.label}</option>)}</select></label>}
+        <label>{tr("Role")}<Select required value={roleId} onChange={event => setRoleId(event.target.value)}><option value="" disabled>{tr("Choose a role")}</option>{roles.filter(role => role.enabled && !role.protected).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</Select></label>
+        {editor.kind === 'staff' && <label>{tr("Access status")}<Select value={status} onChange={event => setStatus(event.target.value as Staff['status'])}><option value="active">{tr("Active")}</option><option value="suspended">{tr("Suspended")}</option></Select></label>}
+        <label>{tr("Access scope")}<Select required value={scope} onChange={event => { setScope(event.target.value); setAreaId(''); }}><option value="" disabled>{tr("Choose access scope")}</option><option value="global">{tr("All operations")}</option><option value="area">{tr("Specific operating area")}</option></Select></label>
+        {scope === 'area' && <label>{tr("Operating area")}<Select required value={areaId} onChange={event => setAreaId(event.target.value)}><option value="" disabled>{tr("Choose an operating area")}</option>{areas.map(area => <option key={area.id} value={area.id}>{area.label}</option>)}</Select></label>}
       </> : <fieldset className="access-capabilities" disabled={editor.role?.defaults}><legend>{tr("Explicit capabilities")}</legend>{capabilities.map(capability => <label key={capability}><input type="checkbox" checked={selected.includes(capability)} onChange={event => setSelected(previous => event.target.checked ? [...previous, capability] : previous.filter(value => value !== capability))}/>{capability}</label>)}</fieldset>}
       <div className="dialog-actions"><Button kind="secondary" onClick={onClose}>{tr("Cancel")}</Button><Button type="submit" disabled={!valid}>{tr(direct ? 'Apply change' : 'Review request')}</Button></div>
     </form>
