@@ -8810,6 +8810,15 @@ export interface components {
             reward_status: "not_requested" | "pending" | "credited" | "reversed" | "unconfirmed";
             review_required: boolean;
             programme_version_id: string | null;
+            qualification: {
+                /** @enum {string} */
+                rule: "first_completed_ride" | "first_membership_payment";
+                evidence_id: string;
+                /** Format: date-time */
+                occurred_at: string;
+                qualified_at: string | null;
+                review_reasons: ("referrer_was_trip_counterpart" | "participant_not_active")[];
+            } | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -8944,8 +8953,8 @@ export interface components {
                     account_id: string;
                 }[];
                 source_hash: string;
-                /** @enum {boolean} */
-                qualify_available: false;
+                /** @description True only when the referral recorded qualifying activity under approved terms and was held for human review; a qualify proposal then confirms it through independent approval. */
+                qualify_available: boolean;
                 /** @enum {boolean} */
                 reward_issuance_available: false;
                 blockers: string[];
