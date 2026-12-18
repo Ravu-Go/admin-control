@@ -19,6 +19,7 @@ import { SegmentedFilter } from '../../design/SegmentedFilter';
 import { Pager } from '../administration/ListToolbar';
 import './AccountsScreen.css';
 import { RowActions } from '../../design/RowActions';
+import { AccountDetailsEditor } from './AccountDetailsEditor';
 
 const views = ['all', 'drivers', 'clients', 'needs_review'] as const;
 const sections = ['overview', 'documents', 'trips', 'membership'] as const;
@@ -81,6 +82,7 @@ export function AccountReviewScreen() {
   const { text } = useCopy();
   const [section, setSection] = useQueryChoice('section', sections, 'overview');
   const [editing, setEditing] = useState<AccountDetail | null>(null);
+  const [details, setDetails] = useState<AccountDetail | null>(null);
   const [notice, setNotice] = useState('');
   const client = useQueryClient();
   const result = useQuery({ queryKey: ['account', accountId], queryFn: ({ signal }) => loadAccount(accountId, signal), retry: false });
@@ -92,7 +94,10 @@ export function AccountReviewScreen() {
   return <div className="accounts-screen">
     <PageHeader title={`${text('Account review', 'Ukaguzi wa akaunti')} · ${account.display_name}`} subtitle={`${account.kind === 'driver' ? text('Driver', 'Dereva') : text('Client', 'Mteja')} ${account.id} · ${account.phone_masked}`}
       above={<Breadcrumbs items={[{ label: text('Accounts', 'Akaunti'), to: '/accounts' }, { label: account.display_name }]}/>}
-      action={canManage && !editing ? <Button kind={account.account_status === 'suspended' ? 'primary' : 'danger'} onClick={() => { setNotice(''); setEditing(account); setSection('overview'); }}>{account.account_status === 'suspended' ? text('Reinstate account…', 'Rejesha akaunti…') : text('Suspend account…', 'Simamisha akaunti…')}</Button> : undefined}
+      action={canManage && !editing && !details ? <>
+        <Button kind="secondary" onClick={() => { setNotice(''); setDetails(account); setSection('overview'); }}>{text('Edit details…', 'Hariri taarifa…')}</Button>
+        <Button kind={account.account_status === 'suspended' ? 'primary' : 'danger'} onClick={() => { setNotice(''); setEditing(account); setSection('overview'); }}>{account.account_status === 'suspended' ? text('Reinstate account…', 'Rejesha akaunti…') : text('Suspend account…', 'Simamisha akaunti…')}</Button>
+      </> : undefined}
       tabs={<Tabs label={text('Account review sections', 'Sehemu za ukaguzi')} idPrefix="account-review" value={section} onChange={value => setSection(value as typeof section)} items={sections.map(id => ({ id, label: ({ overview: text('Overview', 'Muhtasari'), documents: text('Documents', 'Nyaraka'), trips: text('Trips', 'Safari'), membership: text('Membership', 'Uanachama') })[id] }))}/>}/>
     {notice && <p role="status">{notice}</p>}
     <TabPanel id={section} idPrefix="account-review">
@@ -105,14 +110,23 @@ export function AccountReviewScreen() {
           </dl>
         </Panel>
         <Panel title={text('Review history', 'Historia ya ukaguzi')}>
-          {account.history.length ? <Timeline items={account.history.map(event => ({ id: event.id, dateTime: event.created_at, title: new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Dar_es_Salaam', dateStyle: 'medium' }).format(new Date(event.created_at)) + ' · ' + text('Account access decision recorded', 'Uamuzi wa ufikiaji umerekodiwa'), detail: event.action === 'account.closed' ? text('Account closed; history retained.', 'Akaunti imefungwa; historia imehifadhiwa.') : text('Audited decision retained in the system.', 'Uamuzi uliokaguliwa umehifadhiwa kwenye mfumo.') }))}/> : <p>{text('No account access decisions recorded.', 'Hakuna maamuzi ya ufikiaji yaliyorekodiwa.')}</p>}
+          {account.history.length ? <Timeline items={account.history.map(event => ({ id: event.id, dateTime: event.created_at, title: new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Dar_es_Salaam', dateStyle: 'medium' }).format(new Date(event.created_at)) + ' · ' + historyTitle(event.action, text), detail: event.action === 'account.closed' ? text('Account closed; history retained.', 'Akaunti imefungwa; historia imehifadhiwa.') : event.action === 'account.contact_changed' ? text('Member signed out; the new contact must be verified.', 'Mwanachama ametolewa; mawasiliano mapya lazima yathibitishwe.') : text('Audited decision retained in the system.', 'Uamuzi uliokaguliwa umehifadhiwa kwenye mfumo.') }))}/> : <p>{text('No account decisions or changes recorded.', 'Hakuna maamuzi au mabadiliko ya akaunti yaliyorekodiwa.')}</p>}
         </Panel>
       </div>{editing && <StatusEditor key={editing.id} account={editing} canManage={canManage} onCancel={() => setEditing(null)} onSaved={async () => {
         setEditing(null); setNotice(text('Account access updated. Eligibility requirements still apply. Member-facing reasons are retained; message delivery is not connected yet.', 'Ufikiaji umesasishwa. Masharti ya ustahiki bado yanatumika. Sababu zimehifadhiwa; utumaji ujumbe haujaunganishwa bado.'));
         await client.invalidateQueries({ queryKey: ['account', accountId] }); await client.invalidateQueries({ queryKey: ['accounts'] });
+      }}/>}{details && <AccountDetailsEditor key={details.id} account={details} onCancel={() => setDetails(null)} onSaved={async part => {
+        setDetails(null); setNotice(part === 'name' ? text('Name updated. The change and your reason are in the audit record.', 'Jina limesasishwa. Badiliko na sababu yako vimo kwenye rekodi ya ukaguzi.') : text('Sign-in contact changed. The member was signed out and must verify the new contact.', 'Mawasiliano ya kuingia yamebadilishwa. Mwanachama ametolewa na lazima athibitishe mawasiliano mapya.'));
+        await client.invalidateQueries({ queryKey: ['account', accountId] }); await client.invalidateQueries({ queryKey: ['accounts'] });
       }}/>}</div> : <Panel title={text('Module not connected yet', 'Sehemu haijaunganishwa bado')} description={text('The dedicated review workflow will be connected in its Phase 5 module. No document, trip or membership decision can be made here.', 'Mtitiriko wa ukaguzi utaunganishwa katika sehemu yake ya Awamu ya 5. Hakuna uamuzi wa nyaraka, safari au uanachama hapa.')}><span/></Panel>}
     </TabPanel>
   </div>;
+}
+
+function historyTitle(action: string, text: (en: string, sw: string) => string): string {
+  if (action === 'account.updated') return text('Name corrected', 'Jina limesahihishwa');
+  if (action === 'account.contact_changed') return text('Sign-in contact changed', 'Mawasiliano ya kuingia yamebadilishwa');
+  return text('Account access decision recorded', 'Uamuzi wa ufikiaji umerekodiwa');
 }
 
 function blockerLabel(reason: string, text: (en: string, sw: string) => string): string {

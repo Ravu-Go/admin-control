@@ -672,7 +672,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** edit account */
+        /**
+         * edit account
+         * @description Correct a member's name. Needs accounts.manage on the account, current version, reason and confirmation; audited as account.updated with masked names.
+         */
         patch: operations["edit_account"];
         trace?: never;
     };
@@ -704,6 +707,26 @@ export interface paths {
         put?: never;
         /** change account status */
         post: operations["change_account_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/accounts/{account}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * change account contact
+         * @description Change the phone and/or email a member signs in with. Needs accounts.manage on the account plus fresh password step-up for accounts.manage, current version, reason, confirmation and an evidence reference. Rejects contacts another account uses. Clears the changed contact's verification, ends every member session and takes a driver offline. Audited as account.contact_changed with masked values.
+         */
+        post: operations["change_account_contact"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5779,7 +5802,7 @@ export interface components {
              */
             code?: string;
             /** @enum {string} */
-            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage" | "marketplace.manage" | "marketplace.approve" | "services.manage" | "support.manage" | "communications.manage" | "communications.approve";
+            action: "access.approve" | "access.manage" | "communications.send" | "exports.create" | "integrations.test" | "pii.disclose" | "plans.approve" | "plans.manage" | "programmes.approve" | "programmes.manage" | "refunds.approve" | "refunds.execute" | "refunds.request" | "rewards.approve" | "rewards.request" | "settings.approve" | "settings.manage" | "payments.reconcile" | "referrals.manage" | "marketplace.manage" | "marketplace.approve" | "services.manage" | "support.manage" | "communications.manage" | "communications.approve" | "accounts.manage";
         };
         StepUp: {
             action: string;
@@ -6266,8 +6289,22 @@ export interface components {
             /** @enum {boolean} */
             confirmed: true;
             reason: string;
+            /** @description The member's full name: letters, spaces, apostrophes, hyphens and dots, starting with a letter. Responses only ever show it masked. */
             display_name: string;
         };
+        /** @description Send phone, email or both. The changed contact must be re-verified and every member session ends. */
+        AccountContactChange: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @description Where the member's identity was confirmed, such as a support case reference. */
+            evidence_reference: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+        } | unknown | unknown;
         AccountStatus: {
             /** Format: int64 */
             version: number;
@@ -12534,6 +12571,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AccountStatus"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["change_account_statusResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    change_account_contact: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountContactChange"];
             };
         };
         responses: {

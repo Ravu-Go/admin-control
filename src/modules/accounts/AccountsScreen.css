@@ -33,3 +33,9 @@
 .account-directory th { padding: 12px 10px; }
 .account-directory tbody tr:nth-child(even) { background: var(--color-light); }
 
+
+.account-edit-form { margin-top: 24px; }
+.account-edit-form .muted { margin: 0; font-size: 14px; }
+.account-status-form .account-edit-check { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-weight: 400; }
+.account-status-form .account-edit-check input { width: 20px; height: 20px; min-width: 20px; padding: 0; }
+.account-status-form .account-edit-check [role=alert] { flex-basis: 100%; font-weight: 700; }
