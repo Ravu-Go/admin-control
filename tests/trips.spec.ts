@@ -4,7 +4,7 @@ import {mockTripsApi} from './support/trips-api';
 
 for(const width of [1440,390])test(`A08/A09 masked queue and record fit at ${width}px`,async({page},info)=>{
   await mockTripsApi(page);await page.setViewportSize({width,height:1042});await page.goto('/trips');await expect(page.getByRole('table')).toBeVisible();await page.screenshot({path:info.outputPath(`a08-${width}.png`),fullPage:true});
-  const area=page.getByLabel('Area',{exact:true});await area.focus();await area.press('Space');await area.press('ArrowDown');await area.press('Enter');await expect(page).toHaveURL(/area_code=DAR/);await page.getByRole('link',{name:'Open trip',exact:true}).click();
+  const area=page.getByLabel('Area',{exact:true});await area.focus();await page.keyboard.press('Space');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(page).toHaveURL(/area_code=DAR/);await page.getByRole('link',{name:'Open trip',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Journey and direct fare',exact:true})).toBeVisible();await expect(page.getByText('PRIVATE fictional Mlimani gate')).toHaveCount(0);
   await page.screenshot({path:info.outputPath(`a09-${width}.png`),fullPage:true});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(result.violations.filter(v=>['serious','critical'].includes(v.impact??''))).toEqual([]);
