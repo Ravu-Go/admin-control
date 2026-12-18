@@ -28,3 +28,5 @@
 .payments-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 @media (max-width: 1000px) { .payments-metrics, .payments-review-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .payments-screen { gap: 24px; } .payments-toolbar > *, .payments-filters, .payments-filters label { width: 100%; } .payments-filters input { width: 100%; } .payments-filters .select-field { width: 100%; } .payments-facts { grid-template-columns: minmax(0, 1fr); gap: 6px; } .payments-facts dd { margin-bottom: 12px; } }
+.payments-screen .tab-panel > .payments-screen { margin-top: 24px; }
+.ledger-debit { color: var(--color-red-accessible, #B42318); }

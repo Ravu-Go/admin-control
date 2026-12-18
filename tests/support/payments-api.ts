@@ -29,5 +29,18 @@ export async function mockPaymentsApi(page: Page, options: { readOnly?: boolean 
     const { events: _events, ledger_entries: _ledger, latest_review: _review, provider_lookup_available: _lookup, ...base } = record; void _events; void _ledger; void _review; void _lookup;
     return reply(rows.map(row => ({ ...base, ...row })), { filters: { view }, purpose_scope: 'annual_memberships', provider_lookup_available: false, captured_total_minor: 35000000, unknown_capture_count: 1, awaiting_provider_count: 1, exception_count: 1, areas: ['DAR'], providers: ['azampesa'], pagination: { page: 1, last_page: 1, per_page: 25, total: rows.length } });
   });
-  return state;
+  const lines = [
+    { id: '7', payment_id: '101', payment_reference: 'PAY-TEST-1042', account: { id: '14', display_name: 'Amina M.' }, area_code: 'DAR', trip_id: null, kind: 'refund', amount: { currency: 'TZS', amount_minor: 35000000 }, direction: 'debit', beneficiary: 'member', reverses_entry_id: '1', occurred_at: now, actor_id: '3', request_id: 'req-7' },
+    { id: '2', payment_id: '104', payment_reference: 'PAY-TEST-1045', account: { id: '15', display_name: 'Juma K.' }, area_code: 'DAR', trip_id: null, kind: 'membership', amount: { currency: 'TZS', amount_minor: 35000000 }, direction: 'credit', beneficiary: 'ravu', reverses_entry_id: null, occurred_at: now, actor_id: null, request_id: 'req-2' },
+    { id: '1', payment_id: '101', payment_reference: 'PAY-TEST-1042', account: { id: '14', display_name: 'Amina M.' }, area_code: 'DAR', trip_id: null, kind: 'membership', amount: { currency: 'TZS', amount_minor: 35000000 }, direction: 'credit', beneficiary: 'ravu', reverses_entry_id: null, occurred_at: now, actor_id: null, request_id: 'req-1' },
+  ];
+  const ledger = { queries: [] as string[], status: 200 };
+  await page.route('**/api/v1/admin/console/ledger**', async route => {
+    const request = route.request(); if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers }); const url = new URL(request.url()); ledger.queries.push(url.search);
+    if (ledger.status >= 300) return route.fulfill({ status: ledger.status, headers, json: { error: 'unavailable' } });
+    const rows = lines.filter(line => (!url.searchParams.get('kind') || line.kind === url.searchParams.get('kind')) && (!url.searchParams.get('direction') || line.direction === url.searchParams.get('direction')) && (!url.searchParams.get('q') || line.payment_reference === url.searchParams.get('q')));
+    const credit = rows.filter(line => line.direction === 'credit').reduce((sum, line) => sum + line.amount.amount_minor, 0), debit = rows.filter(line => line.direction === 'debit').reduce((sum, line) => sum + line.amount.amount_minor, 0);
+    return route.fulfill({ headers, json: { data: rows, meta: { server_time: now, filters: Object.fromEntries([...url.searchParams].filter(([key]) => !['page', 'per_page'].includes(key))), totals: { entry_count: rows.length, credit_minor: credit, debit_minor: debit, net_minor: credit - debit }, pagination: { page: 1, last_page: 1, per_page: 25, total: rows.length }, areas: ['DAR'] } } });
+  });
+  return Object.assign(state, { ledger });
 }
