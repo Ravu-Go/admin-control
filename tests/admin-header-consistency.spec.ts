@@ -42,6 +42,12 @@ test('A24 tab drives the panel and survives a reload', async ({ page }) => {
     json: { data: { key: 'verification_sla', version: 0, revision: 0, effective_number: 24, published: false,
       status: null, proposed_number: null, requested_by: null } },
   }));
+  await page.route('**/api/v1/admin/console/mobile-app', route => route.fulfill({
+    headers: readHeaders,
+    json: { data: { settings: { versions: { ios: { min: null, latest: null }, android: { min: null, latest: null } }, update_message: '',
+      maintenance: { enabled: false, message: '', until: null }, support: { phone: '', whatsapp: '', email: '', hours: '' }, links: { terms: '', privacy: '', help: '' } },
+    version: 0, revision: 0, updated_at: null, updated_by: null, maintenance_active: false, announcements: [], features: [], can_manage: false } },
+  }));
   await page.goto('/administration/settings?tab=integrations');
   await expect(page.getByRole('tab', { name: 'Integrations' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tabpanel')).toContainText('Integration status');
@@ -56,6 +62,9 @@ test('A24 tab drives the panel and survives a reload', async ({ page }) => {
   await expect(page.locator('header.page-header').getByRole('button', { name: 'Review changes…' })).toBeVisible();
   await page.getByRole('tab', { name: 'Policies' }).focus();
   await page.keyboard.press('End');
+  await expect(page.getByRole('tab', { name: 'Mobile app' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Mobile app' })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('tab', { name: 'App configuration' })).toBeFocused();
   await expect(page.getByLabel('App name')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review changes…' })).toHaveCount(0);

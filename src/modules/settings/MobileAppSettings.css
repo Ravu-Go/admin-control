@@ -1,0 +1,48 @@
+.mobile-app-settings { color: var(--color-ink); }
+.mobile-app-settings > .access-notice { margin: 0 0 20px; }
+.mobile-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; margin-bottom: 16px; }
+.mobile-layout .mobile-wide { grid-column: 1 / -1; }
+.mobile-panel h2 { margin-bottom: 8px; }
+.mobile-lead { margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: var(--color-mutedAccessible); }
+.mobile-heading-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.mobile-heading-row .mobile-lead { margin-bottom: 16px; }
+.mobile-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; font-size: 13px; color: var(--color-mutedAccessible); }
+.mobile-form { display: grid; gap: 16px; }
+.mobile-field label { display: block; margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.mobile-field input, .mobile-field textarea, .mobile-field select { display: block; width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid var(--color-line); border-radius: var(--radius-button); background: var(--color-white); color: var(--color-ink); font: inherit; }
+.mobile-field textarea { resize: vertical; line-height: 1.5; }
+.mobile-field :is(input, textarea, select):disabled { background: var(--color-light); color: var(--color-mutedAccessible); }
+.mobile-field :is(input, textarea)[aria-invalid=true] { border-color: var(--color-danger); }
+.mobile-field .field-error { margin: 6px 0 0; }
+.mobile-hint { margin: 6px 0 0; font-size: 12px; color: var(--color-mutedAccessible); }
+.mobile-switch { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.mobile-switch input { width: 20px; height: 20px; accent-color: var(--color-navy); }
+.mobile-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mobile-platforms { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mobile-platform { display: grid; gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--color-line); border-radius: var(--radius-button); }
+.mobile-platform legend { padding: 0 6px; font-size: 13px; font-weight: 700; }
+.mobile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.mobile-span { grid-column: 1 / -1; }
+.mobile-empty { margin: 0; padding: 20px; border: 1px dashed var(--color-line); border-radius: var(--radius-button); text-align: center; font-size: 13px; color: var(--color-mutedAccessible); }
+.mobile-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.mobile-item { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--color-line); border-left-width: 4px; border-radius: var(--radius-button); background: var(--color-white); }
+.mobile-item.tone-success { border-left-color: var(--color-success, #1a7f4b); }
+.mobile-item.tone-warning { border-left-color: var(--color-warning, #b26b00); }
+.mobile-item.tone-critical { border-left-color: var(--color-danger); }
+.mobile-item.tone-info { border-left-color: var(--color-navy); }
+.mobile-item:has(.mobile-editor) { display: block; }
+.mobile-item-main { min-width: 0; }
+.mobile-item-main p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.mobile-item-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mobile-item-title code { padding: 2px 6px; border-radius: 6px; background: var(--color-light); font-size: 12px; }
+.mobile-item .mobile-meta { font-size: 12px; color: var(--color-mutedAccessible); }
+.mobile-item-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 4px; flex-shrink: 0; }
+.mobile-item-actions .mobile-remove { color: var(--color-danger); }
+.mobile-editor { padding: 16px; margin-bottom: 12px; border: 1px solid var(--color-line); border-radius: var(--radius-button); background: var(--color-light); }
+.mobile-item .mobile-editor { margin: 0; border: 0; padding: 0; background: none; }
+.mobile-editor h3 { margin: 0; font-size: 15px; }
+@media (max-width: 900px) {
+  .mobile-layout, .mobile-grid, .mobile-platforms { grid-template-columns: 1fr; }
+  .mobile-item { flex-direction: column; }
+  .mobile-item-actions { justify-content: flex-start; }
+}
