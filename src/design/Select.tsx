@@ -10,8 +10,9 @@ export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
 /**
  * The admin's one dropdown. It stays a native <select> (OS keyboard and type-ahead, mobile pickers, form and
  * label semantics, react-hook-form refs), drawn with the shared closed-control style: 48px (42px compact), 2px hairline,
- * button radius, hover/focus/invalid/disabled states and one chevron. The option list stays the OS list on
- * purpose: `appearance: base-select` changes arrow-key behaviour on a closed select (it opens instead of stepping).
+ * button radius, hover/focus/invalid/disabled states and one chevron that turns when the list opens. Where the browser
+ * supports `appearance: base-select`, the open list is drawn like the row menu (styles.css); elsewhere it is the OS list.
+ * With base-select, arrow keys on a closed select open the list instead of stepping the value (the ARIA combobox pattern).
  */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({ className = '', fieldClassName = '', density = 'form', children, ...props }, ref) {
   return <span className={`select-field ${fieldClassName}`.trim()}>

@@ -327,7 +327,34 @@ html { scroll-padding-top: calc(var(--topbar-height) + 16px); }
 .select-field:hover .select-chevron { color: var(--color-ink); }
 .select-field:has(> select.select:disabled) .select-chevron { color: var(--color-line); }
 @media (max-width: 600px) { .select-field > select.select { font-size: 16px; } }
-@media (prefers-reduced-motion: reduce) { .select-field > select.select, .select-chevron { transition: none; } }
+/* Open list. Where the browser supports customizable selects (Chromium 135+), the list is drawn like the row menu: white sheet, soft navy shadow,
+   40px rows, a light highlight and a check on the chosen row. Other browsers keep their OS list. Still a native <select> either way. */
+@supports (appearance: base-select) {
+  .select-field > select.select, .select-field > select.select::picker(select) { appearance: base-select; }
+  .select-field > select.select { display: flex; align-items: center; }
+  .select-field > select.select::picker-icon { display: none; }
+  .select-field > select.select:open { border-color: color-mix(in srgb, var(--color-navy) 55%, var(--color-line)); }
+  .select-field:has(> select.select:open) .select-chevron { transform: rotate(180deg); color: var(--color-ink); }
+  .select-field > select.select::picker(select) { box-sizing: border-box; min-width: anchor-size(width); max-width: min(480px, calc(100vw - 32px)); max-height: min(320px, 50vh); margin: 6px 0; padding: 6px;
+    overflow-y: auto; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-white); color: var(--color-ink);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--color-navy) 16%, transparent), 0 2px 6px color-mix(in srgb, var(--color-navy) 8%, transparent);
+    opacity: 1; transform: none; transform-origin: top center;
+    transition: opacity .15s ease-out, transform .15s cubic-bezier(.2, .8, .2, 1), display .15s allow-discrete, overlay .15s allow-discrete; }
+  .select-field > select.select:not(:open)::picker(select) { opacity: 0; transform: scale(.97) translateY(-4px); }
+  @starting-style { .select-field > select.select:open::picker(select) { opacity: 0; transform: scale(.97) translateY(-4px); } }
+  .select-field > select.select option { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border-radius: var(--radius-badge);
+    color: var(--color-ink); font-size: 14px; line-height: 20px; white-space: normal; cursor: pointer; outline: 0; transition: background-color .1s ease-out; }
+  .select-field > select.select option:hover, .select-field > select.select option:focus-visible { background: var(--color-light); }
+  .select-field > select.select option:checked { font-weight: 600; color: var(--color-navy); }
+  .select-field > select.select option::checkmark { order: 1; margin-left: auto; color: var(--color-blue); font-weight: 700; }
+  .select-field > select.select option:disabled { color: var(--color-mutedAccessible); cursor: not-allowed; background: transparent; }
+  /* The empty disabled option is the prompt ("Select qualifying event"): it shows in the closed control, not as a choice in the list. */
+  .select-field > select.select option[value=""]:disabled { display: none; }
+  .select-field > select.select optgroup { padding: 4px 0; font-weight: 400; }
+  .select-field > select.select optgroup + optgroup { margin-top: 4px; border-top: 1px solid var(--color-line); }
+  .select-field > select.select optgroup legend { padding: 8px 12px 4px; font-size: 12px; font-weight: 700; color: var(--color-mutedAccessible); }
+}
+@media (prefers-reduced-motion: reduce) { .select-field > select.select, .select-chevron, .select-field > select.select::picker(select), .select-field > select.select option { transition: none; } }
 
 /* Row actions: the most used actions as icon buttons with tooltips, the rest behind "…" (overflow menu). */
 .row-actions { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
