@@ -4,3 +4,4 @@
 .trips-kpis .kpi-card{padding:16px 20px;min-width:0}.trips-kpis .kpi-card>span{font-size:13px;line-height:18px}.trips-kpis .kpi-card>small{font-size:10px;line-height:15px}.trips-kpis .kpi-card>strong{margin:4px 0;line-height:36px}.trips-kpis .kpi-card>p{font-size:12px;line-height:18px;margin:0}
 
 .trip-events li{display:flex;gap:16px;align-items:flex-start}.trip-events li>.icon{flex-shrink:0}.trips-safety-notice{position:relative;padding-left:56px}.trips-safety-notice>.icon{position:absolute;left:20px;top:26px}
+.trip-dispute-form fieldset{min-width:0;border:1px solid var(--color-line);border-radius:12px;padding:12px 16px}.trip-dispute-form legend{font-size:13px;font-weight:700}.trip-evidence-choice{display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:400}

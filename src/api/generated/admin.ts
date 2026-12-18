@@ -5865,12 +5865,16 @@ export interface components {
         };
         ConsoleTripDispute: {
             id: string;
+            version: number;
             /** @enum {string} */
             status: "open" | "under_review" | "resolved";
             support_ticket_id: string | null;
             receipt_hash: string;
             /** Format: date-time */
             created_at: string;
+            resolved_at: string | null;
+            /** @description Records a resolution may cite: receipt:<hash> and, when linked, ticket:<id>. */
+            evidence: string[];
             summary: null;
         };
         ConsoleTripDetail: {
@@ -6383,7 +6387,9 @@ export interface components {
             /** @enum {boolean} */
             confirmed: true;
             reason: string;
+            /** @description Staff-written resolution, also added as an internal note on the linked support ticket. */
             outcome: string;
+            /** @description Must include the dispute's receipt reference; may add its support ticket. Values come from ConsoleTripDispute.evidence. */
             evidence_ids: string[];
         };
         Membership: {

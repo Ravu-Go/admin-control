@@ -24,6 +24,21 @@ test('support-linked dispute validates a summary and requires a separate final c
   await page.getByLabel('Dispute summary · required',{exact:true}).fill('Fictional passenger requests a review of the recorded fare');await page.getByRole('button',{name:'Review support case…',exact:true}).click();expect(state.commands).toHaveLength(0);
   await page.getByLabel('Reason — required',{exact:true}).fill('Original receipt and fictional dispute reviewed');await page.getByRole('dialog').getByRole('checkbox').check();await page.getByRole('button',{name:'Confirm',exact:true}).click();await expect(page.getByText('Linked support case · SUP-901',{exact:true})).toBeVisible();expect(state.commands).toHaveLength(1);expect(state.receiptSnapshot?.fare_amount).toBe(600000);await expect(page.getByRole('button',{name:'Create support case…',exact:true})).toBeDisabled();
 });
+test('dispute resolution cites the original receipt, needs an outcome and confirmation, and moves no money',async({page})=>{
+  const state=await mockTripsApi(page,{completed:true});state.record.disputes.push({id:'92',version:1,status:'open',support_ticket_id:'901',receipt_hash:'a'.repeat(64),created_at:new Date().toISOString(),resolved_at:null,evidence:['receipt:'+'a'.repeat(64),'ticket:901'],summary:null});
+  await page.goto('/trips/402');await page.getByRole('button',{name:'Record resolution…',exact:true}).click();
+  const receipt=page.getByRole('checkbox',{name:'Original receipt (required)',exact:true});await expect(receipt).toBeChecked();await expect(receipt).toBeDisabled();
+  await page.getByRole('button',{name:'Review resolution…',exact:true}).click();await expect(page.getByText('Describe the outcome in at least 10 characters.',{exact:true})).toBeVisible();await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByLabel('Outcome · required',{exact:true}).fill('Fictional fare confirmed against the original receipt');await page.getByRole('checkbox',{name:'Support case SUP-901',exact:true}).check();await page.getByRole('button',{name:'Review resolution…',exact:true}).click();
+  await page.getByLabel('Reason — required',{exact:true}).fill('Fictional dispute reviewed with both participants');await page.getByRole('dialog').getByRole('checkbox').check();await page.getByRole('button',{name:'Confirm',exact:true}).click();
+  await expect(page.getByText(/^Resolved ·/)).toBeVisible();await expect(page.getByRole('button',{name:'Record resolution…',exact:true})).toHaveCount(0);
+  expect(state.commands).toHaveLength(1);expect(state.commands[0]?.path).toBe('/api/v1/admin/console/disputes/92/resolution');
+  expect(state.commands[0]?.body).toEqual({version:1,reason:'Fictional dispute reviewed with both participants',confirmed:true,outcome:'Fictional fare confirmed against the original receipt',evidence_ids:['receipt:'+'a'.repeat(64),'ticket:901']});
+});
+test('read-only staff cannot record a dispute resolution',async({page})=>{
+  const state=await mockTripsApi(page,{completed:true,readOnly:true});state.record.disputes.push({id:'92',version:1,status:'open',support_ticket_id:'901',receipt_hash:'a'.repeat(64),created_at:new Date().toISOString(),resolved_at:null,evidence:['receipt:'+'a'.repeat(64)],summary:null});
+  await page.goto('/trips/402');await expect(page.getByText('DIS-92',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Record resolution…',exact:true})).toHaveCount(0);
+});
 test('private routes require purpose and password and clear on expiry',async({page})=>{
   await mockTripsApi(page);await page.clock.install();await page.goto('/trips/402');await page.getByRole('button',{name:'View private trip details…',exact:true}).click();await page.getByLabel('Reason — required',{exact:true}).fill('Fictional trip route review for a support investigation');await page.getByRole('dialog').getByRole('checkbox').check();await page.getByRole('button',{name:'Confirm',exact:true}).click();await page.getByLabel('Current password',{exact:true}).fill('fictional-password');await page.getByRole('button',{name:'Verify and continue',exact:true}).click();await expect(page.getByText('Pickup · PRIVATE fictional Mlimani gate',{exact:true})).toBeVisible();await page.clock.fastForward(181000);await expect(page.getByText('Pickup · PRIVATE fictional Mlimani gate',{exact:true})).toHaveCount(0);
 });
