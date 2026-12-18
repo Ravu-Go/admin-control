@@ -51,7 +51,7 @@ test('websocket invalidations refetch scoped state instead of trusting event-sup
 test('Swahili SOS closure fits mobile and its native responder selector supports keyboard use',async({page})=>{
   await mockSosApi(page,{assigned:true});await page.setViewportSize({width:390,height:844});await page.goto('/sos/82');
   await page.getByRole('button',{name:'EN · Switch to Swahili',exact:true}).click();await page.getByRole('button',{name:'Kagua matokeo…',exact:true}).click();
-  const owner=page.getByLabel('Msimamizi wa ufuatiliaji · lazima',{exact:true});await expect(owner).toBeEnabled();await owner.focus();await owner.press('ArrowDown');await owner.press('Enter');
+  const owner=page.getByLabel('Msimamizi wa ufuatiliaji · lazima',{exact:true});await expect(owner).toBeEnabled();await owner.focus();await page.keyboard.press('Space');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
   await expect(owner).toHaveValue('STAFF-TEST-001');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(result.violations.filter(v=>['serious','critical'].includes(v.impact??''))).toEqual([]);
 });
