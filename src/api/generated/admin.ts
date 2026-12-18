@@ -3703,6 +3703,206 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/mobile-app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * get mobile app settings
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        get: operations["get_mobile_app"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/mobile-app/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * edit mobile app version rules
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        patch: operations["edit_mobile_app_versions"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/mobile-app/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * edit mobile app maintenance mode
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        patch: operations["edit_mobile_app_maintenance"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/mobile-app/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * edit mobile app support details and links
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        patch: operations["edit_mobile_app_support"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/mobile-app/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * create mobile app announcement
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        post: operations["create_mobile_app_announcement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/mobile-app/announcements/{announcement}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * edit mobile app announcement
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        patch: operations["edit_mobile_app_announcement"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/mobile-app/announcements/{announcement}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * remove mobile app announcement
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        post: operations["remove_mobile_app_announcement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/mobile-app/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * create mobile app feature switch
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        post: operations["create_mobile_app_feature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/mobile-app/features/{feature}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * edit mobile app feature switch
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        patch: operations["edit_mobile_app_feature"];
+        trace?: never;
+    };
+    "/api/v1/admin/console/mobile-app/features/{feature}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * remove mobile app feature switch
+         * @description Remote configuration for the RAVU mobile app, kept in the shared system_settings rows (website.mobile.*) that the website's Super Admin section also edits and its public GET /api/mobile/config serves to the app. Global settings scope; every change needs a fresh settings.manage password proof, confirmation, the current row version and a reason, and is audited with before and after values.
+         */
+        post: operations["remove_mobile_app_feature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/company-profile": {
         parameters: {
             query?: never;
@@ -7707,6 +7907,238 @@ export interface components {
              */
             version: number;
             updated_at: string | null;
+        };
+        /** @description Minimum may not be newer than latest. */
+        MobileAppVersionsEdit: {
+            /** @description Current row version; 0 when the settings were never saved. */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            versions: {
+                ios: {
+                    /** @description Older installs must update. */
+                    min: string | null;
+                    /** @description Older installs are asked to update. */
+                    latest: string | null;
+                };
+                android: {
+                    /** @description Older installs must update. */
+                    min: string | null;
+                    /** @description Older installs are asked to update. */
+                    latest: string | null;
+                };
+            };
+            update_message: string;
+        };
+        MobileAppMaintenanceEdit: {
+            /** @description Current row version; 0 when the settings were never saved. */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            enabled: boolean;
+            message: string;
+            /**
+             * Format: date-time
+             * @description Must be in the future when switching maintenance on; empty stays on until switched off.
+             */
+            until: string | null;
+        };
+        MobileAppSupportEdit: {
+            /** @description Current row version; 0 when the settings were never saved. */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            support: {
+                phone: string | null;
+                whatsapp: string | null;
+                /** Format: email */
+                email: string | null;
+                hours: string | null;
+            };
+            links: {
+                terms: string | null;
+                privacy: string | null;
+                help: string | null;
+            };
+        };
+        MobileAppAnnouncementCreate: {
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            title: string;
+            body: string;
+            /** @enum {string} */
+            tone: "info" | "success" | "warning" | "critical";
+            /** @enum {string} */
+            audience: "all" | "ios" | "android";
+            /** @description Required with cta_url. */
+            cta_label: string | null;
+            cta_url: string | null;
+            min_app_version: string | null;
+            /** Format: date-time */
+            starts_at: string | null;
+            /**
+             * Format: date-time
+             * @description After starts_at when both are set.
+             */
+            ends_at: string | null;
+            is_active: boolean;
+            dismissible: boolean;
+        };
+        MobileAppAnnouncementEdit: {
+            /** @description Current row version; 0 when the settings were never saved. */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            title: string;
+            body: string;
+            /** @enum {string} */
+            tone: "info" | "success" | "warning" | "critical";
+            /** @enum {string} */
+            audience: "all" | "ios" | "android";
+            /** @description Required with cta_url. */
+            cta_label: string | null;
+            cta_url: string | null;
+            min_app_version: string | null;
+            /** Format: date-time */
+            starts_at: string | null;
+            /**
+             * Format: date-time
+             * @description After starts_at when both are set.
+             */
+            ends_at: string | null;
+            is_active: boolean;
+            dismissible: boolean;
+        };
+        MobileAppFeatureCreate: {
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @description Key the app checks; agree it with the app team. */
+            key: string;
+            name: string;
+            description: string | null;
+            enabled: boolean;
+            /** @enum {string} */
+            platforms: "all" | "ios" | "android";
+            min_app_version: string | null;
+        };
+        MobileAppFeatureEdit: {
+            /** @description Current row version; 0 when the settings were never saved. */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @description Key the app checks; agree it with the app team. */
+            key: string;
+            name: string;
+            description: string | null;
+            enabled: boolean;
+            /** @enum {string} */
+            platforms: "all" | "ios" | "android";
+            min_app_version: string | null;
+        };
+        MobileAppRemoval: {
+            /** @description Current row version; 0 when the settings were never saved. */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+        };
+        MobileAppAnnouncement: {
+            id: string;
+            version: number;
+            title: string;
+            body: string;
+            /** @enum {string} */
+            tone: "info" | "success" | "warning" | "critical";
+            /** @enum {string} */
+            audience: "all" | "ios" | "android";
+            /** @description Required with cta_url. */
+            cta_label: string | null;
+            cta_url: string | null;
+            min_app_version: string | null;
+            /** Format: date-time */
+            starts_at: string | null;
+            /**
+             * Format: date-time
+             * @description After starts_at when both are set.
+             */
+            ends_at: string | null;
+            is_active: boolean;
+            dismissible: boolean;
+            /** @enum {string} */
+            state: "live" | "scheduled" | "ended" | "paused";
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        MobileAppFeature: {
+            id: string;
+            version: number;
+            /** @description Key the app checks; agree it with the app team. */
+            key: string;
+            name: string;
+            description: string | null;
+            enabled: boolean;
+            /** @enum {string} */
+            platforms: "all" | "ios" | "android";
+            min_app_version: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        MobileApp: {
+            settings: {
+                versions: {
+                    ios: {
+                        /** @description Older installs must update. */
+                        min: string | null;
+                        /** @description Older installs are asked to update. */
+                        latest: string | null;
+                    };
+                    android: {
+                        /** @description Older installs must update. */
+                        min: string | null;
+                        /** @description Older installs are asked to update. */
+                        latest: string | null;
+                    };
+                };
+                update_message: string;
+                maintenance: {
+                    enabled: boolean;
+                    message: string;
+                    /** Format: date-time */
+                    until: string | null;
+                };
+                support: {
+                    phone: string;
+                    whatsapp: string;
+                    email: string;
+                    hours: string;
+                };
+                /** @description Empty values fall back to the website's own links. */
+                links: {
+                    terms: string;
+                    privacy: string;
+                    help: string;
+                };
+            };
+            version: number;
+            revision: number;
+            /** Format: date-time */
+            updated_at: string | null;
+            updated_by: string | null;
+            maintenance_active: boolean;
+            announcements: components["schemas"]["MobileAppAnnouncement"][];
+            features: components["schemas"]["MobileAppFeature"][];
+            can_manage: boolean;
+        };
+        MobileAppResponse: {
+            data: components["schemas"]["MobileApp"];
+            meta: components["schemas"]["Meta"];
         };
         /** @description Replaces every editable field. Changing the address clears stored coordinates. */
         CompanyEdit: {
@@ -18535,6 +18967,348 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOperationalSettingResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_mobile_app: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    edit_mobile_app_versions: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppVersionsEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    edit_mobile_app_maintenance: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppMaintenanceEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    edit_mobile_app_support: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppSupportEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_mobile_app_announcement: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppAnnouncementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    edit_mobile_app_announcement: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                announcement: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppAnnouncementEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    remove_mobile_app_announcement: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                announcement: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppRemoval"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_mobile_app_feature: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppFeatureCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    edit_mobile_app_feature: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                feature: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppFeatureEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    remove_mobile_app_feature: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                feature: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppRemoval"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppResponse"];
                 };
             };
             401: components["responses"]["Error401"];
