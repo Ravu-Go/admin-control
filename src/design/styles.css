@@ -359,3 +359,20 @@ td:has(> .row-actions:only-child) { width: 1%; white-space: nowrap; }
   .panel { animation: none; }
   .row-action, .row-tooltip, .row-menu { transition: none; }
 }
+
+/* Confirm dialogs: Apple-style alert sheet. Soft lifted card, centred title, quiet labels, inline checkbox, equal-width actions. */
+.confirm-dialog { width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 20px; padding: 28px 24px 20px; background: var(--color-white); box-shadow: 0 1px 2px color-mix(in srgb, var(--color-navy) 8%, transparent), 0 24px 64px color-mix(in srgb, var(--color-navy) 24%, transparent); }
+.confirm-dialog::backdrop { background: color-mix(in srgb, var(--color-navy) 32%, transparent); backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%); }
+.confirm-dialog[open] { animation: confirm-dialog-in .22s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes confirm-dialog-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .confirm-dialog[open] { animation: none; } }
+.confirm-dialog > form > h2, .confirm-dialog > h2 { margin: 0 0 20px; text-align: center; font-size: 18px; line-height: 24px; letter-spacing: -.01em; }
+.confirm-dialog > form > label:not(.checkbox) { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--color-mutedAccessible); }
+.confirm-dialog > form > textarea { display: block; width: 100%; min-height: 96px; border: 1px solid var(--color-line); border-radius: 12px; padding: 12px 14px; background: var(--color-light); color: var(--color-ink); font: inherit; line-height: 1.45; transition: border-color .15s ease-out, box-shadow .15s ease-out, background-color .15s ease-out; }
+.confirm-dialog > form > textarea:focus { outline: none; border-color: var(--color-blue); background: var(--color-white); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-blue) 18%, transparent); }
+.confirm-dialog .checkbox { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--color-light); font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--color-ink); cursor: pointer; }
+.confirm-dialog .checkbox input[type=checkbox] { flex: 0 0 auto; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border-radius: 5px; accent-color: var(--color-blue); cursor: pointer; }
+.confirm-dialog > form > p[role=alert] { margin: 10px 0 0; font-size: 13px; text-align: center; }
+.confirm-dialog > form > .dialog-actions, .confirm-dialog > .dialog-actions { display: flex; gap: 10px; flex-wrap: nowrap; margin-top: 24px; }
+.confirm-dialog > form > .dialog-actions > .button, .confirm-dialog > .dialog-actions > .button { flex: 1 1 0; min-width: 0; height: 44px; min-height: 44px; border-radius: 12px; }
+@media (max-width: 380px) { .confirm-dialog > form > .dialog-actions, .confirm-dialog > .dialog-actions { flex-direction: column-reverse; } }
