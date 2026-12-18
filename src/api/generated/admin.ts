@@ -1861,7 +1861,7 @@ export interface paths {
         put?: never;
         /**
          * review reward
-         * @description Independent checker and approved programme version required. Credit through a deduplicated outbox and append-only ledger; never overwrite an earned reward.
+         * @description A different authorized checker and a published credit programme in effect are required. Approval appends one credit entry to the append-only reward ledger (one per request, enforced by a unique key); rejection appends nothing. An earned entry is never overwritten.
          */
         post: operations["review_reward"];
         delete?: never;
@@ -6630,6 +6630,20 @@ export interface components {
             approved_by: string | null;
             request_hash: string;
             ledger_entry_id: string | null;
+            referral_reference: string;
+            referrer: {
+                id: string;
+                display_name: string;
+            };
+            reason: string | null;
+            evidence_ids: string[];
+            review_reason: string | null;
+            reviewed_at: string | null;
+            integrity_valid: boolean;
+            source_current: boolean;
+            blockers: string[];
+            can_approve: boolean;
+            can_reject: boolean;
         };
         RewardCreate: {
             /** Format: int64 */
@@ -14411,11 +14425,7 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
-                q?: string;
-                status?: string;
-                area_id?: string;
-                from?: string;
-                to?: string;
+                status?: "pending" | "approved" | "rejected" | "credited" | "reversed";
                 audience?: "all" | "clients" | "drivers";
             };
             header?: never;

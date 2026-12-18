@@ -3,7 +3,8 @@ import { Link,useParams } from 'react-router-dom';
 import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { useStaffSession } from '../../app/StaffSession';
 import { StaffAuthError } from '../../api/staff-auth';
-import { referralKeys,loadRewardLedger } from '../../api/referrals';
+import { referralKeys,loadRewardLedger,loadProgrammes } from '../../api/referrals';
+import { RequestRewardPanel } from './RewardApprovals';
 import { loadInvestigation,proposeDecision,reviewDecision,type Draft } from '../../api/referral-decisions';
 import { Button,Panel,StatusBadge, Hint } from '../../design/components';
 import { PageHeader } from '../../design/PageHeader';
@@ -21,6 +22,8 @@ function Record({id}:{id:string}){
  const {text,locale}=useCopy();const {session}=useStaffSession();const cache=useQueryClient();
  const result=useQuery({queryKey:['referrals','investigation',id],queryFn:({signal})=>loadInvestigation(id,signal),retry:false,refetchInterval:30_000,gcTime:0});
  const ledger=useQuery({queryKey:referralKeys.ledger('all',1,id),queryFn:({signal})=>loadRewardLedger('all',1,id,signal),retry:false,refetchInterval:30_000,gcTime:0});
+ const canRequestReward=session?.permissions.includes('rewards.request')??false;
+ const programmes=useQuery({queryKey:referralKeys.programmes(1),queryFn:({signal})=>loadProgrammes(1,signal),enabled:canRequestReward,retry:false,gcTime:0});
  const [reason,setReason]=useState(''),[decision,setDecision]=useState<Draft['decision']>('human_review'),[selected,setSelected]=useState<string[]>([]),[bound,setBound]=useState<{hash:string;version:number}|null>(null),[action,setAction]=useState<'propose'|'approve'|'reject'|null>(null),[notice,setNotice]=useState('');
  const error=result.error??ledger.error;useExpiry(error);
  useEffect(()=>cache.getQueryCache().subscribe(event=>{const failure=event.query.state.error;if(event.query.queryKey[0]==='referrals'&&failure instanceof StaffAuthError&&[401,403,419].includes(failure.status)){setReason('');setSelected([]);setBound(null);setAction(null);setNotice('');}}),[cache]);
@@ -37,6 +40,7 @@ function Record({id}:{id:string}){
   {notice&&<p role="status">{notice}</p>}
   <div className="referral-investigation-grid"><div className="referral-investigation-left"><Panel title={text('Attribution and qualification evidence','Ushahidi wa uhusiano na ustahiki')}><dl className="referral-investigation-facts"><dt>{text('Referrer','Mwalikaji')}</dt><dd>{item.referrer.display_name} · {item.referrer.id}{session?.permissions.includes('accounts.read')&&<Link to={`/accounts/${item.referrer.id}`}>{text('Open account','Fungua akaunti')}</Link>}</dd><dt>{text('Invitee','Mwalikwa')}</dt><dd>{item.invitee.display_name} · {item.invitee.id}</dd><dt>{text('Invitation','Mwaliko')}</dt><dd><State value={item.attribution_status}/></dd><dt>{text('Attributed','Ilirekodiwa')}</dt><dd>{new Intl.DateTimeFormat(locale,{timeZone:'Africa/Dar_es_Salaam',dateStyle:'medium',timeStyle:'short'}).format(new Date(item.created_at))} EAT</dd><dt>{text('Qualification','Ustahiki')}</dt><dd>{text('Waiting for approved programme rules. No reward value is promised.','Inasubiri kanuni za mpango zilizoidhinishwa. Hakuna thamani ya zawadi iliyoahidiwa.')}</dd></dl><Hint>{text('The original invite code was not retained with this attribution. Current account records are evidence references, not an automatic duplicate finding.','Msimbo wa asili wa mwaliko haukuhifadhiwa na rekodi hii. Rekodi za sasa za akaunti ni marejeo ya ushahidi, si hitimisho la urudufu la kiotomatiki.')}</Hint></Panel>
    <Ledger rows={ledger.data.data} fetching={ledger.isFetching}/>
+   {canRequestReward&&programmes.data&&<RequestRewardPanel referralId={id} referralVersion={item.version} qualified={item.qualification_status==='qualified'} rewardStatus={item.reward_status} evidence={context.evidence} programmes={programmes.data.data}/>}
    <Panel title={text('Review history · append-only','Historia ya ukaguzi · haibadilishwi')}>{context.history.length?<ol className="referral-review-history">{context.history.map(row=><li key={row.id}><strong>{labels[row.decision]}</strong><p>{row.review?row.review.decision==='approve'?text('Independently approved','Imeidhinishwa kwa kujitegemea'):text('Rejected by reviewer','Imekataliwa na mkaguzi'):text('Awaiting an independent reviewer','Inasubiri mkaguzi huru')}</p>{row.public_reason&&<p>{row.public_reason}</p>}<time dateTime={row.created_at}>{new Intl.DateTimeFormat(locale,{timeZone:'Africa/Dar_es_Salaam',dateStyle:'medium'}).format(new Date(row.created_at))} EAT</time></li>)}</ol>:<p>{text('No review decisions have been recorded.','Hakuna maamuzi ya ukaguzi yaliyorekodiwa.')}</p>}</Panel>
   </div><Panel title={text('Review decision','Uamuzi wa ukaguzi')} className="referral-decision-panel"><Hint>{text('Explicit review permission · Independent approval required','Ruhusa ya ukaguzi · Idhini huru inahitajika')}</Hint>
    {context.blockers.length>0&&<p role="alert">{text('Existing qualification or reward evidence requires a separate review. This form cannot change earned rewards.','Ustahiki au ushahidi wa zawadi uliopo unahitaji ukaguzi tofauti. Fomu hii haiwezi kubadilisha zawadi zilizopatikana.')}</p>}
