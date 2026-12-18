@@ -3956,7 +3956,7 @@ export interface paths {
         put?: never;
         /**
          * Review bound referral programme terms
-         * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         * @description Only a current canonical Super Administrator approves or rejects programme terms; other staff with programmes.manage submit drafts for that approval. Complete evidence and terms, current version, scope, MFA, step-up and audit remain enforced. Reward issuance is excluded.
          */
         post: operations["review_programme_draft"];
         delete?: never;
@@ -9112,6 +9112,8 @@ export interface components {
             max_rewards_per_referrer: number | null;
             effective_at: string | null;
             ends_at: string | null;
+            /** @description Super Administrators only: save, approve and publish these terms in one step. Anyone else receives 403 and submits the draft for Super Administrator approval instead. */
+            publish?: boolean;
         };
         ProgrammeDraftEdit: {
             reason: string;
@@ -9133,6 +9135,8 @@ export interface components {
             max_rewards_per_referrer: number | null;
             effective_at: string | null;
             ends_at: string | null;
+            /** @description Super Administrators only: save, approve and publish these terms in one step. Anyone else receives 403 and submits the draft for Super Administrator approval instead. */
+            publish?: boolean;
         };
         ProgrammeDraftReview: {
             reason: string;
