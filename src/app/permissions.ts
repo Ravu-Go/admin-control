@@ -6,7 +6,8 @@ export const routePermissions: Record<string, readonly Permission[]> = {
   '/administration/access': ['access.read'],
   '/administration/settings': ['settings.read'],
   '/administration/audit': ['audit.read'],
-  '/': ['overview.read'], '/accounts': ['accounts.read'], '/verification': ['verification.read'],
+  // Home is open to every signed-in staff member: it shows the overview or the dashboard for their grants.
+  '/': [], '/accounts': ['accounts.read'], '/verification': ['verification.read'],
   '/sos': ['sos.read'], '/trips': ['trips.read'], '/memberships': ['memberships.read'],
   '/payments': ['payments.read'], '/referrals': ['referrals.read'], '/partners': ['marketplace.read'],
   '/services': ['services.read'], '/support': ['support.read'], '/notifications': [],
@@ -14,7 +15,7 @@ export const routePermissions: Record<string, readonly Permission[]> = {
 };
 export function canOpenRoute(permissions: readonly Permission[], path: string): boolean {
   const required = routePermissions[path];
-  // An empty list means every signed-in staff member (the personal Notification Center).
+  // An empty list means every signed-in staff member (home and the personal Notification Center).
   if (required?.length === 0) return true;
   return required?.some(permission => permissions.includes(permission)) ?? false;
 }
