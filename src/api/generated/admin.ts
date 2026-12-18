@@ -1648,8 +1648,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * execute refund
-         * @description Approved request only; provider not configured returns 503. Durable deduplication prevents a second execution; provider timeout stays awaiting_provider.
+         * record a refund paid outside Ravu
+         * @description Records a refund that finance already paid outside Ravu (owner decision, 18 December 2026). Approved request only, by someone other than the requester unless a Super Administrator. No provider is called. The refund becomes completed, the payment refunded, and one ledger reversal is posted. The membership is left unchanged. A payout reference can be recorded once.
          */
         post: operations["execute_refund"];
         delete?: never;
@@ -3124,7 +3124,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** get automation health */
+        /**
+         * get automation health
+         * @description System-wide, so it needs a global reports.read grant. Read-only and not audited. Takes no query parameters.
+         */
         get: operations["get_automation_health"];
         put?: never;
         post?: never;
@@ -5122,12 +5125,13 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
             reviewed_at: string | null;
+            payout: components["schemas"]["ConsoleRefundPayout"] | null;
         };
         ConsoleRefundReview: {
             /** @enum {boolean} */
             full_annual_only: true;
-            /** @enum {boolean} */
-            execution_available: false;
+            /** @description True when this actor may record the payout of an approved refund now. */
+            execution_available: boolean;
             /** @enum {boolean} */
             entitlements_changed: false;
             blockers: string[];
@@ -5145,6 +5149,37 @@ export interface components {
             amount: components["schemas"]["Money"];
             evidence_ids: string[];
             internal_note: string;
+        };
+        /** @description A payout finance made outside Ravu and recorded against an approved refund. */
+        ConsoleRefundPayout: {
+            /** @enum {string} */
+            method: "mobile_money" | "bank_transfer";
+            /** @description Null unless the actor holds a refund capability for this payment. */
+            reference: string | null;
+            /** Format: date-time */
+            paid_at: string;
+            recorded_by: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        ConsoleRefundExecution: {
+            /**
+             * Format: int64
+             * @description Current refund version.
+             */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @enum {string} */
+            payout_method: "mobile_money" | "bank_transfer";
+            /** @description The transaction reference from the mobile money or bank payout. Recorded once across all refunds. */
+            payout_reference: string;
+            /**
+             * Format: date-time
+             * @description When the member was paid. Not before the approval and not in the future.
+             */
+            paid_at: string;
         };
         ConsoleRefundDecision: {
             /** Format: int64 */
@@ -5865,12 +5900,16 @@ export interface components {
         };
         ConsoleTripDispute: {
             id: string;
+            version: number;
             /** @enum {string} */
             status: "open" | "under_review" | "resolved";
             support_ticket_id: string | null;
             receipt_hash: string;
             /** Format: date-time */
             created_at: string;
+            resolved_at: string | null;
+            /** @description Records a resolution may cite: receipt:<hash> and, when linked, ticket:<id>. */
+            evidence: string[];
             summary: null;
         };
         ConsoleTripDetail: {
@@ -6383,7 +6422,9 @@ export interface components {
             /** @enum {boolean} */
             confirmed: true;
             reason: string;
+            /** @description Staff-written resolution, also added as an internal note on the linked support ticket. */
             outcome: string;
+            /** @description Must include the dispute's receipt reference; may add its support ticket. Values come from ConsoleTripDispute.evidence. */
             evidence_ids: string[];
         };
         Membership: {
@@ -7270,12 +7311,19 @@ export interface components {
             occurred_at: string;
             failure_code: string | null;
         };
+        /** @description What background automation is doing now, read from records Ravu keeps. A figure that cannot be read is null or unavailable, never zero. */
         AutomationHealth: {
+            /** @description Automatic document verification. False while no OCR provider is connected. */
             verification_available: boolean;
+            /** @description Automatic verification provider; null while none is connected. */
             provider: string | null;
+            /** @description When the scheduler last confirmed it ran (its heartbeat). */
             last_success_at: string | null;
+            /** @description Jobs waiting across the default, realtime, payments and communications queues. */
             queue_depth: number | null;
+            /** @description Failed jobs kept for review, all time. */
             failed_jobs: number | null;
+            /** @description Keys: scheduler_running (1 of 1 when the heartbeat is under 30 seconds old), workers_responding (queues whose worker ran a heartbeat in the last 2 minutes, of 4), failed_jobs_24h, payment_callbacks_waiting (received over 5 minutes ago and not yet processed), messages_failed_24h (of messages created in the last 24 hours), automatic_verification (unavailable: automation_not_connected). */
             metrics: components["schemas"]["Metric"][];
         };
         /** @description Masked, scoped, filtered, short-lived download; download itself is authorised and audited. */
@@ -7957,10 +8005,6 @@ export interface components {
         };
         review_refundResponse: {
             data: components["schemas"]["Refund"];
-            meta: components["schemas"]["Meta"];
-        };
-        execute_refundResponse: {
-            data: components["schemas"]["Operation"];
             meta: components["schemas"]["Meta"];
         };
         list_referralsResponse: {
@@ -8810,6 +8854,15 @@ export interface components {
             reward_status: "not_requested" | "pending" | "credited" | "reversed" | "unconfirmed";
             review_required: boolean;
             programme_version_id: string | null;
+            qualification: {
+                /** @enum {string} */
+                rule: "first_completed_ride" | "first_membership_payment";
+                evidence_id: string;
+                /** Format: date-time */
+                occurred_at: string;
+                qualified_at: string | null;
+                review_reasons: ("referrer_was_trip_counterpart" | "participant_not_active")[];
+            } | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -8944,8 +8997,8 @@ export interface components {
                     account_id: string;
                 }[];
                 source_hash: string;
-                /** @enum {boolean} */
-                qualify_available: false;
+                /** @description True only when the referral recorded qualifying activity under approved terms and was held for human review; a qualify proposal then confirms it through independent approval. */
+                qualify_available: boolean;
                 /** @enum {boolean} */
                 reward_issuance_available: false;
                 blockers: string[];
@@ -14013,17 +14066,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["ConsoleRefundExecution"];
             };
         };
         responses: {
-            /** @description Accepted for processing; poll operation status. */
-            202: {
+            /** @description Payout recorded; the refund is completed and the payment refunded. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["execute_refundResponse"];
+                    "application/json": components["schemas"]["ConsoleRefundMutationResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -14033,7 +14086,6 @@ export interface operations {
             419: components["responses"]["Error419"];
             422: components["responses"]["Error422"];
             429: components["responses"]["Error429"];
-            503: components["responses"]["Error503"];
         };
     };
     list_referrals: {

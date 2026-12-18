@@ -9,7 +9,7 @@ for(const lang of ['en','sw']) for(const width of [1440,390]) {
     await expect(page.getByRole('heading',{name:'Referral cases',exact:true})).toBeVisible();
     if(lang==='sw') await page.getByRole('button',{name:'EN · Switch to Swahili',exact:true}).click();
     await expect(page.getByRole('heading',{name:lang==='en'?'Referral cases':'Kesi za mwaliko',exact:true})).toBeVisible();
-    await expect(page.getByRole('tab')).toHaveCount(4);await expect(page.locator('.referral-metrics .kpi-card')).toHaveCount(4);
+    await expect(page.getByRole('tab')).toHaveCount(5);await expect(page.locator('.referral-metrics .kpi-card')).toHaveCount(4);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(axe.violations).toEqual([]);
     await page.screenshot({path:info.outputPath(`A13-${lang}-${width}.png`),fullPage:true});

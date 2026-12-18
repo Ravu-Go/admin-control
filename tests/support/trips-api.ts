@@ -16,6 +16,14 @@ export async function mockTripsApi(page:Page,options:{completed?:boolean;readOnl
     if(new URL(route.request().url()).pathname.endsWith('/auth')){state.authCalls++;return route.fulfill({headers,json:{auth:'fictional-key:fictional-signature'}});}
     return route.fulfill({headers,json:{data:options.live?{available:true,key:'fictional-key',host:'staging-api.ravultd.com',port:443,channel:'private-console.1.1.dispatch'}:{available:false}}});
   });
+  await page.route('**/api/v1/admin/console/disputes/*/resolution',async route=>{
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+    const body=route.request().postDataJSON();state.commands.push({body,key:(await route.request().allHeaders())['idempotency-key']??'',path:new URL(route.request().url()).pathname});
+    if(state.commandStatus!==200)return route.fulfill({status:state.commandStatus,headers,json:{error:'retry_required'}});
+    const dispute=record.disputes.find(value=>new URL(route.request().url()).pathname.includes(`/disputes/${value.id}/`));if(!dispute)return route.fulfill({status:404,headers,json:{error:'not_found'}});
+    dispute.version++;dispute.status='resolved';dispute.resolved_at=new Date().toISOString();record.version++;
+    return route.fulfill({headers,json:{data:{id:dispute.id,version:dispute.version,created_at:dispute.created_at,updated_at:dispute.resolved_at,created_by:'7',updated_by:'7',trip_id:record.id,receipt_id:dispute.receipt_hash,status:'resolved',summary:'Fictional',evidence_ids:body.evidence_ids,outcome:body.outcome},meta:{server_time:new Date().toISOString()}}});
+  });
   await page.route('**/api/v1/admin/console/trips**',async route=>{
     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
     const url=new URL(route.request().url()),path=url.pathname;
@@ -28,7 +36,7 @@ export async function mockTripsApi(page:Page,options:{completed?:boolean;readOnl
       record.version++;
       if(path.endsWith('/reassignment')){record.status='searching';record.driver=null;}
       if(path.endsWith('/cancellation'))record.status='cancelled';
-      if(path.endsWith('/disputes')){state.receiptSnapshot=structuredClone(record.receipt);record.disputes.push({id:'92',status:'open',support_ticket_id:'901',receipt_hash:'a'.repeat(64),created_at:new Date().toISOString(),summary:null});}
+      if(path.endsWith('/disputes')){state.receiptSnapshot=structuredClone(record.receipt);record.disputes.push({id:'92',version:1,status:'open',support_ticket_id:'901',receipt_hash:'a'.repeat(64),created_at:new Date().toISOString(),resolved_at:null,evidence:['receipt:'+'a'.repeat(64),'ticket:901'],summary:null});}
       return reply(record);
     }
     state.readCount++;return reply(record);

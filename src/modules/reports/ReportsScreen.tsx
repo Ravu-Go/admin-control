@@ -10,6 +10,7 @@ import { PageHeader } from '../../design/PageHeader';
 import { Tabs, TabPanel } from '../../design/Tabs';
 import { LoadingState } from '../../design/States';
 import { ProtectedPaymentAction } from '../payments/PaymentsScreen';
+import { AutomationHealthPanel } from './AutomationHealthPanel';
 import { BREAKDOWN, METRICS, TABLE, TABS, TREND, labelOf, useReportCopy, type MetricCopy } from './report-copy';
 import './Reports.css';
 import { Select } from '../../design/Select';
@@ -78,6 +79,7 @@ export function ReportsScreen() {
       {result.isPending ? <LoadingState previousTimestamp={null}/> : denied || expired || !report ? <Panel title={text('Report unavailable', 'Ripoti haipatikani')}><p role="alert">{denied ? text('You do not have access to reports for this scope.', 'Huna ruhusa ya ripoti kwa wigo huu.') : text('The report could not be loaded. Nothing is estimated.', 'Ripoti haikupakiwa. Hakuna kinachokadiriwa.')}</p><Button onClick={() => void result.refetch()}>{text('Retry', 'Jaribu tena')}</Button></Panel>
         : <ReportBody report={report}/>}
     </TabPanel>
+    <AutomationHealthPanel/>
     {exporting && report && <ProtectedPaymentAction title={text(`Export filtered ${pick(TABS[view]).toLowerCase()} report`, `Hamisha ripoti ya ${pick(TABS[view]).toLowerCase()} iliyochujwa`)} action="exports.create" contextKey={JSON.stringify([view, filters])} version={1} currentVersion={1}
       valid={canExport && !result.isFetching && !result.isError} onCancel={() => setExporting(false)} execute={async command => { setReceipt(await exportReport(view, filters, command, command.idempotencyKey)); setExporting(false); }}/>}
   </div>;

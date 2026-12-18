@@ -59,3 +59,37 @@ test('private receipt requires purpose and password before guarded download', as
 test('read-only access shows no refund form or review controls', async ({ page }) => {
   await mockRefundsApi(page, { readOnly: true }); await page.goto('/payments/101'); await expect(page.getByRole('heading', { name: 'Transaction evidence', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Submit for approval…', exact: true })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Download receipt', exact: true })).toBeDisabled();
 });
+
+test('finance records a payout made outside Ravu only after confirmation and password', async ({ page }) => {
+  const state = await mockRefundsApi(page, { finance: true }); await page.goto('/payments/101');
+  await expect(page.getByText('Approved · awaiting payout record', { exact: true })).toBeVisible();
+  const form = page.getByRole('form', { name: 'Record payout', exact: true });
+  await form.getByRole('combobox', { name: 'Payout method', exact: true }).selectOption('bank_transfer');
+  await form.getByLabel('Payout reference · from the mobile money or bank record', { exact: true }).fill('bad ref');
+  const paidOn = await page.evaluate(() => { const value = new Date(Date.now() - 600000); return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16); });
+  await form.getByLabel('Paid on', { exact: true }).fill(paidOn);
+  await form.getByRole('button', { name: 'Record payout…', exact: true }).click();
+  await expect(form.getByRole('alert')).toBeVisible(); await expect(page.getByRole('dialog')).toHaveCount(0);
+  await form.getByLabel('Payout reference · from the mobile money or bank record', { exact: true }).fill('BANK-FICT-0042');
+  await form.getByRole('button', { name: 'Record payout…', exact: true }).click();
+  await confirm(page); expect(state.commands).toHaveLength(0); await password(page);
+  await expect(page.getByText('Refund paid · payout recorded', { exact: true })).toBeVisible();
+  await expect(page.getByText('BANK-FICT-0042', { exact: true })).toBeVisible(); await expect(page.getByText('Bank transfer', { exact: true })).toBeVisible();
+  await expect(page.getByRole('form', { name: 'Record payout', exact: true })).toHaveCount(0);
+  expect(state.commands[0]?.path).toBe('/api/v1/admin/console/refunds/51/execution');
+  expect(state.commands[0]?.body).toMatchObject({ version: 2, confirmed: true, payout_method: 'bank_transfer', payout_reference: 'BANK-FICT-0042' });
+  expect(Date.parse(String(state.commands[0]?.body.paid_at))).toBeLessThan(Date.now());
+});
+
+test('approved refund without payout permission shows who records the payout and no form', async ({ page }) => {
+  const state = await mockRefundsApi(page, { finance: true }); state.record.refund_review.execution_available = false; await page.goto('/payments/101');
+  await expect(page.getByText('Approved · awaiting payout record', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Once finance has paid the member outside Ravu/)).toBeVisible();
+  await expect(page.getByRole('form', { name: 'Record payout', exact: true })).toHaveCount(0);
+});
+
+for (const sw of [false,true]) test(`A10 payout form accessibility ${sw ? 'sw' : 'en'}`, async ({ page }) => {
+  await mockRefundsApi(page, { finance: true }); await page.goto('/payments/101'); await expect(page.getByRole('form', { name: 'Record payout', exact: true })).toBeVisible();
+  if (sw) { await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click(); await expect(page.getByRole('form', { name: 'Rekodi malipo', exact: true })).toBeVisible(); }
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze(); expect(axe.violations.filter(item => ['serious','critical'].includes(item.impact ?? ''))).toEqual([]);
+});

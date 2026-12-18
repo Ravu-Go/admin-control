@@ -37,3 +37,7 @@
 .referral-metrics .kpi-card > strong { line-height: 38px; margin: 4px 0; font-size: 34px; }
 .referral-metrics .kpi-card > p { color: var(--color-mutedAccessible); line-height: 18px; margin: 0; }
 .referral-table th { color: var(--color-mutedAccessible); }
+
+.referral-qualification p { margin:0 0 6px; }
+.referral-qualification ul { margin:6px 0;padding-left:20px; }
+.referral-qualification-ref { font-variant-numeric:tabular-nums;color:var(--color-mutedAccessible); }

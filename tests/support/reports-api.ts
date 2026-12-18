@@ -38,12 +38,20 @@ export function reportFixture(kind: ReportKind): Report {
     rows: { key: 'rewards', items: [{ key: 'credit', cells: [cell('entries', 12), cell('amount', null, null, 6000000)] }, { key: 'reversal', cells: [cell('entries', 1), cell('amount', null, null, 500000)] }] } };
 }
 
+/** Fictional automation health: scheduler running, one worker behind, automatic verification not connected. */
+export function automationHealthFixture(): components['schemas']['AutomationHealth'] {
+  return { verification_available: false, provider: null, last_success_at: '2026-10-08T06:59:55Z', queue_depth: 12, failed_jobs: 5,
+    metrics: [metric('scheduler_running', 1, 1), metric('workers_responding', 3, 4), metric('failed_jobs_24h', 2, null), metric('payment_callbacks_waiting', 0, null), metric('messages_failed_24h', 1, 40), metric('automatic_verification', null, null, null, 'automation_not_connected')] };
+}
+
 export async function mockReportsApi(page: Page, options: { permissions?: components['schemas']['Bootstrap']['permissions'] } = {}) {
   await mockStaffApi(page, { authenticated: true, permissions: options.permissions ?? ['reports.read', 'exports.create'] });
-  const state = { status: 200, exportStatus: 202, exportState: 'queued' as ReportExport['status'], exportKind: 'verification' as ReportKind, downloadStatus: 200, stepCalls: 0, requests: [] as URL[], exports: [] as { key: string; body: Record<string, unknown> }[] };
+  const state = { healthStatus: 200, health: automationHealthFixture(), status: 200, exportStatus: 202, exportState: 'queued' as ReportExport['status'], exportKind: 'verification' as ReportKind, downloadStatus: 200, stepCalls: 0, requests: [] as URL[], exports: [] as { key: string; body: Record<string, unknown> }[] };
   const headers = { 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token,idempotency-key', 'content-type': 'application/json' };
   await page.route('**/api/v1/admin/console/auth/step-up', async route => { if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers }); state.stepCalls++;
     return route.fulfill({ headers, json: { data: { action: route.request().postDataJSON().action, expires_at: new Date(Date.now() + 300000).toISOString() }, meta: { server_time: new Date().toISOString() } } }); });
+  await page.route('**/api/v1/admin/console/automation-health', async route => { if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    return route.fulfill({ status: state.healthStatus, headers, json: state.healthStatus < 300 ? { data: state.health, meta: { server_time: '2026-10-08T07:00:00Z' } } : { error: state.healthStatus === 403 ? 'forbidden' : 'unavailable' } }); });
   await page.route('**/api/v1/admin/console/report**', async route => {
     const request = route.request(); if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     const url = new URL(request.url());
