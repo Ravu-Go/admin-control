@@ -1648,8 +1648,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * execute refund
-         * @description Approved request only; provider not configured returns 503. Durable deduplication prevents a second execution; provider timeout stays awaiting_provider.
+         * record a refund paid outside Ravu
+         * @description Records a refund that finance already paid outside Ravu (owner decision, 18 December 2026). Approved request only, by someone other than the requester unless a Super Administrator. No provider is called. The refund becomes completed, the payment refunded, and one ledger reversal is posted. The membership is left unchanged. A payout reference can be recorded once.
          */
         post: operations["execute_refund"];
         delete?: never;
@@ -5122,12 +5122,13 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
             reviewed_at: string | null;
+            payout: components["schemas"]["ConsoleRefundPayout"] | null;
         };
         ConsoleRefundReview: {
             /** @enum {boolean} */
             full_annual_only: true;
-            /** @enum {boolean} */
-            execution_available: false;
+            /** @description True when this actor may record the payout of an approved refund now. */
+            execution_available: boolean;
             /** @enum {boolean} */
             entitlements_changed: false;
             blockers: string[];
@@ -5145,6 +5146,37 @@ export interface components {
             amount: components["schemas"]["Money"];
             evidence_ids: string[];
             internal_note: string;
+        };
+        /** @description A payout finance made outside Ravu and recorded against an approved refund. */
+        ConsoleRefundPayout: {
+            /** @enum {string} */
+            method: "mobile_money" | "bank_transfer";
+            /** @description Null unless the actor holds a refund capability for this payment. */
+            reference: string | null;
+            /** Format: date-time */
+            paid_at: string;
+            recorded_by: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        ConsoleRefundExecution: {
+            /**
+             * Format: int64
+             * @description Current refund version.
+             */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @enum {string} */
+            payout_method: "mobile_money" | "bank_transfer";
+            /** @description The transaction reference from the mobile money or bank payout. Recorded once across all refunds. */
+            payout_reference: string;
+            /**
+             * Format: date-time
+             * @description When the member was paid. Not before the approval and not in the future.
+             */
+            paid_at: string;
         };
         ConsoleRefundDecision: {
             /** Format: int64 */
@@ -7963,10 +7995,6 @@ export interface components {
         };
         review_refundResponse: {
             data: components["schemas"]["Refund"];
-            meta: components["schemas"]["Meta"];
-        };
-        execute_refundResponse: {
-            data: components["schemas"]["Operation"];
             meta: components["schemas"]["Meta"];
         };
         list_referralsResponse: {
@@ -14024,17 +14052,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmedVersion"];
+                "application/json": components["schemas"]["ConsoleRefundExecution"];
             };
         };
         responses: {
-            /** @description Accepted for processing; poll operation status. */
-            202: {
+            /** @description Payout recorded; the refund is completed and the payment refunded. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["execute_refundResponse"];
+                    "application/json": components["schemas"]["ConsoleRefundMutationResponse"];
                 };
             };
             401: components["responses"]["Error401"];
@@ -14044,7 +14072,6 @@ export interface operations {
             419: components["responses"]["Error419"];
             422: components["responses"]["Error422"];
             429: components["responses"]["Error429"];
-            503: components["responses"]["Error503"];
         };
     };
     list_referrals: {
