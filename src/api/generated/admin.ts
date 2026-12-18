@@ -350,13 +350,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * global search
-         * @description Return only account/trip/payment/case hits for which the caller has source read permission and object scope. Query redacted in logs.
+         * @description Read-only search sent as POST so a name or phone number never appears in a URL, log line or browser history; it changes nothing and is not audited. Finds up to 5 members in the caller's accounts.read scope by full mobile number (+255 7XX…, 07XX…, any spacing) or by name (every word, at least three letters in all). For those members it adds up to 3 open verification cases, 3 recent trips and 3 payments, each only when the caller also holds verification.read, trips.read or payments.read in scope. Every label is masked. Throttled to 30 searches a minute.
          */
-        get: operations["global_search"];
-        put?: never;
-        post?: never;
+        post: operations["global_search"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5742,6 +5742,10 @@ export interface components {
             /** @enum {string} */
             timezone: "Africa/Dar_es_Salaam";
             metrics: components["schemas"]["Metric"][];
+        };
+        SearchRequest: {
+            /** @description A member's full mobile number or name words. Never sent in a URL. */
+            q: string;
         };
         SearchHit: {
             /** @enum {string} */
@@ -11876,16 +11880,19 @@ export interface operations {
     };
     global_search: {
         parameters: {
-            query?: {
-                page?: number;
-                per_page?: number;
-                q?: string;
+            query?: never;
+            header: {
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
             };
-            header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
         responses: {
             /** @description Successful response. */
             200: {

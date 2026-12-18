@@ -28,6 +28,8 @@ export async function mockStaffApi(page: Page, options: { superAdmin?: boolean; 
     // Account & security reads the signed-in staff member's own profile; tests/account-security.spec.ts overrides this.
     if (path.endsWith('/admin/console/profile') && route.request().method() === 'GET') return route.fulfill({ status: 200, headers, body: JSON.stringify({
       data: { staff_id: '1', display_name: 'Fictional Administrator', email: 'staff@example.test', phone: null, phone_verified: false, version: 1 }, meta: { server_time: new Date().toISOString() } }) });
+    // The top-bar member search finds nobody unless a test overrides it (tests/global-search.spec.ts).
+    if (path.endsWith('/admin/console/search') && route.request().method() === 'POST') return route.fulfill({ status: 200, headers, body: JSON.stringify({ data: [], meta: { server_time: new Date().toISOString(), request_id: 'fixture-request' } }) });
     if (path.endsWith('/bootstrap')) {
       state.bootstrapCalls++;
       if (options.bootstrapStatus) return json(options.bootstrapStatus, null);
