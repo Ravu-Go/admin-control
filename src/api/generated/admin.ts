@@ -3124,7 +3124,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** get automation health */
+        /**
+         * get automation health
+         * @description System-wide, so it needs a global reports.read grant. Read-only and not audited. Takes no query parameters.
+         */
         get: operations["get_automation_health"];
         put?: never;
         post?: never;
@@ -7308,12 +7311,19 @@ export interface components {
             occurred_at: string;
             failure_code: string | null;
         };
+        /** @description What background automation is doing now, read from records Ravu keeps. A figure that cannot be read is null or unavailable, never zero. */
         AutomationHealth: {
+            /** @description Automatic document verification. False while no OCR provider is connected. */
             verification_available: boolean;
+            /** @description Automatic verification provider; null while none is connected. */
             provider: string | null;
+            /** @description When the scheduler last confirmed it ran (its heartbeat). */
             last_success_at: string | null;
+            /** @description Jobs waiting across the default, realtime, payments and communications queues. */
             queue_depth: number | null;
+            /** @description Failed jobs kept for review, all time. */
             failed_jobs: number | null;
+            /** @description Keys: scheduler_running (1 of 1 when the heartbeat is under 30 seconds old), workers_responding (queues whose worker ran a heartbeat in the last 2 minutes, of 4), failed_jobs_24h, payment_callbacks_waiting (received over 5 minutes ago and not yet processed), messages_failed_24h (of messages created in the last 24 hours), automatic_verification (unavailable: automation_not_connected). */
             metrics: components["schemas"]["Metric"][];
         };
         /** @description Masked, scoped, filtered, short-lived download; download itself is authorised and audited. */

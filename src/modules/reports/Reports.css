@@ -49,3 +49,9 @@
 @media (max-width: 1100px) { .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .report-charts { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .report-metrics { grid-template-columns: minmax(0, 1fr); } .report-filter { width: 100%; } .report-filters .select-field { width: 100%; } .report-freshness { margin: 0; } .report-bars li { grid-template-columns: minmax(90px, 40%) minmax(0, 1fr) auto; } }
 @media (prefers-reduced-motion: reduce) { .report-charts > .panel, .report-table-panel, .report-bar-fill { animation: none; } }
+.report-automation { margin-top: 20px; border-radius: 14px; }
+.report-automation-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.report-automation-list li { display: grid; gap: 6px; align-content: start; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: 10px; }
+.report-automation-label { font-weight: 600; }
+.report-automation-detail { color: var(--color-mutedAccessible); font-size: 13px; }
+.report-automation-list .status-badge { justify-self: start; }

@@ -96,3 +96,33 @@ test('reduced motion shows the breakdown bars and cards at rest', async ({ page 
   const widths = await page.locator('.report-bar-fill').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().width / el.parentElement!.getBoundingClientRect().width * 100)));
   expect(widths[0]).toBe(100); expect(widths.at(-1)).toBe(15);
 });
+
+test('automation health shows recorded background state without estimating', async ({ page }) => {
+  await mockReportsApi(page); await page.goto('/reports');
+  const panel = page.getByRole('region', { name: 'Automation health', exact: true });
+  await expect(panel.getByRole('listitem')).toHaveCount(7);
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Scheduler' })).toContainText('Running');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Background workers' })).toContainText('3 of 4 responding');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Jobs waiting' })).toContainText('12');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Failed jobs' })).toContainText('2 in 24 hours');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Failed jobs' })).toContainText('5 kept for review');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Messages failed' })).toContainText('1 of 40');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Automatic verification' })).toContainText('Not connected');
+  await page.getByRole('button', { name: /Switch to Swahili/ }).click();
+  await expect(page.getByRole('region', { name: 'Afya ya mifumo ya kiotomatiki', exact: true }).getByRole('listitem').filter({ hasText: 'Wafanyakazi wa nyuma' })).toContainText('3 kati ya 4 wanajibu');
+});
+
+test('automation health stays honest when it is refused or unreadable', async ({ page }) => {
+  const state = await mockReportsApi(page); state.healthStatus = 403; await page.goto('/reports');
+  await expect(page.getByRole('region', { name: 'Automation health', exact: true })).toContainText('Automation health needs report access for all areas.');
+  await expect(page.getByRole('region', { name: 'Escalations', exact: true })).toBeVisible();
+});
+
+test('a stopped scheduler and unreadable figures are shown as such, not as zero', async ({ page }) => {
+  const state = await mockReportsApi(page);
+  state.health = { ...state.health, last_success_at: null, queue_depth: null, metrics: state.health.metrics.map(item => item.key === 'scheduler_running' ? { ...item, numerator: 0 } : item) };
+  await page.goto('/reports'); const panel = page.getByRole('region', { name: 'Automation health', exact: true });
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Scheduler' })).toContainText('Not running');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Scheduler' })).toContainText('No heartbeat recorded');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Jobs waiting' })).toContainText('Could not be read');
+});
