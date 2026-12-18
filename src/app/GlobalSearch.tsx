@@ -6,6 +6,7 @@ import { loadAccount } from '../api/accounts';
 import { loadOffers, loadPartners, loadShops } from '../api/partners';
 import { loadPayment, loadPayments } from '../api/payments';
 import { loadReferral } from '../api/referrals';
+import { looksLikeName, looksLikePhone, searchMembers, type MemberSearchHit } from '../api/search';
 import { loadSosDetail } from '../api/sos';
 import { StaffAuthError } from '../api/staff-auth';
 import { loadTrip } from '../api/trips';
@@ -15,7 +16,7 @@ import { navigation } from './navigation';
 import { canOpenRoute } from './permissions';
 import { useStaffSession } from './StaffSession';
 
-type Group = 'pages' | 'records' | 'partners' | 'offers' | 'payments';
+type Group = 'pages' | 'members' | 'records' | 'partners' | 'offers' | 'payments';
 export type SearchHit = { key: string; group: Group; label: string; detail?: string | undefined; to: string };
 type Text = (en: string, sw: string) => string;
 
@@ -23,6 +24,19 @@ const fold = (value: string) => value.normalize('NFKD').replace(/\p{Diacritic}/g
 const RECORD_ID = /^\d{1,18}$/;
 const PAYMENT_REFERENCE = /^[A-Za-z][A-Za-z0-9_.:-]{2,127}$/;
 const LIMIT = 5;
+
+/** Server labels are masked English; keep the masked values and say the kind in the staff member's language. */
+function memberHit(hit: MemberSearchHit, text: Text): SearchHit {
+  const parts = hit.masked_label.split(' · ');
+  const group: Group = hit.type === 'account' ? 'members' : hit.type === 'payment' ? 'payments' : 'records';
+  const key = `${hit.type === 'case' ? 'verification' : hit.type}-${hit.id}`;
+  if (hit.type === 'account') {
+    const kind = parts[1] === 'driver' ? text('Driver', 'Dereva') : text('Client', 'Mteja');
+    return { key, group, label: parts[0] ?? hit.masked_label, detail: [kind, parts[2]].filter(Boolean).join(' · '), to: hit.route };
+  }
+  const name = hit.type === 'trip' ? text('Trip', 'Safari') : hit.type === 'payment' ? text('Payment', 'Malipo') : text('Verification case', 'Kesi ya uthibitisho');
+  return { key, group, label: `${name} #${hit.id}`, detail: parts.slice(1).join(' · ') || undefined, to: hit.route };
+}
 
 /** Not found, not allowed or not valid for this record type: the probe simply has no result. */
 const quiet = (error: unknown) => error instanceof StaffAuthError && [403, 404, 422].includes(error.status);
@@ -47,6 +61,9 @@ export async function searchConsole(query: string, permissions: readonly string[
     record('/verification', async () => { const item = await loadCase(q, signal); return { label: `${text('Verification case', 'Kesi ya uthibitisho')} #${item.id} · ${item.display_name}`, detail: item.status.replace(/_/g, ' '), to: `/verification/${item.id}` }; });
     record('/referrals', async () => { const { data } = await loadReferral(q, signal); return { label: `${text('Referral', 'Rufaa')} #${data.id} · ${data.reference}`, to: `/referrals/${data.id}` }; });
   } else if (q.length >= 2) {
+    if (allowed('/accounts') && (looksLikePhone(q) || looksLikeName(q))) {
+      probes.push(searchMembers(q, signal).then(found => found.map(hit => memberHit(hit, text))));
+    }
     if (allowed('/partners')) {
       probes.push(loadPartners({ page: 1, q }, signal).then(page => page.data.slice(0, LIMIT).map(partner => ({ key: `partner-${partner.id}`, group: 'partners' as const,
         label: partner.name, detail: [text('Partner', 'Mshirika'), partner.category].filter(Boolean).join(' · '), to: `/partners/${partner.id}` }))));
@@ -65,7 +82,9 @@ export async function searchConsole(query: string, permissions: readonly string[
   // An expired session ends the session; any other unexpected failure is reported only if nothing could be searched.
   const expired = failures.find(error => error instanceof StaffAuthError && [401, 419].includes(error.status));
   if (expired) throw expired;
-  const hits = settled.flatMap(result => result.status === 'fulfilled' ? result.value : []);
+  // A payment can come back from both the member search and the reference search: show it once.
+  const seen = new Set<string>();
+  const hits = settled.flatMap(result => result.status === 'fulfilled' ? result.value : []).filter(hit => !seen.has(hit.key) && !!seen.add(hit.key));
   if (!hits.length && failures.some(error => !quiet(error))) throw failures.find(error => !quiet(error));
   return hits;
 }
@@ -76,7 +95,7 @@ function useSettled(value: string, delay = 250) {
   return settled;
 }
 
-/** The top-bar search: pages by name, records by ID, partners, shops and offers by name, payments by reference. */
+/** The top-bar search: pages by name, members by name or full phone, records by ID, partners, shops and offers by name, payments by reference. */
 export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInputElement> }) {
   const { t, i18n } = useTranslation();
   const text: Text = (en, sw) => i18n.language.startsWith('sw') ? sw : en;
@@ -106,7 +125,7 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
     setOpen(false); setQuery(''); setActive(0); inputRef.current?.blur();
     navigate(hit.to);
   };
-  const groups: [Group, string][] = [['pages', text('Pages', 'Kurasa')], ['records', text('Records', 'Rekodi')], ['partners', text('Partners and shops', 'Washirika na maduka')],
+  const groups: [Group, string][] = [['pages', text('Pages', 'Kurasa')], ['members', text('Members', 'Wanachama')], ['records', text('Records', 'Rekodi')], ['partners', text('Partners and shops', 'Washirika na maduka')],
     ['offers', text('Offers', 'Ofa')], ['payments', text('Payments', 'Malipo')]];
   const optionId = (position: number) => `${listId}-option-${position}`;
   return <div className="global-search" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
@@ -136,7 +155,7 @@ export function GlobalSearch({ inputRef }: { inputRef: React.RefObject<HTMLInput
         : remote.isError && !hits.length ? text('Search is unavailable right now. Try again shortly.', 'Utafutaji haupatikani sasa. Jaribu tena baadaye.')
         : !hits.length ? (typed.length < 2 && !RECORD_ID.test(typed) ? text('Keep typing to search.', 'Endelea kuandika ili kutafuta.') : text(`Nothing found for “${typed}”.`, `Hakuna kilichopatikana kwa “${typed}”.`))
         : text(`${hits.length} results`, `Matokeo ${hits.length}`)}</p>
-      <p className="search-hint">{text('Search a page, a record ID, a partner, shop or offer name, or a payment reference. ↑↓ to move, Enter to open.', 'Tafuta ukurasa, namba ya rekodi, jina la mshirika, duka au ofa, au kumbukumbu ya malipo. ↑↓ kusogea, Enter kufungua.')}</p>
+      <p className="search-hint">{text('Search a page, a member’s name or full phone number, a record ID, a partner, shop or offer name, or a payment reference. ↑↓ to move, Enter to open.', 'Tafuta ukurasa, jina au namba kamili ya simu ya mwanachama, namba ya rekodi, jina la mshirika, duka au ofa, au kumbukumbu ya malipo. ↑↓ kusogea, Enter kufungua.')}</p>
     </div>
   </div>;
 }
