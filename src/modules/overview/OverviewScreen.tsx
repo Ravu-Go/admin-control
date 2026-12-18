@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -13,7 +13,8 @@ import { useOverviewCopy } from './overview-copy';
 import './OverviewScreen.css';
 import { Select } from '../../design/Select';
 
-export function OverviewScreen() {
+/** "My dashboard": the full operations overview. `switcher` and `attention` come from the dashboard home. */
+export function OverviewScreen({ switcher, attention }: { switcher?: ReactNode; attention?: ReactNode } = {}) {
   const { copy, language } = useOverviewCopy();
   const { clear, session } = useStaffSession();
   // Greet by first name; the bootstrap carries the signed-in staff member's own name.
@@ -66,6 +67,7 @@ export function OverviewScreen() {
   const chart = report?.daily.map(day => ({ ...day, label: date(`${day.date}T00:00:00+03:00`), receipts: day.membership_receipts_minor / 100_000_000 })) ?? [];
 
   return <div className="overview-screen">
+    {switcher}
     <div className="overview-heading"><h1>{firstName ? `${copy.title}, ${firstName}` : copy.title}</h1></div>
     <div className="overview-filters">
       <label><span className="sr-only">{copy.period}</span><Select density="compact" aria-label={copy.period} value={days} onChange={event => change('period', event.target.value)}><option value="1">{copy.today}</option><option value="7">{copy.week}</option><option value="30">{copy.month}</option></Select></label>
@@ -77,6 +79,7 @@ export function OverviewScreen() {
     </div>
     {result.isPending ? <LoadingState previousTimestamp={null}/> : denied || expired || !report ? <Panel title={copy.unavailable}><p role="alert">{denied ? copy.denied : copy.unavailable}</p><Button onClick={() => void result.refetch()}>{copy.retry}</Button></Panel> : <>
       {result.isError && <p role="alert" className="overview-stale">{copy.stale}</p>}
+      {attention}
       <div className="overview-bento">
       <div className="overview-kpis">
         <TrendCard tone="dark" label={copy.registered} value={count('registered_users')} context={copy.allTime} trend={registeredTrend} trendText={chip(registeredTrend)} trendNote={registeredNote} trendLabel={said(registeredTrend, registeredNote)} spark={cumulative}
