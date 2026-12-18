@@ -37,3 +37,13 @@ export async function loadAccount(id: string, signal?: AbortSignal) {
 export async function changeAccountStatus(id: string, command: AccountStatus, key: string) {
   return parse(z.object({ data: account }), await staffRequest(`/api/v1/admin/console/accounts/${encodeURIComponent(id)}/status`, command, undefined, false, key)).data;
 }
+export type AccountEdit = components['schemas']['AccountEdit'];
+export type AccountContactChange = { version: number; confirmed: true; reason: string; evidence_reference: string; phone?: string; email?: string };
+/** Correct the member's full name; the response shows it masked. 422 no_change when it already matches. */
+export async function editAccount(id: string, command: AccountEdit, key: string) {
+  return parse(z.object({ data: account }), await staffRequest(`/api/v1/admin/console/accounts/${encodeURIComponent(id)}`, command, undefined, false, key, 'PATCH')).data;
+}
+/** Change the sign-in phone and/or email. Needs fresh accounts.manage proof; ends every member session and the changed contact must be re-verified. */
+export async function changeAccountContact(id: string, command: AccountContactChange, key: string) {
+  return parse(z.object({ data: account }), await staffRequest(`/api/v1/admin/console/accounts/${encodeURIComponent(id)}/contact`, command, undefined, false, key)).data;
+}
