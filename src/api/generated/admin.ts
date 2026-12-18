@@ -1540,7 +1540,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** list ledger */
+        /**
+         * list ledger
+         * @description Read-only A11 ledger: append-only lines posted against payments the staff member may read (payments removed from normal views excluded), newest first. Totals cover the whole filtered set.
+         */
         get: operations["list_ledger"];
         put?: never;
         post?: never;
@@ -6734,7 +6737,14 @@ export interface components {
         /** @description Append-only. No update/delete operation; reversals append a referenced entry. */
         LedgerEntry: {
             id: string;
-            payment_id: string | null;
+            payment_id: string;
+            payment_reference: string;
+            account: {
+                id: string;
+                /** @description First name and last initial only. */
+                display_name: string;
+            };
+            area_code: string | null;
             trip_id: string | null;
             /** @enum {string} */
             kind: "membership" | "fare" | "driver_payout" | "latra_levy" | "carrier_fee" | "refund" | "reward" | "reversal";
@@ -6745,7 +6755,8 @@ export interface components {
             reverses_entry_id: string | null;
             /** Format: date-time */
             occurred_at: string;
-            actor_id: string;
+            /** @description Staff member who caused the line; null for provider-settled lines. */
+            actor_id: string | null;
             request_id: string;
         };
         Refund: {
@@ -8417,7 +8428,35 @@ export interface components {
         };
         list_ledgerResponse: {
             data: components["schemas"]["LedgerEntry"][];
-            meta: components["schemas"]["Meta"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                filters: {
+                    kind?: string;
+                    direction?: string;
+                    q?: string;
+                    area_code?: string;
+                    account_id?: string;
+                    /** Format: date */
+                    from?: string;
+                    /** Format: date */
+                    to?: string;
+                };
+                totals: {
+                    entry_count: number;
+                    credit_minor: number;
+                    debit_minor: number;
+                    /** @description Credits minus debits, TZS minor units. */
+                    net_minor: number;
+                };
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+                areas: string[];
+            };
         };
         reconcile_paymentResponse: {
             data: components["schemas"]["Operation"];
@@ -14275,12 +14314,16 @@ export interface operations {
             query?: {
                 page?: number;
                 per_page?: number;
+                kind?: "membership" | "fare" | "driver_payout" | "latra_levy" | "carrier_fee" | "refund" | "reward" | "reversal";
+                direction?: "debit" | "credit";
+                /** @description Exact payment reference. */
                 q?: string;
-                status?: string;
-                area_id?: string;
+                area_code?: string;
+                account_id?: string;
+                /** @description EAT calendar date; send with to. At most 366 days apart. */
                 from?: string;
+                /** @description EAT calendar date, inclusive; send with from. */
                 to?: string;
-                audience?: "all" | "clients" | "drivers";
             };
             header?: never;
             path?: never;

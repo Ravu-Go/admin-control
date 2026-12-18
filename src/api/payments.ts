@@ -25,3 +25,15 @@ export async function loadPayment(id: string, signal?: AbortSignal) { return par
 export async function reviewPayment(id: string, command: components['schemas']['ConfirmedVersion'], key: string) { return parse(z.object({ data: detail }), await staffRequest(`${base}/payments/${encodeURIComponent(id)}/reconciliation`, { version: command.version, reason: command.reason, confirmed: command.confirmed }, undefined, false, key)).data; }
 export async function exportPayments(selection: PaymentFilters, command: components['schemas']['ConfirmedVersion'], key: string) { return parse(z.object({ data: receipt }), await staffRequest(`${base}/payments/exports`, { filters: selection, reason: command.reason, confirmed: command.confirmed }, undefined, false, key)).data; }
 export async function downloadPaymentLedger(exportId: string) { const value = await staffRequest(`${base}/payment-ledger-exports/${encodeURIComponent(exportId)}`, undefined, undefined, false, undefined, 'POST', 'csv'); if (!(value instanceof Blob)) throw new StaffAuthError(0, 'unavailable'); return value; }
+
+export type LedgerEntry = components['schemas']['LedgerEntry'];
+export type LedgerFilters = { kind?: LedgerEntry['kind']; direction?: LedgerEntry['direction']; q?: string; area_code?: string; account_id?: string; from?: string; to?: string };
+export const ledgerKinds = ['membership', 'fare', 'driver_payout', 'latra_levy', 'carrier_fee', 'refund', 'reward', 'reversal'] as const;
+const ledgerEntry: z.ZodType<LedgerEntry> = z.object({ id, payment_id: id, payment_reference: z.string().min(1), account: z.object({ id, display_name: z.string() }), area_code: z.string().nullable(), trip_id: id.nullable(), kind: z.enum(ledgerKinds), amount: z.object({ currency: z.literal('TZS'), amount_minor: integer }), direction: z.enum(['debit', 'credit']), beneficiary: z.string(), reverses_entry_id: id.nullable(), occurred_at: date, actor_id: id.nullable(), request_id: z.string() });
+const signedMinor = z.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
+export const ledgerKeys = { list: (filters: LedgerFilters, page: number) => ['payments', 'ledger', filters, page] as const };
+/** A11 ledger lines across every permitted payment; totals cover the whole filtered set. */
+export async function loadLedger(selection: LedgerFilters, page: number, signal?: AbortSignal) {
+  const query = new URLSearchParams({ ...selection, page: String(page) });
+  return parse(z.object({ data: z.array(ledgerEntry), meta: z.object({ server_time: date, filters: z.object({}).passthrough(), totals: z.object({ entry_count: integer, credit_minor: integer, debit_minor: integer, net_minor: signedMinor }), pagination: z.object({ page: integer.positive(), last_page: integer.positive(), per_page: integer.positive().max(100), total: integer }), areas: z.array(z.string()) }) }), await staffRequest(`${base}/ledger?${query}`, undefined, signal));
+}

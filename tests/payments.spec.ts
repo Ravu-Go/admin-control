@@ -58,3 +58,38 @@ test('scoped export confirms filters and downloads CSV after password verificati
 test('expired export cannot silently download', async ({ page }) => {
   const state = await mockPaymentsApi(page); state.downloadStatus = 410; await page.goto('/payments'); await page.getByRole('button', { name: 'Export ledger', exact: true }).click(); await confirm(page); await password(page); await page.getByRole('button', { name: 'Download CSV', exact: true }).click(); await expect(page.getByText('Download unavailable.', { exact: false })).toBeVisible();
 });
+
+for (const width of [1440,390]) for (const sw of [false,true]) test(`A11 ledger lines at ${width}px ${sw ? 'Swahili' : 'English'}`, async ({ page }, info) => {
+  await mockPaymentsApi(page); await page.setViewportSize({ width, height: 1042 }); await page.goto('/payments?tab=ledger');
+  await expect(page.getByRole('heading', { name: 'Ledger lines', exact: true })).toBeVisible();
+  if (sw) await page.getByRole('button', { name: 'EN · Switch to Swahili', exact: true }).click();
+  await expect(page.getByRole('tab', { name: sw ? 'Mistari ya leja' : 'Ledger lines', exact: true })).toHaveAttribute('aria-selected', 'true');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath(`a11-ledger-${width}-${sw ? 'sw' : 'en'}.png`), fullPage: true });
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze(); expect(axe.violations.filter(value => ['serious','critical'].includes(value.impact ?? ''))).toEqual([]);
+});
+
+test('ledger lines show signed amounts, totals and reversals, and open the payment', async ({ page }) => {
+  await mockPaymentsApi(page); await page.goto('/payments'); await page.getByRole('tab', { name: 'Ledger lines', exact: true }).click();
+  await expect(page).toHaveURL(/tab=ledger/); await expect(page.getByRole('table')).toBeVisible(); await expect(page.getByRole('row')).toHaveCount(4);
+  await expect(page.getByRole('region', { name: 'Credits', exact: true })).toContainText('700,000'); await expect(page.getByRole('region', { name: 'Debits', exact: true })).toContainText('350,000'); await expect(page.getByRole('region', { name: 'Net', exact: true })).toContainText('3 lines');
+  const refund = page.getByRole('row').filter({ hasText: 'Line #7' }); await expect(refund).toContainText('Refund'); await expect(refund).toContainText('reverses line #1'); await expect(refund).toContainText('−'); await expect(refund).toContainText('staff #3');
+  await expect(page.getByRole('row').filter({ hasText: 'Line #2' })).toContainText('provider callback');
+  await refund.getByRole('link', { name: 'Open payment', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Transaction evidence', exact: true })).toBeVisible(); await expect(page).toHaveURL(/\/payments\/101$/);
+});
+
+test('ledger filters narrow the server query and each tab keeps its own filters', async ({ page }) => {
+  const state = await mockPaymentsApi(page); await page.goto('/payments?view=failed'); await expect(page.getByRole('table')).toBeVisible();
+  await page.getByRole('tab', { name: 'Ledger lines', exact: true }).click(); await expect(page.getByRole('row')).toHaveCount(4); expect(state.ledger.queries.at(-1)).not.toContain('view=');
+  await page.getByRole('combobox', { name: 'Entry type', exact: true }).selectOption('refund');
+  await expect.poll(() => state.ledger.queries.at(-1)).toContain('kind=refund'); await expect(page.getByRole('row')).toHaveCount(2);
+  await page.getByRole('button', { name: 'More filters', exact: true }).click(); await page.getByLabel('Exact payment reference', { exact: true }).fill('PAY-TEST-1045'); await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
+  await expect.poll(() => state.ledger.queries.at(-1)).toContain('q=PAY-TEST-1045'); await expect(page.getByText('No ledger lines match these filters.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click(); await expect(page.getByRole('row')).toHaveCount(4); await expect(page).toHaveURL(/\?tab=ledger$/);
+  await page.getByRole('tab', { name: 'Transactions', exact: true }).click(); await expect(page).not.toHaveURL(/tab=|kind=/); await expect(page.getByRole('heading', { name: 'Payment ledger', exact: true })).toBeVisible();
+});
+
+test('failed ledger reads hide totals and lines', async ({ page }) => {
+  const state = await mockPaymentsApi(page); state.ledger.status = 503; await page.goto('/payments?tab=ledger');
+  await expect(page.getByRole('heading', { name: 'Payment data unavailable', exact: true })).toBeVisible(); await expect(page.getByRole('table')).toHaveCount(0); await expect(page.getByRole('region', { name: 'Credits', exact: true })).toHaveCount(0);
+});
