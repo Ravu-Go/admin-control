@@ -1,0 +1,227 @@
+.memberships-screen{display:grid;gap:24px;min-width:0}.memberships-screen>*{min-width:0}.memberships-screen>.page-header{margin-bottom:0}.page-body-memberships{margin-top:0}.memberships-screen .tab-panel{display:grid;gap:24px}.membership-toolbar,.membership-filters{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.membership-toolbar .tabs{flex:1;min-width:0;margin:0}.membership-plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.membership-plan{min-width:0;display:flex;flex-direction:column}.membership-plan h2{font-size:20px}.membership-plan h3{font-size:18px;margin:24px 0 16px}.membership-price{font-size:32px;font-weight:700;margin:24px 0 12px;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.membership-caption{font-size:12px;color:var(--color-mutedAccessible);line-height:1.7;margin:0}.membership-plan>.button{margin-top:auto;width:100%}.membership-queue .data-table{margin-top:24px}.membership-queue td{padding:20px 8px;font-size:13px;vertical-align:top}.membership-queue tbody tr:nth-child(even){background:var(--color-light)}.membership-queue>.membership-caption{margin-top:20px}.membership-blockers{padding-left:16px;margin:8px 0 0;max-width:26ch}.membership-row-actions{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.membership-filters label{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600}.membership-editor input, .membership-editor textarea {min-height:42px;border:2px solid var(--color-line);border-radius:var(--radius-button);background:var(--color-white);font:inherit;color:var(--color-ink);padding:8px 12px;max-width:100%} .membership-filters .select-field, .membership-editor .select-field { max-width:100%; }.membership-review-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:24px;align-items:start}.membership-review-grid>*{min-width:0}.membership-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin:24px 0;font-size:13px;line-height:1.7}.membership-facts dt{color:var(--color-mutedAccessible)}.membership-facts dd{margin:0;overflow-wrap:anywhere}.membership-history{padding-left:20px;margin:24px 0;display:grid;gap:24px}.membership-history p{font-size:13px;line-height:1.7}.membership-history small{color:var(--color-mutedAccessible)}.membership-editor form{display:grid;gap:16px;margin-top:24px}.membership-editor label{display:grid;gap:8px;font-size:13px;font-weight:700}.membership-editor textarea{resize:vertical;min-height:100px}.membership-editor [role=alert]{color:var(--color-danger)}.membership-editor-actions{display:flex;gap:12px;flex-wrap:wrap}.membership-proposal{display:grid;gap:16px;padding:24px 0;border-bottom:1px solid var(--color-line)}.membership-proposal h3,.membership-proposal p{margin:0}.membership-copy{white-space:pre-wrap;overflow-wrap:anywhere}.membership-plan-grid .panel>h2{margin-bottom:0}@media(max-width:1000px){.membership-plan-grid,.membership-review-grid{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.membership-facts{grid-template-columns:minmax(0,1fr)}.membership-toolbar>.button{width:100%}.membership-filters label{width:100%;flex-wrap:wrap}.membership-price{font-size:30px}.membership-editor-actions>.button{flex:1}.membership-toolbar .tabs{flex-basis:100%}}
+
+.memberships-screen .tab-panel{grid-template-columns:minmax(0,1fr)}.memberships-screen .tab-panel>*{min-width:0}.membership-queue .table-scroll table{min-width:700px}
+
+.membership-queue .table-scroll:focus-visible{outline:2px solid var(--color-blue);outline-offset:2px}
+
+.membership-plan h3{font-weight:700}
+
+/* Plan catalogue actions, benefit checklists and the benefit list editor. */
+.membership-toolbar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.membership-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--color-navy);color:var(--color-white);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.membership-benefits{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
+.membership-benefits li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;align-items:start;font-size:13px;line-height:1.5;color:var(--color-ink)}
+.membership-benefits .icon{margin-top:2px;color:var(--color-success)}
+.membership-benefits small{display:block;color:var(--color-mutedAccessible);font-size:12px}
+.membership-plan-actions{margin-top:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.membership-plan-actions .button{width:100%}
+.membership-plan-actions>:only-child{grid-column:1/-1}
+.membership-empty p{max-width:62ch;line-height:1.6;color:var(--color-mutedAccessible);margin:12px 0 20px}
+.membership-badges{display:flex;gap:8px;flex-wrap:wrap}
+.membership-editor form{display:grid;gap:20px}
+.membership-editor-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.membership-editor-pair label,.membership-benefit-editor label{display:grid;gap:6px;align-content:start;font-size:13px;font-weight:600}
+.membership-field{display:grid;gap:6px;align-content:start}.membership-editor-pair small{font-size:12px;font-weight:400;color:var(--color-mutedAccessible)}
+.membership-editor input{height:44px;padding:0 12px;border:2px solid var(--color-line);border-radius:var(--radius-button);font:inherit;font-weight:400;background:var(--color-white);color:var(--color-ink);min-width:0}
+.membership-editor input:focus-visible{outline:3px solid var(--color-blue);outline-offset:1px}
+.membership-editor input:disabled{background:var(--color-light);color:var(--color-mutedAccessible)}
+.membership-benefit-editor{border:0;margin:0;padding:0;display:grid;gap:12px;justify-items:start}
+.membership-benefit-editor legend{font-size:15px;font-weight:700;padding:0;margin-bottom:4px}
+.membership-benefit-editor ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;width:100%}
+.membership-benefit-editor li{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 44px;gap:10px;align-items:center}
+.membership-benefit-number{font-size:12px;font-weight:700;color:var(--color-mutedAccessible);text-align:right;font-variant-numeric:tabular-nums}
+.membership-benefit-remove{width:44px;height:44px;display:grid;place-items:center;border:2px solid transparent;border-radius:var(--radius-button);background:transparent;color:var(--color-mutedAccessible);cursor:pointer}
+.membership-benefit-remove:hover:not(:disabled){background:var(--color-light);color:var(--color-danger)}
+.membership-benefit-remove:focus-visible{outline:3px solid var(--color-blue);outline-offset:-3px}
+.membership-benefit-remove:disabled{opacity:.4;cursor:not-allowed}
+.membership-benefit-editor small{font-size:12px;color:var(--color-mutedAccessible)}
+@media (max-width:700px){.membership-editor-pair{grid-template-columns:1fr}.membership-benefit-editor ol{gap:20px}.membership-benefit-editor li{grid-template-columns:minmax(0,1fr) 44px}.membership-benefit-number{display:none}.membership-benefit-editor li label:nth-of-type(2){grid-row:2}}
+.membership-plan>.membership-benefit-pending{margin-bottom:20px}
+
+/* Vehicle coverage: chips on plan cards and proposals, the catalogue filter, and the editor's vehicle cards. */
+.vehicle-coverage{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0;padding:0}
+.vehicle-coverage li{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 8px;border-radius:999px;background:color-mix(in srgb,var(--color-navy) 7%,var(--color-white));color:var(--color-ink);font-size:12px;font-weight:600}
+.vehicle-coverage li .vehicle-icon{color:var(--color-navy)}
+.vehicle-coverage.is-open{display:flex;align-items:center;min-height:30px;flex-wrap:wrap;gap:4px 8px;font-size:12px;font-weight:600;color:var(--color-ink)}
+.vehicle-coverage.is-open small{font-weight:400;color:var(--color-mutedAccessible)}
+.membership-plan-filter{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.vehicle-picker{border:0;margin:0;padding:0;display:grid;gap:10px}
+.vehicle-picker legend{font-size:15px;font-weight:700;padding:0;margin-bottom:4px}
+.vehicle-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.vehicle-option{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;min-height:72px;padding:12px 40px 12px 14px;border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white);color:var(--color-mutedAccessible);cursor:pointer;transition:border-color .15s ease-out,background-color .15s ease-out,color .15s ease-out}
+.vehicle-option:hover{border-color:color-mix(in srgb,var(--color-navy) 35%,var(--color-line))}
+.vehicle-option input{position:absolute;top:12px;right:12px;width:18px;height:18px;margin:0;accent-color:var(--color-navy);cursor:pointer}
+.vehicle-option strong{display:block;font-size:14px;color:var(--color-ink)}
+.vehicle-option small{display:block;font-size:12px;font-weight:400;color:var(--color-mutedAccessible)}
+.vehicle-option:has(input:checked){border-color:var(--color-navy);background:color-mix(in srgb,var(--color-navy) 5%,var(--color-white));color:var(--color-navy)}
+.vehicle-option:has(input:focus-visible){outline:3px solid var(--color-blue);outline-offset:2px}
+.vehicle-picker[aria-describedby] .vehicle-option{border-color:var(--color-danger)}
+.vehicle-picker-error{margin:0;color:var(--color-danger);font-size:13px}
+@media (max-width:700px){.vehicle-options{grid-template-columns:1fr}.vehicle-option{min-height:60px}}
+@media (prefers-reduced-motion:reduce){.vehicle-option{transition:none}}
+
+/* Category pricing: one table of plans per vehicle category, retired plans folded away, fleet discount policy. */
+.plan-catalogue{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;min-width:0}
+.plan-catalogue>.membership-caption{margin-top:-16px}
+.plan-category{display:grid;gap:16px;min-width:0}
+.plan-category>header{display:flex;align-items:center;gap:12px;color:var(--color-navy)}
+.plan-category h2{margin:0;font-size:18px;line-height:24px;font-weight:700;color:var(--color-ink)}
+.plan-category header p{margin:2px 0 0;font-size:12px;color:var(--color-mutedAccessible)}
+.plan-category-empty{margin:0;padding:16px 20px;border:2px dashed var(--color-line);border-radius:var(--radius-card);font-size:13px;color:var(--color-mutedAccessible)}
+.membership-plan-code{margin:4px 0 0;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--color-mutedAccessible);font-variant-numeric:tabular-nums}
+.membership-price-unit{font-size:16px;font-weight:600;color:var(--color-mutedAccessible)}
+.membership-plan.is-retired{background:var(--color-light)}
+.membership-plan.is-retired .membership-price{color:var(--color-mutedAccessible)}
+.plan-retired{border-top:1px solid var(--color-line);padding-top:16px}
+.plan-retired summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;cursor:pointer;font-size:15px;font-weight:700;color:var(--color-ink)}
+.plan-retired summary small{font-size:12px;font-weight:400;color:var(--color-mutedAccessible)}
+.plan-retired summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:4px;border-radius:4px}
+.plan-retired[open]>.membership-plan-grid{margin-top:16px}
+.fleet-table{width:100%;max-width:720px;border-collapse:collapse;margin-top:16px;font-size:14px;font-variant-numeric:tabular-nums}
+.fleet-table th,.fleet-table td{padding:12px 16px 12px 0;text-align:left;border-bottom:1px solid var(--color-line)}
+.fleet-table thead th{font-size:12px;font-weight:700;color:var(--color-mutedAccessible)}
+.fleet-table tbody th{font-weight:600;color:var(--color-ink)}
+.plan-selling{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.plan-selling legend{font-size:15px;font-weight:700;padding:0;margin-bottom:8px}
+.plan-selling label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 14px;border:2px solid var(--color-line);border-radius:var(--radius-card);cursor:pointer;font-weight:400}
+.plan-selling label:has(input:checked){border-color:var(--color-navy);background:color-mix(in srgb,var(--color-navy) 5%,var(--color-white))}
+.plan-selling label:has(input:focus-visible){outline:3px solid var(--color-blue);outline-offset:2px}
+.plan-selling input{margin:3px 0 0;accent-color:var(--color-navy)}
+.plan-selling strong{display:block;font-size:14px;color:var(--color-ink)}
+.plan-selling small{display:block;font-size:12px;color:var(--color-mutedAccessible);line-height:1.5}
+.membership-plan-filter>*{min-width:0;max-width:100%}
+
+/* Benefit comparison: one row per benefit, one column per tier, scrolls inside itself on narrow screens. */
+.benefit-comparison{overflow-x:auto;border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white)}
+.benefit-comparison:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px}
+.benefit-comparison table{width:100%;min-width:520px;border-collapse:collapse;font-size:13px}
+.benefit-comparison th,.benefit-comparison td{padding:10px 16px;border-bottom:1px solid var(--color-line);text-align:left}
+.benefit-comparison thead th{position:sticky;top:0;background:var(--color-light);font-size:12px;font-weight:700;color:var(--color-ink)}
+.benefit-comparison thead th:nth-child(n+3),.benefit-comparison td:not(.row-number){text-align:center;width:18%}
+.benefit-comparison tbody th{font-weight:500;color:var(--color-ink);background:transparent}
+.benefit-comparison tbody tr:last-child>*{border-bottom:0}
+.benefit-comparison tbody tr:hover{background:color-mix(in srgb,var(--color-navy) 3%,var(--color-white))}
+.benefit-comparison td.is-included{color:var(--color-success)}
+.benefit-comparison td.is-included .icon{vertical-align:middle}
+.benefit-comparison td.is-excluded{color:var(--color-mutedAccessible)}
+.membership-benefit-more{margin:-8px 0 20px}
+
+/* Fleets: directory, fleet page (billing summary, vehicles, periods, forms) and the pricing calculator. */
+.fleet-name,.fleet-vehicle>span{display:grid;gap:2px}
+.fleet-name small,.fleet-vehicle small{font-size:12px;color:var(--color-mutedAccessible);font-weight:400}
+.fleet-vehicle{display:inline-flex;align-items:center;gap:10px;color:var(--color-navy)}
+.fleet-vehicle strong{color:var(--color-ink);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.fleet-ravu-id{font-size:12px;letter-spacing:.04em;color:var(--color-ink)}
+.fleet-vehicles .membership-row-actions{flex-direction:row;flex-wrap:wrap;gap:4px}
+.fleet-vehicles>.button{margin-top:16px}
+.fleet-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:16px 0 0}
+.fleet-facts>div{display:grid;gap:4px}
+.fleet-facts dt{font-size:12px;color:var(--color-mutedAccessible)}
+.fleet-facts dd{margin:0;font-size:18px;font-weight:700;color:var(--color-ink);font-variant-numeric:tabular-nums}
+.fleet-formula{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;margin:20px 0;padding:16px 20px;border-radius:var(--radius-card);background:color-mix(in srgb,var(--color-navy) 5%,var(--color-white));font-size:15px;font-variant-numeric:tabular-nums}
+.fleet-formula>span[aria-hidden]{color:var(--color-mutedAccessible)}
+.fleet-formula strong{font-size:20px;color:var(--color-navy)}
+.fleet-formula small{flex-basis:100%;font-size:12px;color:var(--color-mutedAccessible)}
+.fleet-unavailable{margin:20px 0;padding:14px 18px;border:2px dashed var(--color-line);border-radius:var(--radius-card);color:var(--color-mutedAccessible);font-size:13px;line-height:1.6}
+.fleet-form,.fleet-inline-form{display:grid;gap:16px}
+.fleet-inline-form{margin:16px 0;padding:16px;border:2px solid var(--color-line);border-radius:var(--radius-card)}
+.fleet-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.fleet-form label,.fleet-inline-form label{display:grid;gap:6px;align-content:start;font-size:13px;font-weight:600}
+.fleet-form input, .fleet-inline-form input, .fleet-calculator input, .fleet-driver-form input {height:44px;padding:0 12px;border:2px solid var(--color-line);border-radius:var(--radius-button);font:inherit;font-weight:400;background:var(--color-white);color:var(--color-ink);min-width:0} .fleet-form .select-field, .fleet-inline-form .select-field { min-width:0; }
+.fleet-form input:focus-visible, .fleet-inline-form input:focus-visible, .fleet-calculator input:focus-visible, .fleet-driver-form input:focus-visible {outline:3px solid var(--color-blue);outline-offset:1px}
+.fleet-inline-form>.membership-editor-actions,.fleet-inline-form>[role=alert],.fleet-inline-form>.membership-caption{grid-column:1/-1}
+.fleet-driver-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fleet-driver-form input{width:140px}
+.fleet-benefit-list{columns:2 240px;margin:12px 0 0;padding-left:18px;font-size:13px;line-height:1.9}
+.fleet-table tr.is-current>*{background:color-mix(in srgb,var(--color-navy) 6%,var(--color-white))}
+.fleet-calculator{display:grid;grid-template-columns:auto 120px minmax(0,1fr);align-items:center;gap:12px 16px;margin-top:20px;padding:16px 20px;border-radius:var(--radius-card);background:var(--color-light)}
+.fleet-calculator label{font-size:13px;font-weight:700}
+.fleet-calculator output{display:grid;gap:2px;font-variant-numeric:tabular-nums}
+.fleet-calculator output strong{font-size:16px;color:var(--color-navy)}
+.fleet-calculator output span{font-size:12px;color:var(--color-mutedAccessible)}
+.fleet-benefits{display:grid;gap:8px;margin-top:20px}
+.fleet-benefits summary{cursor:pointer;font-size:14px;font-weight:600}
+.fleet-benefits summary small{font-weight:400;color:var(--color-mutedAccessible)}
+.fleet-benefits summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:3px;border-radius:4px}
+.fleet-benefits ul{columns:2 240px;margin:8px 0 4px;padding-left:18px;font-size:13px;line-height:1.8}
+@media (max-width:700px){.fleet-calculator{grid-template-columns:1fr}}
+.fleet-table-scroll{overflow-x:auto;margin-top:16px}
+.fleet-table-scroll:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px}
+.fleet-table-scroll>.fleet-table{margin-top:0;min-width:560px}
+
+/* The tier comparison folds away under its own summary row. */
+.benefit-comparison-fold{border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white)}
+.benefit-comparison-fold>summary{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:14px 18px;cursor:pointer;list-style:none;border-radius:calc(var(--radius-card) - 2px)}
+.benefit-comparison-fold>summary::-webkit-details-marker{display:none}
+.benefit-comparison-fold>summary:hover{background:var(--color-light)}
+.benefit-comparison-fold>summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px}
+.benefit-comparison-title{font-size:14px;font-weight:700;color:var(--color-ink)}
+.benefit-comparison-fold>summary small{font-size:12px;color:var(--color-mutedAccessible)}
+.benefit-comparison-chevron{margin-left:auto;color:var(--color-mutedAccessible);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.benefit-comparison-fold[open]>summary{border-bottom:1px solid var(--color-line);border-radius:calc(var(--radius-card) - 2px) calc(var(--radius-card) - 2px) 0 0}
+.benefit-comparison-fold[open] .benefit-comparison-chevron{transform:rotate(180deg)}
+.benefit-comparison-fold>.benefit-comparison{border:0;border-radius:0 0 calc(var(--radius-card) - 2px) calc(var(--radius-card) - 2px)}
+@media (prefers-reduced-motion:reduce){.benefit-comparison-chevron{transition:none}}
+
+/* Fleet form: grouped sections of at most two columns, Enterprise terms folded away when creating. */
+.fleet-form{max-width:880px;gap:24px}
+.fleet-form-section{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+.fleet-form-section>legend{grid-column:1/-1;padding:0;margin-bottom:12px;font-size:15px;font-weight:700;color:var(--color-ink)}
+.fleet-form-section>label:first-of-type:nth-last-of-type(odd){grid-column:1/-1}
+.fleet-form-optional{border:2px solid var(--color-line);border-radius:var(--radius-card);padding:0 16px}
+.fleet-form-optional>summary{padding:14px 0;cursor:pointer;font-size:14px;font-weight:600;color:var(--color-ink)}
+.fleet-form-optional>summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px;border-radius:4px}
+.fleet-form-optional[open]{padding-bottom:16px}
+.fleet-form-optional>.membership-caption{margin:0 0 12px}
+@media (max-width:700px){.fleet-form-section{grid-template-columns:1fr}}
+.panel>.fleet-form{margin-top:20px}
+
+/* Plan proposals: start row, picker and compact proposal cards. */
+.proposal-start{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;padding:20px 24px;border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white)}
+.proposal-start-or{align-self:center;font-size:13px;color:var(--color-mutedAccessible)}
+.proposal-pick{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;flex:1 1 360px}
+.proposal-pick label{flex-basis:100%;font-size:13px;font-weight:600}
+.proposal-pick .select-field { flex:1 1 260px; min-width:0; }
+
+.proposal-cards{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.proposal-card{display:grid;gap:10px;padding:16px 20px;border:2px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-white)}
+.proposal-card.is-pending{border-color:color-mix(in srgb,var(--color-navy) 35%,var(--color-line))}
+.proposal-card.is-rejected{background:var(--color-light)}
+.proposal-card-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+.proposal-card h3{margin:0;font-size:16px;font-weight:700;color:var(--color-ink)}
+.proposal-card-code{margin:2px 0 0;font-size:12px;color:var(--color-mutedAccessible);font-variant-numeric:tabular-nums}
+.proposal-card-price{margin:0;font-size:13px;color:var(--color-mutedAccessible);font-variant-numeric:tabular-nums}
+.proposal-card-price strong{font-size:18px;color:var(--color-ink)}
+.proposal-card .vehicle-coverage{margin:0}
+.proposal-card-meta{margin:0;font-size:12px;color:var(--color-mutedAccessible)}
+.proposal-card-benefits summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--color-ink)}
+.proposal-card-benefits summary:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px;border-radius:4px}
+.proposal-card-benefits[open]>.membership-benefits{margin:10px 0 0;columns:2 260px;display:block}
+.proposal-card-benefits[open]>.membership-benefits li{break-inside:avoid;margin-bottom:8px}
+.proposal-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.proposal-card-actions:empty{display:none}
+.proposal-card-wait{margin:0;font-size:13px;color:var(--color-mutedAccessible)}
+.membership-field-label{font-size:13px;font-weight:600}
+.membership-field-static{margin:0;height:44px;display:flex;align-items:center;padding:0 12px;border-radius:var(--radius-button);background:var(--color-light);font-variant-numeric:tabular-nums;color:var(--color-ink)}
+.membership-code{font-weight:700;letter-spacing:.04em;color:var(--color-ink)}
+.membership-code-pending{font-weight:400;letter-spacing:0;font-size:13px;color:var(--color-mutedAccessible)}
+.membership-code{gap:8px}
+.membership-code-arrow{color:var(--color-mutedAccessible);font-weight:400}
+.membership-code-edit{margin-left:auto;border:0;background:none;padding:6px 4px;font:inherit;font-size:13px;font-weight:600;letter-spacing:0;color:var(--color-blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.membership-code-edit:focus-visible{outline:3px solid var(--color-blue);outline-offset:2px;border-radius:4px}
+.membership-code-change{display:grid;gap:12px;padding:20px;border:2px solid var(--color-line);border-radius:var(--radius-button);background:var(--color-white);margin-top:8px}
+.membership-code-change h3,.membership-code-change p{margin:0}
+.membership-code-change>p{font-size:13px;line-height:1.6;color:var(--color-mutedAccessible)}
+.membership-code-change label{display:grid;gap:8px;font-size:13px;font-weight:700}
+.membership-code-change input{min-height:42px;border:2px solid var(--color-line);border-radius:var(--radius-button);font:inherit;font-weight:700;letter-spacing:.04em;padding:8px 12px;max-width:240px}
+.membership-code-change input[aria-invalid=true]{border-color:var(--color-danger)}
+.membership-code-change [role=alert]{color:var(--color-danger);font-size:13px}
+.membership-code-change h3{font-size:15px;font-weight:700}
+/* Bento motion: plan cards settle in one after another, lift on hover, and carry a tier accent line. */
+.membership-plan{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 1px 2px color-mix(in srgb,var(--color-navy) 6%,transparent),0 10px 28px -18px color-mix(in srgb,var(--color-navy) 24%,transparent);animation:bento-card-settle .7s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--tile,0) * 80ms);transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s ease-out,border-color .25s ease-out}
+.membership-plan::before{content:'';position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--plan-accent,var(--color-blue)),color-mix(in srgb,var(--plan-accent,var(--color-blue)) 35%,var(--color-white)))}
+.membership-plan-grid>:nth-child(1){--tile:0;--plan-accent:var(--color-sky)}.membership-plan-grid>:nth-child(2){--tile:1;--plan-accent:var(--color-blue)}.membership-plan-grid>:nth-child(3){--tile:2;--plan-accent:var(--color-navy)}.membership-plan-grid>:nth-child(n+4){--tile:3}
+.membership-plan:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--color-blue) 28%,var(--color-line));box-shadow:0 2px 4px color-mix(in srgb,var(--color-navy) 6%,transparent),0 20px 36px -20px color-mix(in srgb,var(--color-navy) 34%,transparent)}
+.membership-plan.is-retired::before{background:var(--color-line)}
+.membership-plan .roll-digit::before{animation-delay:calc(var(--tile,0) * 80ms + var(--i,0) * 40ms + 200ms)}
+@media(prefers-reduced-motion:reduce){.membership-plan{animation:none;transition:none}.membership-plan:hover{transform:none}}

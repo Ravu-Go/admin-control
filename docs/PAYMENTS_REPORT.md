@@ -1,0 +1,13 @@
+# A11 payment ledger and reconciliation
+
+Implements the annual-membership ledger and details from the existing approved A11 layout. Reuses the current shell, supplied brand logo, Notification Center, shared components, Inter/navy tokens, four list filters, three financial/evidence panels and bordered ledger. Desktop columns stack on mobile; table overflow stays inside a named keyboard-accessible region. No Figma canvas changes or generated designs. Figma MCP quota was exhausted; native A11 was inspected privately. Native references and visual artifacts are not copied into this public repository.
+
+The canonical contract is OpenAPI 0.1.22 from merged API `d0a624f4950276b1d360791a9d08fe1777e91e1c`, with source and generated hashes in admin-contract.lock.json. API PR: https://github.com/Ravu-Go/Ravu-API/pull/65. Its PostgreSQL CI passed 384 tests and 13,021 assertions, migration/queue/Reverb checks, dependency audits and secret scanning.
+
+Read models expose masked identifiers, separate annual price/carrier fee/capture/refunds, scoped source geography, verified event history and append-only ledger entries. Unknown financial components remain Unconfirmed. Provider timeouts remain Awaiting provider. No provider status lookup adapter exists yet; evidence reviews explicitly match stored verified callbacks, require version/reason/confirmation/password/idempotency, and never change payment outcomes or move money. Read polling does not extend idle expiry. No cached financial data is shown on read errors. Session expiry clears the console session.
+
+Exports require current read/export scopes, purpose, confirmation and password, and use guarded private CSV download with current-access, owner, expiry and unchanged-source checks. No public file URL, payer name/phone or raw provider reference is exported. A12 refund requests are read-only in this stage. No driver wallet, commission, real charge/refund or provider payout claim is introduced.
+
+Local evidence: payment API/unit/component tests and four EN/SW desktop/mobile journey checks passed; rendered desktop/mobile screens were inspected. Type checking and lint passed before the final explanatory text change, with the existing TanStack compiler warning. The broad local unit run hit timeouts in existing staff-access/SOS tests; the 12 focused rechecks then passed without timeout changes. Remaining build/browser/private visual verification is recorded in the pull request and required CI. Test timeouts and visual thresholds are unchanged.
+
+Staging source integration is separate from deployed runtime evidence. No authenticated live A11 smoke test or production promotion is claimed.

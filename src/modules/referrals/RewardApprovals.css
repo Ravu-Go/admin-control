@@ -1,0 +1,4 @@
+.reward-filters { flex-wrap:wrap; }
+.reward-safeguards,.reward-blockers { display:grid;gap:10px;padding-left:20px;margin:16px 0 24px; }
+.reward-safeguards li,.reward-blockers li { overflow-wrap:anywhere; }
+.reward-record .referral-decision-actions { margin-top:8px; }

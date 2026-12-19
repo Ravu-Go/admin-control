@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
+import { downloadPaymentLedger, exportPayments, loadPayments, paymentKeys, type ExportReceipt, type Payment, type PaymentFilters } from '../../api/payments';
+import { StaffAuthError } from '../../api/staff-auth';
+import { useStaffSession } from '../../app/StaffSession';
+import { CriticalActionDialog } from '../../app/CriticalActionDialog';
+import { Button, ConfirmDialog, KpiCard, Panel, StatusBadge, type ConfirmedCommand } from '../../design/components';
+import { PageHeader } from '../../design/PageHeader';
+import { DataTable } from '../../design/DataTable';
+import { SegmentedFilter } from '../../design/SegmentedFilter';
+import { LoadingState } from '../../design/States';
+import { Pager } from '../administration/ListToolbar';
+import './Payments.css';
+import { Select } from '../../design/Select';
+import { RowActions } from '../../design/RowActions';
+import { TabPanel, Tabs } from '../../design/Tabs';
+import { LedgerLines } from './LedgerLines';
+
+function useCopy() { const { i18n } = useTranslation(); return { locale: i18n.language.startsWith('sw') ? 'sw-TZ' : 'en-TZ', text: (en: string, sw: string) => i18n.language.startsWith('sw') ? sw : en }; }
+function useExpiry(error: unknown) { const { clear } = useStaffSession(); useEffect(() => { if (error instanceof StaffAuthError && [401,419].includes(error.status)) clear(); }, [error, clear]); }
+function money(amount: number | null, locale: string, unknown: string) { return amount === null ? unknown : new Intl.NumberFormat(locale, { style: 'currency', currency: 'TZS', maximumFractionDigits: 0 }).format(amount / 100); }
+function date(value: string, locale: string) { return `${new Intl.DateTimeFormat(locale, { timeZone: 'Africa/Dar_es_Salaam', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))} EAT`; }
+function Failure({ retry }: { retry: () => void }) { const { text } = useCopy(); return <Panel title={text('Payment data unavailable', 'Taarifa za malipo hazipatikani')}><p role="alert">{text('Check your access and connection, then reload current records.', 'Hakiki ruhusa na muunganisho, kisha pakia rekodi za sasa.')}</p><Button kind="secondary" onClick={retry}>{text('Reload', 'Pakia tena')}</Button></Panel>; }
+function PaymentState({ record }: { record: Payment }) { const { text } = useCopy(); const label = record.reconciliation === 'awaiting_provider' ? text('Awaiting provider', 'Inasubiri mtoa huduma') : record.status === 'failed' ? text('Failed', 'Imeshindikana') : record.reconciliation === 'exception' ? text('Review match', 'Kagua ulinganifu') : record.status === 'refunded' ? text('Refunded', 'Imerejeshwa') : text('Settled', 'Imelipwa'); return <StatusBadge status={record.reconciliation === 'exception' || record.status === 'failed' ? 'danger' : record.reconciliation === 'awaiting_provider' ? 'pending' : 'success'} label={label}/>; }
+const views = ['all','unreconciled','failed','refund_requests'] as const;
+
+
+/** A11 page: payment transactions (reconciliation and export) and the read-only ledger lines behind them. */
+export function PaymentsScreen() {
+  const { text } = useCopy(); const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'ledger' ? 'ledger' : 'transactions';
+  // Each tab keeps its own filters, so switching starts clean instead of sending one tab's filters to the other's endpoint.
+  const choose = (value: string) => setParams(() => value === 'ledger' ? new URLSearchParams({ tab: 'ledger' }) : new URLSearchParams());
+  return <div className="payments-screen"><PageHeader title={text('Payments & reconciliation', 'Malipo na upatanisho')} subtitle={text('Membership and authorised platform payments. Direct ride cash is not RAVU revenue.', 'Malipo ya uanachama na jukwaa yaliyoidhinishwa. Nauli ya taslimu si mapato ya RAVU.')}/>
+    <Tabs items={[{ id: 'transactions', label: text('Transactions', 'Miamala') }, { id: 'ledger', label: text('Ledger lines', 'Mistari ya leja') }]} value={tab} onChange={choose} label={text('Payment sections', 'Sehemu za malipo')} idPrefix="payments"/>
+    <TabPanel id={tab} idPrefix="payments"><div className="payments-screen">{tab === 'ledger' ? <LedgerLines/> : <Transactions/>}</div></TabPanel>
+  </div>;
+}
+
+function Transactions() {
+  const { text, locale } = useCopy(); const { session } = useStaffSession(); const [params, setParams] = useSearchParams();
+  const raw = params.get('view'); const view = views.includes(raw as typeof views[number]) ? raw as typeof views[number] : 'all';
+  const selection: PaymentFilters = { view }; for (const key of ['q','provider','area_code','account_id','from','to'] as const) { const value = params.get(key); if (value) selection[key] = value; }
+  const page = /^[1-9]\d{0,5}$/.test(params.get('page') ?? '') ? Number(params.get('page')) : 1;
+  const result = useQuery({ queryKey: paymentKeys.list(selection, page), queryFn: ({ signal }) => loadPayments(selection, page, signal), retry: false, refetchInterval: 30_000 }); useExpiry(result.error);
+  const [showFilters, setShowFilters] = useState(false);
+  const [exporting, setExporting] = useState(false); const [receipt, setReceipt] = useState<ExportReceipt | null>(null); const [downloadError, setDownloadError] = useState<unknown>(null); const [downloading, setDownloading] = useState(false); const downloadLock = useRef(false); useExpiry(downloadError);
+  const change = (key: string, value: string) => { setExporting(false); setReceipt(null); setParams(old => { const next = new URLSearchParams(old); if (value) next.set(key, value); else next.delete(key); if (key !== 'page') next.delete('page'); return next; }); };
+  const columns: ColumnDef<Payment>[] = [
+    { header: text('Reference', 'Kumbukumbu'), accessorKey: 'reference', cell: ({ row }) => <><strong>{row.original.reference}</strong><span className="payment-secondary">{date(row.original.created_at, locale)}{row.original.simulated ? text(' · Simulated', ' · Ya majaribio') : ''}</span></> },
+    { header: text('Purpose / account', 'Madhumuni / akaunti'), id: 'account', cell: ({ row }) => <><strong>{row.original.plan_code ?? text('Annual membership', 'Uanachama wa mwaka')}</strong><span className="payment-secondary">{row.original.account.display_name} · #{row.original.account.id}</span></> },
+    { header: text('Provider', 'Mtoa huduma'), accessorKey: 'provider', cell: ({ row }) => <>{row.original.provider === 'azampesa' ? 'Azam Pesa' : row.original.provider}<span className="payment-secondary">{row.original.provider_reference_masked ?? text('Reference pending', 'Kumbukumbu inasubiri')}</span></> },
+    { header: text('Amount', 'Kiasi'), accessorKey: 'annual_price_minor', cell: ({ row }) => <><span className="payments-money">{money(row.original.annual_price_minor, locale, '')}</span><span className="payment-secondary">{text('Annual price', 'Bei ya mwaka')}</span></> },
+    { header: text('Status', 'Hali'), id: 'status', cell: ({ row }) => <PaymentState record={row.original}/> },
+    { header: text('Actions', 'Hatua'), id: 'action', cell: ({ row }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} primary={[{ icon: row.original.reconciliation === 'exception' ? 'compare' : row.original.reconciliation === 'awaiting_provider' ? 'clock' : 'eye', to: `/payments/${row.original.id}`,
+      label: row.original.reconciliation === 'awaiting_provider' ? text('Check status', 'Angalia hali') : row.original.status === 'failed' ? text('View reason', 'Angalia sababu') : row.original.reconciliation === 'exception' ? text('Review match', 'Kagua ulinganifu') : text('View details', 'Angalia maelezo') }]}/> },
+  ];
+  return <>
+    <div className="payments-toolbar"><SegmentedFilter label={text('Payment views', 'Mionekano ya malipo')} value={view} onChange={value => change('view', value)} options={[{ id: 'all', label: text('All transactions', 'Miamala yote') }, { id: 'unreconciled', label: text('Unreconciled', 'Haijapatanishwa') }, { id: 'failed', label: text('Failed', 'Imeshindikana') }, { id: 'refund_requests', label: text('Refund requests', 'Maombi ya marejesho') }]}/><div className="payments-actions"><Button kind="secondary" aria-expanded={showFilters} onClick={() => setShowFilters(value => !value)}>{text('Filters', 'Vichujio')}</Button>{session?.permissions.includes('exports.create') && <Button kind="secondary" disabled={result.isFetching || result.isError || !result.data?.meta.pagination.total} onClick={() => { setDownloadError(null); setExporting(true); }}>{text('Export ledger', 'Hamisha leja')}</Button>}</div></div>
+    {showFilters && <form className="payments-filters" onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); setReceipt(null); setExporting(false); setParams(old => { const next = new URLSearchParams(old); for (const key of ['q','account_id','from','to']) { const value = String(form.get(key) ?? '').trim(); if (value) next.set(key, value); else next.delete(key); } next.delete('page'); return next; }); }}>
+      <label>{text('Exact reference', 'Kumbukumbu kamili')}<input key={selection.q ?? 'q'} name="q" defaultValue={selection.q} maxLength={128} pattern="[A-Za-z][A-Za-z0-9_.:\-]{2,127}"/></label>
+      <label>{text('Account ID', 'Namba ya akaunti')}<input key={selection.account_id ?? 'account'} name="account_id" defaultValue={selection.account_id} inputMode="numeric" pattern="[0-9]{1,18}" maxLength={18}/></label>
+      <label>{text('From (EAT)', 'Kuanzia (EAT)')}<input key={selection.from ?? 'from'} type="date" name="from" defaultValue={selection.from}/></label><label>{text('To (EAT)', 'Hadi (EAT)')}<input key={selection.to ?? 'to'} type="date" name="to" defaultValue={selection.to}/></label>
+      <Button type="submit" kind="secondary">{text('Apply filters', 'Tumia vichujio')}</Button>
+      <label>{text('Area', 'Eneo')}<Select density="compact" value={selection.area_code ?? ''} onChange={event => change('area_code', event.target.value)}><option value="">{text('All permitted areas', 'Maeneo yote yenye ruhusa')}</option>{selection.area_code && !result.data?.meta.areas.includes(selection.area_code) && <option>{selection.area_code}</option>}{result.data?.meta.areas.map(area => <option key={area}>{area}</option>)}</Select></label>
+      <label>{text('Provider', 'Mtoa huduma')}<Select density="compact" value={selection.provider ?? ''} onChange={event => change('provider', event.target.value)}><option value="">{text('All providers', 'Watoa huduma wote')}</option>{selection.provider && !result.data?.meta.providers.includes(selection.provider) && <option>{selection.provider}</option>}{result.data?.meta.providers.map(provider => <option key={provider}>{provider}</option>)}</Select></label>
+    </form>}
+    {receipt && <Panel title={text('Private ledger export ready', 'Leja binafsi iko tayari')}><p>{receipt.row_count} {text('records · expires', 'rekodi · inaisha')} {date(receipt.expires_at, locale)}</p><Button kind="secondary" disabled={downloading || !session?.permissions.includes('exports.create')} onClick={() => { if (downloadLock.current) return; downloadLock.current = true; setDownloading(true); setDownloadError(null); void downloadPaymentLedger(receipt.id).then(blob => { const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `ravu-payment-ledger-${receipt.id}.csv`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }).catch(setDownloadError).finally(() => { downloadLock.current = false; setDownloading(false); }); }}>{text('Download CSV', 'Pakua CSV')}</Button>{!!downloadError && <p role="alert">{text('Download unavailable. Your access, records or export expiry may have changed. Create a fresh export.', 'Upakuaji haupatikani. Ruhusa, rekodi au muda umebadilika. Unda uhamisho mpya.')}</p>}</Panel>}
+    {result.isPending ? <LoadingState previousTimestamp={null}/> : result.isError ? <Failure retry={() => void result.refetch()}/> : <>
+      <div className="payments-metrics"><KpiCard icon="wallet" tone="green" label={text('Settled receipts', 'Risiti zilizolipwa')} value={money(result.data.meta.captured_total_minor, locale, '')} context={text('Provider-confirmed only', 'Zilizothibitishwa na mtoa huduma pekee')} detail={result.data.meta.unknown_capture_count ? text(`${result.data.meta.unknown_capture_count} records lack confirmed capture evidence; total is incomplete.`, `Rekodi ${result.data.meta.unknown_capture_count} hazina ushahidi wa kiasi; jumla haijakamilika.`) : text('Recorded captures · refunds shown separately', 'Fedha zilizorekodiwa · marejesho huonyeshwa tofauti')}/><KpiCard icon="clock" tone={result.data.meta.awaiting_provider_count ? 'amber' : undefined} label={text('Awaiting provider', 'Inasubiri mtoa huduma')} value={String(result.data.meta.awaiting_provider_count)} context={text('Pending or unknown', 'Inasubiri au haijulikani')} detail={text('Never treat timeout as failure', 'Kuisha kwa muda si kushindwa kwa malipo')}/><KpiCard icon="alert" tone={result.data.meta.exception_count ? 'red' : undefined} label={text('Reconciliation exceptions', 'Hitilafu za upatanisho')} value={String(result.data.meta.exception_count)} context={text('Review evidence', 'Kagua ushahidi')} detail={text('Verify callback, reference and ledger', 'Hakiki taarifa, kumbukumbu na leja')}/></div>
+      <Panel title={text('Payment ledger', 'Leja ya malipo')} className="payments-ledger"><DataTable rows={result.data.data} columns={columns.map(column => ({ ...column, enableSorting: false }))} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null} emptyMessage={text('No permitted payments match these filters.', 'Hakuna malipo yenye ruhusa yanayolingana na vichujio hivi.')} scrollLabel={text('Payment ledger table', 'Jedwali la leja ya malipo')}/><Pager page={page} last={result.data.meta.pagination.last_page} onPage={value => change('page', String(value))} labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/><p className="payments-caption">{text('Masked identifiers only. Never request a mobile-money PIN or card details.', 'Vitambulisho vilivyofichwa pekee. Usiombe PIN ya fedha za simu au taarifa za kadi.')}</p></Panel>
+    </>}
+    <Panel title={text('Separate charges clearly', 'Tenganisha gharama wazi')}><p className="payments-caption">{text('Annual price, carrier fee, captured amount and completed refunds are separate. Unknown fees stay unconfirmed. This ledger currently covers annual memberships. Live provider status lookup is not connected; reviews match stored verified callbacks. Refund proposals require independent review; approval does not submit a provider refund.', 'Bei ya mwaka, ada, kiasi kilichopokelewa na marejesho ni tofauti. Ada zisizojulikana hazijathibitishwa. Leja hii ina uanachama wa mwaka. Uhakiki wa moja kwa moja haujaunganishwa; ukaguzi hulinganisha ushahidi uliohifadhiwa. Mapendekezo ya marejesho yanahitaji ukaguzi huru; idhini haitumi marejesho kwa mtoa huduma.')}</p></Panel>
+    {exporting && <ProtectedPaymentAction title={text('Export filtered ledger · maximum 1000 permitted records', 'Hamisha leja iliyochujwa · hadi rekodi 1000 zenye ruhusa')} action="exports.create" contextKey={JSON.stringify(selection)} version={1} currentVersion={1} valid={!result.isFetching && !result.isError && !!session?.permissions.includes('exports.create')} onCancel={() => setExporting(false)} execute={async command => { const value = await exportPayments(selection, command, command.idempotencyKey); setReceipt(value); setExporting(false); }}/ >}
+  </>;
+}
+
+function ProtectedPaymentAction({ title, action, contextKey, version, currentVersion, valid, onCancel, execute, initialReason = '' }: { title: string; action: 'settings.manage' | 'settings.approve' | 'programmes.manage' | 'programmes.approve' | 'referrals.manage' | 'payments.reconcile' | 'exports.create' | 'refunds.request' | 'refunds.approve' | 'refunds.execute' | 'rewards.request' | 'rewards.approve'; initialReason?: string; contextKey: string; version: number; currentVersion: number; valid: boolean; onCancel: () => void; execute: (command: ConfirmedCommand) => Promise<void> }) {
+  const { text } = useCopy(); const [command, setCommand] = useState<ConfirmedCommand | null>(null); const [failed, setFailed] = useState(false); const [error, setError] = useState<unknown>(null); const inFlight = useRef(false); useExpiry(error);
+  const failureTarget = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (failed) failureTarget.current?.focus(); }, [failed]);
+  if (failed) return <div ref={failureTarget} tabIndex={-1}><Panel title={text('Action was not confirmed', 'Hatua haijathibitishwa')}><p role="alert">{text('Reload current records before retrying. The same request key is retained.', 'Pakia rekodi za sasa kabla ya kurudia. Ufunguo uleule wa ombi umehifadhiwa.')}</p><div className="payments-actions"><Button disabled={!valid || version !== currentVersion} onClick={() => setFailed(false)}>{text('Verify and retry', 'Thibitisha na ujaribu tena')}</Button><Button kind="secondary" onClick={onCancel}>{text('Close', 'Funga')}</Button></div></Panel></div>;
+  if (command) return <CriticalActionDialog action={action} actionLabel={title} contextKey={contextKey} onCancel={onCancel} onVerified={() => { if (inFlight.current || !valid || version !== currentVersion) { setFailed(true); return; } inFlight.current = true; void execute(command).catch(value => { setError(value); setFailed(true); }).finally(() => { inFlight.current = false; }); }}/ >;
+  return <ConfirmDialog reasonOptional={action === 'programmes.manage' || action === 'programmes.approve' && !contextKey.includes('reject')} title={title} initialReason={initialReason} version={version} currentVersion={currentVersion} canConfirm={valid} onCancel={onCancel} onConfirm={async value => setCommand(value)}/>;
+}
+
+
+export { Failure, PaymentState, ProtectedPaymentAction, date, money, useCopy, useExpiry };
