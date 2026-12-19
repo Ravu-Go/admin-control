@@ -71,11 +71,13 @@ test('a reviewer opens the Verification dashboard in Swahili too', async ({ page
 });
 
 test('the super administrator keeps My dashboard and can switch to each role dashboard', async ({ page }) => {
+  test.slow(); // Multiple routed dashboards and an accessibility scan.
   await mockStaffApi(page, { authenticated: true, superAdmin: true, enabledFeatures: ['overview'], permissions: ['overview.read', 'sos.read', 'sos.respond', 'trips.read', 'support.read', 'support.manage', 'verification.read', 'verification.review',
     'payments.read', 'payments.reconcile', 'referrals.read', 'rewards.approve', 'marketplace.read', 'marketplace.manage'] });
   await queues(page);
   await page.goto('/?period=30');
   const switcher = page.getByRole('navigation', { name: 'Choose a dashboard' });
+  await expect(switcher).toBeVisible({ timeout: 15000 });
   await expect(switcher.getByRole('button')).toHaveText(['My dashboard', 'SOS & trips', 'Support', 'Verification', 'Finance', 'Marketplace', 'Rewards']);
   await expect(switcher.getByRole('button', { name: 'My dashboard' })).toHaveAttribute('aria-pressed', 'true');
   // My dashboard is the full overview plus a row of what needs attention.
