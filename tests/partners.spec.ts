@@ -46,7 +46,7 @@ test('merchant shops cannot be approved while TIN and licence are missing', asyn
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test('directory row actions: disable and delete need a reason, then the partner appears under Deleted', async ({ page }) => {
+test('directory deletion needs a reason and regular staff cannot restore the deleted partner', async ({ page }) => {
   const state = await mockPartners(page, ['marketplace.read', 'marketplace.manage', 'marketplace.approve']);
   await page.goto('/partners');
   await expect(page.getByRole('link', { name: 'Edit details Example Café' })).toBeVisible();
@@ -63,8 +63,7 @@ test('directory row actions: disable and delete need a reason, then the partner 
   await page.getByRole('tab', { name: 'Deleted' }).click();
   await expect(page.getByRole('link', { name: 'View profile Example Café' })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole('button', { name: 'More actions Example Café' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Reinstate…' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More actions Example Café' })).toHaveCount(0);
 });
 
 test('partner category is one searchable field that can add what was typed', async ({ page }) => {
