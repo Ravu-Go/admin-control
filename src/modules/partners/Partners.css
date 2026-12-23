@@ -117,6 +117,7 @@
 .partner-shop-popup ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .partner-shop-popup li a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 6px 8px; border-radius: var(--radius-badge); color: var(--color-ink); text-decoration: none; font-size: 14px; }
 .partner-shop-popup li a:hover, .partner-shop-popup li a:focus-visible { background: var(--color-light); outline: none; }
+.partner-directory-tools { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 .partner-directory td { vertical-align: middle; font-size: 13px; }
 /* Directory rows: who, where, what kind, whether members see it, then the way in. Actions sit flush right so every row's buttons line up. */
 .partner-directory th:last-child, .partner-directory td:last-child { text-align: right; width: 1%; white-space: nowrap; }

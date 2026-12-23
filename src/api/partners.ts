@@ -168,6 +168,11 @@ export async function deletePartnerPermanently(partnerId: string, command: Confi
   return parse(z.object({ data: z.object({ deleted: z.literal(true) }) }),
     await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}/permanent-deletion`, command, undefined, false, key)).data;
 }
+/** Permanently delete every deleted (archived) partner; ones with offers are kept. 409 deleted_partners_changed when the total moved. */
+export async function deleteAllDeletedPartners(command: components['schemas']['DeleteAllPartnersCommand'], key: string) {
+  return parse(z.object({ data: z.object({ deleted: z.number().int().nonnegative(), kept: z.number().int().nonnegative() }) }),
+    await staffRequest(`${base}/partners/deleted/permanent-deletion`, command, undefined, false, key)).data;
+}
 export async function reviewShop(shopId: string, command: Confirmation & { decision: 'approve' | 'reject' | 'suspend'; evidence: string | null }, key: string) {
   return oneShop(await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}/review`, command, undefined, false, key));
 }
