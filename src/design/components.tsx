@@ -82,8 +82,8 @@ export function KeyboardHints({ hints }: { hints: { keys: string; action: string
 }
 
 export interface ConfirmedCommand { version: number; reason: string; confirmed: true; idempotencyKey: string }
-export function ConfirmDialog({ title, version, currentVersion, canConfirm = false, reasonOptional = false, reasonLimit = 2000, initialReason = '', confirmKind = 'primary', onCancel, onConfirm }: {
-  title: string; version: number; currentVersion: number; canConfirm?: boolean; reasonOptional?: boolean; reasonLimit?: number; initialReason?: string; confirmKind?: ButtonKind; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
+export function ConfirmDialog({ title, description, version, currentVersion, canConfirm = false, reasonOptional = false, reasonLimit = 2000, initialReason = '', confirmKind = 'primary', onCancel, onConfirm }: {
+  title: string; /** What will happen, shown under the title and read with it. */ description?: ReactNode; version: number; currentVersion: number; canConfirm?: boolean; reasonOptional?: boolean; reasonLimit?: number; initialReason?: string; confirmKind?: ButtonKind; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
   const optional = useOwnerAuthority() && reasonOptional;
@@ -105,9 +105,10 @@ export function ConfirmDialog({ title, version, currentVersion, canConfirm = fal
     if (submission.current?.fingerprint !== fingerprint) submission.current = { fingerprint, id: crypto.randomUUID() };
     try { await onConfirm({ version: openedVersion, reason: values.reason, confirmed: true, idempotencyKey: submission.current.id }); } catch { setFailure(true); } finally { inFlight.current = false; }
   };
-  return <dialog ref={dialog} aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); if (!inFlight.current) onCancel(); }} className="confirm-dialog">
+  return <dialog ref={dialog} aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-description` : undefined} onCancel={event => { event.preventDefault(); if (!inFlight.current) onCancel(); }} className="confirm-dialog">
     <form noValidate onSubmit={event => void form.handleSubmit(confirmValues)(event)} onKeyDown={event => { if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); event.currentTarget.requestSubmit(); } }}>
       <h2 id={`${id}-title`}>{title}</h2>
+      {description && <div id={`${id}-description`}>{description}</div>}
       {!canConfirm && <p role="alert">{t('permissionDenied')}</p>}{stale && <p role="alert">{t('stale')}</p>}
       <label htmlFor={`${id}-reason`}>{optional ? (i18n.resolvedLanguage?.startsWith('sw') ? 'Maelezo · hiari' : 'Note · optional') : t('reason')}</label><textarea className="resize-none" disabled={form.formState.isSubmitting} id={`${id}-reason`} maxLength={reasonLimit} {...form.register('reason')} aria-invalid={!!form.formState.errors.reason} aria-describedby={form.formState.errors.reason ? `${id}-reason-error` : undefined}/>
       {form.formState.errors.reason && <p id={`${id}-reason-error`} role="alert">{form.formState.errors.reason.message}</p>}
