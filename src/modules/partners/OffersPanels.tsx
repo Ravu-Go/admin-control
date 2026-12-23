@@ -204,9 +204,10 @@ export function Onboarding() {
       ? blockerLabel(row.original.approval_blockers[0], text) : text('Review and approve', 'Kagua na uidhinishe') },
     { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={row.original.name}
       primary={[{ label: text('Review shop', 'Kagua duka'), icon: 'eye', to: `/partners/shops/${encodeURIComponent(row.original.id)}` }]}>
-      <DeleteShopButton compact shop={row.original} busy={shops.isFetching} onDeleted={name => {
-        setNotice(text(`${name} was deleted permanently. The audit log keeps who deleted it and why.`, `${name} limefutwa kabisa. Kumbukumbu za ukaguzi zinahifadhi aliyelifuta na sababu.`));
+      <DeleteShopButton compact shop={row.original} busy={shops.isFetching} onDeleted={message => {
+        setNotice(message);
         void client.invalidateQueries({ queryKey: ['shops'] });
+        void client.invalidateQueries({ queryKey: ['partners'] });
       }}/>
     </RowActions> },
   ];
