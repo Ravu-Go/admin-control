@@ -1,6 +1,6 @@
 import { CategoriesPanel } from './CategoriesPanel';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Popover } from '@base-ui/react/popover';
@@ -15,6 +15,7 @@ import { PageHeader } from '../../design/PageHeader';
 import { LoadingState } from '../../design/States';
 import { Tabs, TabPanel, useQueryChoice } from '../../design/Tabs';
 import { Pager } from '../administration/ListToolbar';
+import { DeleteShopButton } from './DeleteShopButton';
 import { OfferDirectory, Onboarding, RedemptionList } from './OffersPanels';
 import { failureMessage, partnerStatusLabel, statusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
 import './Partners.css';
@@ -234,7 +235,10 @@ function PartnerShops({ partner }: { partner: Partner }) {
 
 function ShopDirectory() {
   const { text } = useCopy();
+  const client = useQueryClient();
   const [page, setPage] = useState(1);
+  // A shop deleted from its own page returns here with the outcome.
+  const [notice, setNotice] = useState(((useLocation().state as { notice?: string } | null)?.notice) ?? '');
   const result = useQuery({ queryKey: ['shops', page], queryFn: ({ signal }) => loadShops({ page }, signal), retry: false });
   useExpiry(result.error);
   const columns: ColumnDef<ConsoleShop>[] = [
@@ -244,11 +248,18 @@ function ShopDirectory() {
       ? <StatusBadge status="success" label={text('On file', 'Zipo')}/> : <StatusBadge status="danger" label={text('Missing', 'Hazipo')}/> },
     { id: 'status', header: text('Status', 'Hali'), cell: ({ row }) => <StatusBadge status={statusTone(row.original.status)} label={row.original.status === 'pending' ? text('Awaiting review', 'Inasubiri ukaguzi') : statusLabel(row.original.status, text)}/> },
     { id: 'action', header: text('Actions', 'Hatua'), cell: ({ row }) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={row.original.name}
-      primary={[{ label: text('Review shop', 'Kagua duka'), icon: 'eye', to: `/partners/shops/${encodeURIComponent(row.original.id)}` }]}/> },
+      primary={[{ label: text('Review shop', 'Kagua duka'), icon: 'eye', to: `/partners/shops/${encodeURIComponent(row.original.id)}` }]}>
+      <DeleteShopButton compact shop={row.original} busy={result.isFetching} onDeleted={message => {
+        setNotice(message);
+        void client.invalidateQueries({ queryKey: ['shops'] });
+        void client.invalidateQueries({ queryKey: ['partners'] });
+      }}/>
+    </RowActions> },
   ];
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
   return <Panel title={text('Merchant shops', 'Maduka ya wafanyabiashara')} info={<p>{text('Merchants register shops in the app. Pending shops are listed first, oldest first.', 'Wafanyabiashara husajili maduka kwenye programu. Maduka yanayosubiri yanaonyeshwa kwanza, ya zamani kwanza.')}</p>}>
+    {notice && <p role="status">{notice}</p>}
     <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null}/>
     <p className="muted">{result.data.meta.pagination.total} {text('shops', 'maduka')}</p>
     <Pager page={page} last={result.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>

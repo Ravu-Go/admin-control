@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadShop, reviewShop, type ConsoleShop } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
@@ -8,6 +8,7 @@ import { Button, Panel, StatusBadge } from '../../design/components';
 import { PageHeader } from '../../design/PageHeader';
 import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { LoadingState } from '../../design/States';
+import { DeleteShopButton } from './DeleteShopButton';
 import { Blockers, LocationsPanel, RegistrationPanel } from './BusinessPanels';
 import { Failure } from './PartnersScreen';
 import { blockerLabel, failureMessage, statusLabel, statusTone, useCopy, useExpiry } from './partner-copy';
@@ -20,6 +21,7 @@ export function ShopReviewScreen() {
   const { session } = useStaffSession();
   const { text } = useCopy();
   const client = useQueryClient();
+  const navigate = useNavigate();
   const [notice, setNotice] = useState('');
   const result = useQuery({ queryKey: ['shop', shopId], queryFn: ({ signal }) => loadShop(shopId, signal), retry: false });
   useExpiry(result.error);
@@ -47,6 +49,12 @@ export function ShopReviewScreen() {
             setNotice(text('Decision recorded.', 'Uamuzi umerekodiwa.'));
           }}/> : <p>{text('You can view this shop but not review it.', 'Unaweza kuona duka hili lakini si kulikagua.')}</p>}
         </Panel>
+        <DeleteShopButton shop={shop} busy={result.isFetching} onDeleted={message => {
+          client.removeQueries({ queryKey: ['shop', shopId] });
+          void client.invalidateQueries({ queryKey: ['shops'] });
+          void client.invalidateQueries({ queryKey: ['partners'] });
+          navigate('/partners?view=shops', { replace: true, state: { notice: message } });
+        }}/>
       </div>
     </div>
   </div>;

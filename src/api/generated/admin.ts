@@ -2394,7 +2394,7 @@ export interface paths {
         put?: never;
         /**
          * Permanently delete a merchant shop
-         * @description Current Super Administrator only, with fresh access.manage proof, reason, confirmation and current version. Deletes the shop, its locations, products, product images, licence document and registration uploads; a partner linked to the shop is unlinked. The audit entry shop.deleted_permanently keeps who deleted which shop and why. A shop that an offer request refers to returns 409 shop_in_use; archive it instead.
+         * @description Current Super Administrator only, with fresh access.manage proof, reason, confirmation and current version. Works for any shop status. Deletes the shop with its locations, products, offerings, pictures, team, payment methods, licence document and registration uploads. A linked partner is archived and unlinked, its published offers are paused, undecided offer requests are withdrawn, and open orders and bookings are cancelled. Orders, payments, returns, reviews, redemptions and offer history are kept under an anonymous Deleted shop, reported by records_kept. The audit entry shop.deleted_permanently keeps who deleted which shop and why. This cannot be undone.
          */
         post: operations["delete_shop_permanently"];
         delete?: never;
@@ -16216,6 +16216,8 @@ export interface operations {
                         data: {
                             /** @enum {boolean} */
                             deleted: true;
+                            /** @description True when order, payment, review or offer records were kept under an anonymous Deleted shop. */
+                            records_kept: boolean;
                         };
                     };
                 };
