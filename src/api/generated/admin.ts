@@ -2118,6 +2118,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/partners/deleted/permanent-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Permanently delete all deleted partners
+         * @description Current Super Administrator only, with fresh access.manage proof, reason and confirmation. Permanently deletes every partner that was already deleted (archived), as delete_partner_permanently does for one, with one partner.deleted_permanently audit entry each. Partners that offers, offer drafts or offer requests refer to are skipped, stay deleted and are counted in kept. expected_count is the total of the archived partner list the administrator saw; when it no longer matches, nothing is deleted and the response is 409 deleted_partners_changed.
+         */
+        post: operations["delete_all_deleted_partners_permanently"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/partner-categories": {
         parameters: {
             query?: never;
@@ -6186,6 +6206,12 @@ export interface components {
                 /** Format: date-time */
                 server_time: string;
             };
+        };
+        DeleteAllPartnersCommand: {
+            expected_count: number;
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
         };
         ConsoleTripCommand: {
             /** Format: int64 */
@@ -15605,6 +15631,49 @@ export interface operations {
                         data: {
                             /** @enum {boolean} */
                             deleted: true;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    delete_all_deleted_partners_permanently: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAllPartnersCommand"];
+            };
+        };
+        responses: {
+            /** @description Deleted partners removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Partners permanently deleted. */
+                            deleted: number;
+                            /** @description Partners skipped because offers, offer drafts or offer requests refer to them. */
+                            kept: number;
                         };
                     };
                 };

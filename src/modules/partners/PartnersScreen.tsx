@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Popover } from '@base-ui/react/popover';
-import { deletePartnerPermanently, loadPartners, loadShops, runPartnerStep, type ConsoleShop, type Partner, type PartnerShopLink } from '../../api/partners';
+import { deleteAllDeletedPartners, deletePartnerPermanently, loadPartners, loadShops, runPartnerStep, type ConsoleShop, type Partner, type PartnerShopLink } from '../../api/partners';
 import { StaffAuthError } from '../../api/staff-auth';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
 import { useStaffSession } from '../../app/StaffSession';
@@ -78,6 +78,8 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
   // Restoring or permanently deleting a deleted partner is for a Super Administrator only; the server enforces it too.
   const superAdmin = session?.is_super_admin === true && permissions.includes('access.manage') && permissions.includes('access.approve');
   const [erasing, setErasing] = useState<{ partner: Partner; command: ConfirmedCommand } | null>(null);
+  // Delete all opens on the total shown, and that total stands in for a record version: if it moves, the confirmation goes stale.
+  const [clearing, setClearing] = useState<{ total: number; command?: ConfirmedCommand } | null>(null);
   const status = ({ partners: undefined, deleted: 'archived' } as const)[view];
   const result = useQuery({ queryKey: ['partners', view, page], queryFn: ({ signal }) => loadPartners({ page, ...(status ? { status } : {}) }, signal), retry: false });
   useExpiry(result.error);
@@ -105,14 +107,25 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
     reinstate: partner.status === 'archived' ? text('Restore partner · returns as a draft', 'Rejesha mshirika · atarudi kama rasimu')
       : text('Enable partner · returns to its earlier status if nothing changed', 'Washa mshirika · atarudi hali yake ya awali ikiwa hakuna kilichobadilika'),
   })[kind]} · ${partner.name}`;
+  const total = result.data.meta.pagination.total;
+  const clearTitle = (count: number) => text(`Delete all ${count} deleted partners permanently · cannot be undone · partners with offers are kept`,
+    `Futa kabisa washirika wote ${count} waliofutwa · haiwezi kutenguliwa · wenye ofa watabaki`);
+  const cleared = ({ deleted, kept }: { deleted: number; kept: number }) => [
+    text(`Partners deleted permanently: ${deleted}.`, `Washirika waliofutwa kabisa: ${deleted}.`),
+    ...(kept ? [text(`Kept because they have offers, offer drafts or offer requests: ${kept}.`, `Waliobaki kwa sababu wana ofa, rasimu za ofa au maombi ya ofa: ${kept}.`)] : []),
+  ].join(' ');
   return <Panel className="partner-directory" title={({ partners: text('Partner directory', 'Orodha ya washirika'), deleted: text('Deleted partners', 'Washirika waliofutwa') })[view]}
     info={view === 'deleted' ? <><p>{text('Deleted partners are archived: hidden from members and the directory, with their history kept. Restore brings one back as a draft that must be approved again.', 'Washirika waliofutwa huhifadhiwa: hufichwa kwa wanachama na kwenye orodha, historia yao ikibaki. Kurejesha humrudisha kama rasimu inayohitaji kuidhinishwa tena.')}</p>
-        <p>{text('Only a Super Administrator can restore a deleted partner or delete it permanently. Permanent deletion removes the partner, its locations and licence files for good; a partner with offers cannot be deleted permanently.', 'Msimamizi Mkuu pekee ndiye anaweza kurejesha mshirika aliyefutwa au kumfuta kabisa. Kufuta kabisa huondoa mshirika, maeneo yake na faili za leseni milele; mshirika mwenye ofa hawezi kufutwa kabisa.')}</p></>
+        <p>{text('Only a Super Administrator can restore a deleted partner or delete it permanently. Permanent deletion removes the partner, its locations and licence files for good; a partner with offers cannot be deleted permanently.', 'Msimamizi Mkuu pekee ndiye anaweza kurejesha mshirika aliyefutwa au kumfuta kabisa. Kufuta kabisa huondoa mshirika, maeneo yake na faili za leseni milele; mshirika mwenye ofa hawezi kufutwa kabisa.')}</p>
+        {superAdmin && <p>{text('Delete all does the same for every partner in this list and keeps the ones with offers.', 'Futa wote hufanya hivyo kwa kila mshirika kwenye orodha hii na kuwabakiza wenye ofa.')}</p>}</>
       : <><p>{text('Partner identity, consent, contacts, TIN, licence and copy are verified before publication.', 'Utambulisho, ridhaa, mawasiliano, TIN, leseni na maandishi huthibitishwa kabla ya kuchapisha.')}</p>
         <p>{text('Disable hides a partner from members; Enable restores it. Delete archives it and keeps its history.', 'Kuzima humficha mshirika kwa wanachama; kuwasha humrejesha. Kufuta humhifadhi na kubakiza historia yake.')}</p></>}>
     {notice && <p role="status" className="partner-notice">{notice}</p>}
+    {view === 'deleted' && superAdmin && total > 0 && <div className="partner-directory-tools">
+      <Button kind="danger" onClick={() => { setNotice(''); setClearing({ total }); }}>{text('Delete all permanently…', 'Futa wote kabisa…')}</Button>
+    </div>}
     <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null}/>
-    <p className="muted">{result.data.meta.pagination.total} {text('partners', 'washirika')}</p>
+    <p className="muted">{total} {text('partners', 'washirika')}</p>
     <Pager page={page} last={result.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>
     {action && <ConfirmDialog key={`${action.partner.id}-${action.kind}`} title={title(action.kind, action.partner)} confirmKind={action.kind === 'archive' || action.kind === 'erase' ? 'danger' : 'primary'}
       version={action.partner.version} currentVersion={result.data.data.find(partner => partner.id === action.partner.id)?.version ?? -1} canConfirm={action.partner.status === 'archived' ? superAdmin : canApprove}
@@ -127,6 +140,24 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
         setAction(null);
         client.removeQueries({ queryKey: ['partner', action.partner.id] });
         await client.invalidateQueries({ queryKey: ['partners'] });
+      }}/>}
+    {clearing && !clearing.command && <ConfirmDialog title={clearTitle(clearing.total)} confirmKind="danger" version={clearing.total} currentVersion={total} canConfirm={superAdmin}
+      onCancel={() => setClearing(null)} onConfirm={async command => setClearing({ total: clearing.total, command })}/>}
+    {clearing?.command && <CriticalActionDialog action="access.manage" actionLabel={clearTitle(clearing.total)}
+      contextKey={JSON.stringify(['partners', 'delete-all', clearing.command])} onCancel={() => setClearing(null)} onVerified={() => {
+        const { total: expected, command } = clearing;
+        setClearing(null);
+        if (!command) return;
+        void (async () => {
+          try {
+            setNotice(cleared(await deleteAllDeletedPartners({ expected_count: expected, confirmed: true, reason: command.reason }, command.idempotencyKey)));
+          } catch (failure) {
+            setNotice(failureMessage(failure, text));
+          }
+          client.removeQueries({ queryKey: ['partner'] });
+          setPage(1);
+          await client.invalidateQueries({ queryKey: ['partners'] });
+        })();
       }}/>}
     {erasing && <CriticalActionDialog action="access.manage" actionLabel={title('erase', erasing.partner)}
       contextKey={JSON.stringify(['partners', erasing.partner.id, erasing.command])} onCancel={() => setErasing(null)} onVerified={() => {

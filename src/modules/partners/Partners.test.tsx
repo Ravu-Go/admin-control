@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../app/i18n';
 import { loadRegistrationDocuments } from '../../api/partner-documents';
-import { createBusinessType, updateBusinessType, createPartner, createPartnerCategory, deleteBusinessType, loadBusinessTypes, deletePartnerCategory, deletePartnerPermanently, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
+import { createBusinessType, deleteAllDeletedPartners, updateBusinessType, createPartner, createPartnerCategory, deleteBusinessType, loadBusinessTypes, deletePartnerCategory, deletePartnerPermanently, editPartner, loadPartner, loadPartnerCategories, loadPartners, readLicence, runPartnerStep, updatePartnerCategory, type Partner } from '../../api/partners';
 import { StaffAuthError, reauthenticateStaff } from '../../api/staff-auth';
 import { CategoriesPanel } from './CategoriesPanel';
 import { PartnerForm, partnerCommand } from './PartnerForm';
@@ -22,7 +22,7 @@ vi.mock('../../api/partner-documents', () => ({ loadRegistrationDocuments: vi.fn
 vi.mock('../../api/partners', () => ({ createPartner: vi.fn(), editPartner: vi.fn(), loadPartner: vi.fn(), loadPartners: vi.fn(), runPartnerStep: vi.fn(), uploadPartnerLicence: vi.fn(), readLicence: vi.fn(),
   loadShops: vi.fn(), loadShop: vi.fn(async () => { throw new Error('not loaded'); }), loadPartnerCategories: vi.fn(async () => [category('1', 'Restaurants', 'Migahawa'), category('2', 'Fuel', null)]), createPartnerCategory: vi.fn(),
   loadBusinessTypes: vi.fn(async () => [businessType('5', 'Health & welfare', 'Afya na ustawi'), businessType('6', 'Spare parts', 'Vipuri')]), createBusinessType: vi.fn(), updateBusinessType: vi.fn(), updatePartnerCategory: vi.fn(),
-  deletePartnerCategory: vi.fn(), deleteBusinessType: vi.fn(), deletePartnerPermanently: vi.fn() }));
+  deletePartnerCategory: vi.fn(), deleteBusinessType: vi.fn(), deletePartnerPermanently: vi.fn(), deleteAllDeletedPartners: vi.fn() }));
 
 function partner(overrides: Partial<Partner> = {}): Partner {
   return {
@@ -330,6 +330,42 @@ describe('Partner directory actions', () => {
     expect(vi.mocked(loadPartners).mock.calls[0]![0]).toMatchObject({ status: 'archived' });
     expect(screen.queryByRole('link', { name: /^Edit details/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^More actions/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete all permanently…' })).not.toBeInTheDocument();
+  });
+
+  const deleteAll = async () => {
+    permissions.list = ['marketplace.read', 'marketplace.approve', 'access.manage', 'access.approve'];
+    permissions.superAdmin = true;
+    vi.mocked(loadPartners).mockResolvedValue(page([partner({ status: 'archived' }), partner({ id: '8', name: 'Example Garage', status: 'archived' })]));
+    wrap(<PartnersScreen/>, '/partners?view=deleted');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Delete all permanently…' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Delete all 2 deleted partners permanently · cannot be undone · partners with offers are kept');
+    await user.type(within(dialog).getByRole('textbox'), 'Fictional clean-up of deleted partners.');
+    await user.click(within(dialog).getByRole('checkbox'));
+    await user.click(within(dialog).getByRole('button', { name: /confirm/i }));
+    const proof = await screen.findByRole('dialog', { name: /verify|confirm/i });
+    expect(deleteAllDeletedPartners).not.toHaveBeenCalled();
+    await user.type(within(proof).getByLabelText('Current password'), 'Fictional password');
+    await user.click(within(proof).getByRole('button', { name: 'Verify and continue' }));
+    await vi.waitFor(() => expect(deleteAllDeletedPartners).toHaveBeenCalled());
+    permissions.superAdmin = false;
+  };
+
+  it('lets a Super Administrator delete all deleted partners permanently after step-up', async () => {
+    vi.mocked(deleteAllDeletedPartners).mockResolvedValue({ deleted: 1, kept: 1 });
+    await deleteAll();
+    const [command, key] = vi.mocked(deleteAllDeletedPartners).mock.calls[0]!;
+    expect(command).toEqual({ expected_count: 2, confirmed: true, reason: 'Fictional clean-up of deleted partners.' });
+    expect(key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await screen.findByRole('status')).toHaveTextContent('Partners deleted permanently: 1. Kept because they have offers, offer drafts or offer requests: 1.');
+  });
+
+  it('says nothing was deleted when the deleted list changed before Delete all ran', async () => {
+    vi.mocked(deleteAllDeletedPartners).mockRejectedValue(new StaffAuthError(409, 'deleted_partners_changed'));
+    await deleteAll();
+    expect(await screen.findByRole('status')).toHaveTextContent('so nothing was deleted');
   });
 
   it('lets a Super Administrator restore a deleted partner or delete it permanently after step-up', async () => {
