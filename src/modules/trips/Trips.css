@@ -5,3 +5,7 @@
 
 .trip-events li{display:flex;gap:16px;align-items:flex-start}.trip-events li>.icon{flex-shrink:0}.trips-safety-notice{position:relative;padding-left:56px}.trips-safety-notice>.icon{position:absolute;left:20px;top:26px}
 .trip-dispute-form fieldset{min-width:0;border:1px solid var(--color-line);border-radius:12px;padding:12px 16px}.trip-dispute-form legend{font-size:13px;font-weight:700}.trip-evidence-choice{display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:400}
+
+.delivery-side { display: grid; gap: 24px; }
+.delivery-items { margin: 0; padding: 0; list-style: none; }
+.trips-review-grid.delivery-grid > .panel { min-height: 0; }
