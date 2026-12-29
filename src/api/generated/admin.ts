@@ -1161,6 +1161,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/delivery-trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * list partner deliveries
+         * @description Partner orders carried by RAVU drivers, scoped by the area they were requested in.
+         */
+        get: operations["list_delivery_trips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/delivery-trips/{delivery}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * get partner delivery
+         * @description One delivery with its history and cash. driver_distance_meters is how far the driver's phone was from the shop or client at that step; the position itself is not returned.
+         */
+        get: operations["get_delivery_trip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/delivery-trips/{delivery}/reassignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * reassign delivery
+         * @description Before pickup only. Removes the driver and offers the delivery to others; the removed driver is not asked again. The scope, version and status are rechecked under lock; staff who are a party to the delivery are refused.
+         */
+        post: operations["reassign_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/delivery-trips/{delivery}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cancel delivery request
+         * @description Before pickup only. The order stays open with the shop, which can ask for a driver again or deliver it itself. The scope, version and status are rechecked under lock; staff who are a party to the delivery are refused.
+         */
+        post: operations["cancel_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/delivery-trips/{delivery}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * send delivery back to the shop
+         * @description After pickup, when the driver cannot finish. The shop's return code closes it, and the shop owes no fee. Staff cannot complete a delivery: only the client's code does. The scope, version and status are rechecked under lock; staff who are a party to the delivery are refused.
+         */
+        post: operations["return_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/delivery-trips/{delivery}/loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * record delivery goods as lost
+         * @description After pickup, when the goods were neither delivered nor returned. The order fails and the driver owes the shop the value of the goods. The scope, version and status are rechecked under lock; staff who are a party to the delivery are refused.
+         */
+        post: operations["record_delivery_loss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/delivery-cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * list delivery cash
+         * @description Cash between drivers and shops. attention lists disputed payments first, then unpaid or unconfirmed ones past their due time.
+         */
+        get: operations["list_delivery_cash"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/delivery-cash/{debt}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * decide delivery cash
+         * @description Records whether the money was paid. paid settles it and, for goods, records the payment on the order. not_paid reopens it with a new due time. No money moves through RAVU. Staff who are a party to the delivery are refused.
+         */
+        post: operations["decide_delivery_cash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/delivery-tariffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * list delivery prices
+         * @description What drivers charge to carry partner orders, per area and vehicle.
+         */
+        get: operations["list_delivery_tariffs"];
+        put?: never;
+        /**
+         * add delivery price
+         * @description Takes effect now (null) or at a later time and replaces the price in force for that area and vehicle. Orders already placed keep their fee.
+         */
+        post: operations["create_delivery_tariff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/delivery-tariffs/{tariff}/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * withdraw delivery price
+         * @description Stops using a price. An earlier active price for the same area and vehicle applies again; with none, members see no delivery fee there.
+         */
+        post: operations["withdraw_delivery_tariff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/disputes/{dispute}/resolution": {
         parameters: {
             query?: never;
@@ -6096,6 +6300,232 @@ export interface components {
         };
         SosStreamAuthResponse: {
             auth: string;
+        };
+        /** @description Cash one side owes the other after a delivery, in TZS minor units. goods: the driver owes the shop. return_fee: the shop owes the driver. */
+        ConsoleDeliveryCash: {
+            id: string;
+            version: number;
+            delivery_id: string;
+            reference: string;
+            area_code: string;
+            /** @enum {string} */
+            kind: "goods" | "return_fee";
+            /** @enum {string} */
+            status: "open" | "reported" | "disputed" | "settled";
+            amount: number;
+            /** @enum {string} */
+            currency: "TZS";
+            driver: {
+                id: string;
+                display_name: string;
+            };
+            shop: {
+                id: string;
+                name: string;
+                branch: string | null;
+            };
+            /** Format: date-time */
+            due_at: string;
+            overdue: boolean;
+            reported_at: string | null;
+            settled_at: string | null;
+        };
+        /** @description A partner order carried by a RAVU driver. Amounts are TZS minor units. Names are masked; codes, phones, addresses and positions are never returned. */
+        ConsoleDelivery: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "searching" | "accepted" | "at_shop" | "out" | "at_client" | "delivered" | "returning" | "returned" | "cancelled" | "expired";
+            reference: string;
+            area_code: string;
+            /** @enum {string} */
+            vehicle_type: "motorcycle" | "tuktuk";
+            shop: {
+                id: string;
+                name: string;
+                branch: string | null;
+            };
+            client: {
+                id: string;
+                display_name: string;
+            };
+            driver: {
+                id: string;
+                display_name: string;
+            } | null;
+            goods_amount: number;
+            fee_amount: number;
+            /** @enum {string} */
+            currency: "TZS";
+            return_reason: ("client_absent" | "client_refused" | "cannot_pay" | "wrong_address" | "code_problem" | "driver_problem" | "goods_lost") | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            searching_since: string;
+            accepted_at: string | null;
+            picked_up_at: string | null;
+            arrived_at_client_at: string | null;
+            closed_at: string | null;
+        };
+        ConsoleDeliveryDetail: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "searching" | "accepted" | "at_shop" | "out" | "at_client" | "delivered" | "returning" | "returned" | "cancelled" | "expired";
+            reference: string;
+            area_code: string;
+            /** @enum {string} */
+            vehicle_type: "motorcycle" | "tuktuk";
+            shop: {
+                id: string;
+                name: string;
+                branch: string | null;
+            };
+            client: {
+                id: string;
+                display_name: string;
+            };
+            driver: {
+                id: string;
+                display_name: string;
+            } | null;
+            goods_amount: number;
+            fee_amount: number;
+            /** @enum {string} */
+            currency: "TZS";
+            return_reason: ("client_absent" | "client_refused" | "cannot_pay" | "wrong_address" | "code_problem" | "driver_problem" | "goods_lost") | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            searching_since: string;
+            accepted_at: string | null;
+            picked_up_at: string | null;
+            arrived_at_client_at: string | null;
+            closed_at: string | null;
+            order: {
+                id: string;
+                status: string;
+                total_amount: number;
+            };
+            items: {
+                name: string;
+                quantity: number;
+            }[];
+            distance_meters: number;
+            duration_seconds: number;
+            client_code: {
+                sent: number;
+                wrong_attempts: number;
+                confirmed: boolean;
+            };
+            actions: ("reassignment" | "cancellation" | "return" | "loss")[];
+            cash: components["schemas"]["ConsoleDeliveryCash"][];
+            events: {
+                id: string;
+                event: string;
+                /** Format: date-time */
+                created_at: string;
+                driver_distance_meters: number | null;
+            }[];
+        };
+        ConsoleDeliveryResponse: {
+            data: components["schemas"]["ConsoleDeliveryDetail"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ConsoleDeliveryListResponse: {
+            data: components["schemas"]["ConsoleDelivery"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                active_count: number;
+                searching_count: number;
+                cash_attention_count: number;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+                areas: string[];
+            };
+        };
+        ConsoleDeliveryCashListResponse: {
+            data: components["schemas"]["ConsoleDeliveryCash"][];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+                disputed_count: number;
+                overdue_count: number;
+                owed_to_shops_amount: number;
+                pagination: {
+                    page: number;
+                    last_page: number;
+                    per_page: number;
+                    total: number;
+                };
+                areas: string[];
+            };
+        };
+        ConsoleDeliveryCashResponse: {
+            data: components["schemas"]["ConsoleDeliveryCash"];
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        ConsoleDeliveryCashDecision: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            /** @enum {string} */
+            decision: "paid" | "not_paid";
+        };
+        /** @description A delivery price in whole TZS. The fee is the larger of minimum and base + distance + time, rounded up to the next TZS 100. */
+        DeliveryTariff: {
+            id: string;
+            version: number;
+            area_code: string;
+            /** @enum {string} */
+            vehicle_type: "motorcycle" | "tuktuk";
+            base_tzs: number;
+            per_km_tzs: number;
+            per_minute_tzs: number;
+            minimum_tzs: number;
+            /** Format: date-time */
+            effective_at: string;
+            /** @enum {string} */
+            status: "in_force" | "scheduled" | "replaced" | "withdrawn";
+        };
+        DeliveryTariffCreate: {
+            /** @enum {boolean} */
+            confirmed: true;
+            reason: string;
+            area_code: string;
+            /** @enum {string} */
+            vehicle_type: "motorcycle" | "tuktuk";
+            base_tzs: number;
+            per_km_tzs: number;
+            per_minute_tzs: number;
+            minimum_tzs: number;
+            effective_at: string | null;
+        };
+        DeliveryTariffsResponse: {
+            data: {
+                tariffs: components["schemas"]["DeliveryTariff"][];
+                areas: {
+                    code: string;
+                    name: components["schemas"]["BilingualCopy"];
+                }[];
+            };
+            meta: {
+                /** Format: date-time */
+                server_time: string;
+            };
         };
         ConsoleTripMeta: {
             /** Format: date-time */
@@ -13533,6 +13963,394 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleTripCommandResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_delivery_trips: {
+        parameters: {
+            query?: {
+                filter?: "live" | "closed";
+                page?: number;
+                per_page?: number;
+                area_code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryListResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    get_delivery_trip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delivery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    reassign_delivery: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                delivery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    cancel_delivery: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                delivery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    return_delivery: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                delivery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    record_delivery_loss: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                delivery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_delivery_cash: {
+        parameters: {
+            query?: {
+                filter?: "attention" | "open" | "settled";
+                page?: number;
+                per_page?: number;
+                area_code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryCashListResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    decide_delivery_cash: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                debt: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleDeliveryCashDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryCashResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_delivery_tariffs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryTariffsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    create_delivery_tariff: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryTariffCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryTariffsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    withdraw_delivery_tariff: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                tariff: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTripCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryTariffsResponse"];
                 };
             };
             401: components["responses"]["Error401"];
