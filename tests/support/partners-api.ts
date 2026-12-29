@@ -42,7 +42,7 @@ export const partnerFixture = (id = '7'): Partner => ({
     { id: '12', label: 'Mlimani branch', address: 'Mlimani City', area_code: null, phone_masked: '+255 *** *** 111', latitude: null, longitude: null, is_primary: false,
       uses_business_tin: true, tin: null, uses_business_licence: false, business_licence_number: 'BL-KAHAWA-2', business_licence_expires_on: '2027-01-31' },
   ],
-  publish_blockers: ['Submit and get independent approval.'],
+  testing_approval: 'unavailable', publish_blockers: ['Submit and get independent approval.'],
 });
 
 export const shopFixture = (id = '31'): Shop => ({
@@ -51,7 +51,7 @@ export const shopFixture = (id = '31'): Shop => ({
   consent_confirmed: true, review_reason: null, reviewed_at: null, tin: null, business_licence_number: null, business_licence_expires_on: null, business_licence_document: null,
   locations: [{ id: '41', label: 'Main location', address: 'Kariakoo', area_code: 'DAR', phone_masked: '+255 *** *** 678', latitude: null, longitude: null, is_primary: true,
     uses_business_tin: true, tin: null, uses_business_licence: true, business_licence_number: null, business_licence_expires_on: null }],
-  approval_blockers: ['Add the business TIN before approval.'],
+  testing_approval: 'unavailable', approval_blockers: ['Add the business TIN before approval.'],
 });
 
 export async function mockPartners(page: Page, permissions: components['schemas']['Bootstrap']['permissions'] = ['marketplace.read', 'marketplace.manage']) {
@@ -61,7 +61,7 @@ export async function mockPartners(page: Page, permissions: components['schemas'
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     return route.fulfill({ headers, json: { data: { action: route.request().postDataJSON().action, expires_at: new Date(Date.now() + 300000).toISOString() } } });
   });
-  const state = { partner: partnerFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[], queries: [] as string[],
+  const state = { partner: partnerFixture(), shop: shopFixture(), calls: [] as { path: string; body: Record<string, unknown>; key: string }[], queries: [] as string[],
     categories: [
       { id: '1', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Restaurants', name_sw: 'Migahawa', business_type_id: null },
       { id: '2', version: 1, created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', created_by: null, updated_by: null, name: 'Fuel stations', name_sw: 'Vituo vya mafuta', business_type_id: '1' },
@@ -118,6 +118,14 @@ export async function mockPartners(page: Page, permissions: components['schemas'
         state.businessTypes = [...state.businessTypes, created].sort((a, b) => a.name.localeCompare(b.name));
         return route.fulfill({ status: 201, headers, body: JSON.stringify({ data: created, meta }) });
       }
+      if (/\/shops\/\d+\/review$/.test(url.pathname)) {
+        state.shop = { ...state.shop, status: 'approved', version: state.shop.version + 1, review_reason: 'testing', testing_approval: 'active', approval_blockers: [] };
+        return json(state.shop);
+      }
+      if (url.pathname.endsWith('/publish') && route.request().postDataJSON().testing) {
+        state.partner = { ...state.partner, status: 'published', version: state.partner.version + 1, testing_approval: 'active', publish_blockers: [] };
+        return json(state.partner);
+      }
       const lifecycle = /\/(suspend|reinstate|archive)$/.exec(url.pathname)?.[1];
       if (lifecycle) {
         state.partner = { ...state.partner, status: ({ suspend: 'suspended', reinstate: 'draft', archive: 'archived' } as const)[lifecycle as 'suspend' | 'reinstate' | 'archive'], version: state.partner.version + 1 };
@@ -138,7 +146,7 @@ export async function mockPartners(page: Page, permissions: components['schemas'
     if (url.pathname.endsWith('/merchant-accounts')) return json([{ id: '61', display_name: 'Example Signup', status: 'active', email_masked: 'e***@example.test',
       phone_masked: '+255 *** *** 601', phone_verified: true, created_at: '2026-12-09T08:00:00Z' }]);
     if (url.pathname.endsWith('/shops')) return json([shopFixture()]);
-    if (/\/shops\/\d+$/.test(url.pathname)) return json(shopFixture());
+    if (/\/shops\/\d+$/.test(url.pathname)) return json(state.shop);
     if (url.pathname.endsWith('/partners')) return json([state.partner]);
     return json(state.partner);
   });

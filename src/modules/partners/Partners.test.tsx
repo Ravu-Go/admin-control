@@ -36,7 +36,7 @@ function partner(overrides: Partial<Partner> = {}): Partner {
     tin: '123456789', business_licence_number: 'BL-1', business_licence_expires_on: '2027-06-30', business_licence_document: null,
     locations: [{ id: '11', label: 'Samora branch', address: 'Samora Avenue', area_code: null, phone_masked: '+255 *** *** 111', latitude: null, longitude: null, is_primary: true,
       uses_business_tin: true, tin: null, uses_business_licence: false, business_licence_number: 'BL-2', business_licence_expires_on: '2027-01-31' }],
-    publish_blockers: ['Upload the business licence document before approval.', 'Verify the partner contact.'],
+    testing_approval: 'unavailable', publish_blockers: ['Upload the business licence document before approval.', 'Verify the partner contact.'],
     ...overrides,
   };
 }

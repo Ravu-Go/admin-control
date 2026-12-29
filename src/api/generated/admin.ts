@@ -2029,7 +2029,7 @@ export interface paths {
         put?: never;
         /**
          * publish partner
-         * @description Require verified contact/address, consent/evidence, reviewed bilingual copy and manager approval of this exact version. Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         * @description Require verified contact/address, consent/evidence, reviewed bilingual copy and manager approval of this exact version. Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded. On staging only, a Super Administrator may send testing=true to approve with incomplete documents.
          */
         post: operations["publish_partner"];
         delete?: never;
@@ -2374,7 +2374,7 @@ export interface paths {
         put?: never;
         /**
          * review merchant shop
-         * @description Approval requires TIN, a current business licence with its document, listing consent and an active merchant owner. Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
+         * @description Approval requires TIN, a current business licence with its document, listing consent and an active merchant owner. Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded. On staging only, a Super Administrator may send testing=true to approve with incomplete documents.
          */
         post: operations["review_shop"];
         delete?: never;
@@ -7027,6 +7027,11 @@ export interface components {
             /** @description The linked shop first, then the same merchant's other shops that are not deleted. */
             shops: components["schemas"]["PartnerShopLink"][];
             locations: components["schemas"]["BusinessLocation"][];
+            /**
+             * @description Staging only. available: this Super Administrator may approve now for testing although documents are incomplete. active: approved that way. Always unavailable in production.
+             * @enum {string}
+             */
+            testing_approval: "unavailable" | "available" | "active";
             /** @description Everything still preventing publication; empty once publishable or published. */
             publish_blockers: string[];
         };
@@ -7131,6 +7136,11 @@ export interface components {
             business_licence_expires_on: string | null;
             business_licence_document: components["schemas"]["BusinessLicenceDocument"] | null;
             locations: components["schemas"]["BusinessLocation"][];
+            /**
+             * @description Staging only. available: this Super Administrator may approve now for testing although documents are incomplete. active: approved that way. Always unavailable in production.
+             * @enum {string}
+             */
+            testing_approval: "unavailable" | "available" | "active";
             approval_blockers: string[];
         };
         list_merchant_accountsResponse: {
@@ -9727,6 +9737,16 @@ export interface components {
             /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
             reason?: string;
         };
+        OwnerOptionalPartnerPublication: {
+            /** Format: int64 */
+            version: number;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Staging only, Super Administrator only: publish although documents are incomplete. The server records the reason as testing. 403 testing_approval_unavailable anywhere else, production included. */
+            testing?: boolean;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+        };
         OwnerOptionalReviewDecision: {
             /** Format: int64 */
             version: number;
@@ -9827,6 +9847,8 @@ export interface components {
             reason?: string;
             /** @enum {string} */
             decision: "approve" | "reject" | "suspend";
+            /** @description Staging only, Super Administrator only: approve although documents are incomplete. The server records the reason as testing. 403 testing_approval_unavailable anywhere else, production included. */
+            testing?: boolean;
             evidence?: string | null;
         };
         OwnerOptionalProgrammeDraftCreate: {
@@ -15465,7 +15487,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OwnerOptionalConfirmedVersion"];
+                "application/json": components["schemas"]["OwnerOptionalPartnerPublication"];
             };
         };
         responses: {

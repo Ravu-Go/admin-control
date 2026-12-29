@@ -12,6 +12,7 @@ import { Blockers, LocationsPanel, RegistrationPanel } from './BusinessPanels';
 import { BusinessDetailsPanel, MerchantShopsPanel } from './BusinessProfile';
 import { PartnerRecordTabs } from './PartnerRecordTabs';
 import { PartnerForm } from './PartnerForm';
+import { TestingApprovalForm, TestingApprovalNote } from './TestingApproval';
 import { Failure } from './PartnersScreen';
 import { blockerLabel, failureMessage, partnerStatusLabel, statusTone, useCopy, useExpiry, type Text } from './partner-copy';
 import './Partners.css';
@@ -92,6 +93,10 @@ export function PartnerRecordScreen() {
             <dt>{text('Address', 'Anwani')}</dt><dd>{partner.address_verified ? text('Verified', 'Imethibitishwa') : text('Not verified', 'Haijathibitishwa')}</dd>
             <dt>{text('Approval', 'Idhini')}</dt><dd>{({ not_approved: text('Not approved', 'Haijaidhinishwa'), pending: text('Awaiting independent review', 'Inasubiri ukaguzi huru'), approved: text('Approved', 'Imeidhinishwa'), rejected: text('Rejected', 'Imekataliwa') })[partner.policy_approval.status]}</dd>
           </dl>
+          {partner.testing_approval === 'active' && <TestingApprovalNote/>}
+          {partner.testing_approval === 'available' && !step && <TestingApprovalForm key={partner.version} label={text('Approve and publish for testing', 'Idhinisha na uchapishe kwa majaribio')}
+            run={key => runPartnerStep(partner.id, { step: 'publish', body: { version: partner.version, confirmed: true, reason: 'testing', testing: true } }, key)}
+            onSaved={updated => saved(updated, text('Published for testing.', 'Imechapishwa kwa majaribio.'))}/>}
           {step && step !== 'licence' ? <StepForm key={step} partner={partner} step={step} onCancel={() => setStep(null)} onSaved={updated => void saved(updated, text('Recorded. The partner record is up to date.', 'Imerekodiwa. Rekodi ya mshirika iko sasa.'))}/>
             : <div className="partner-actions">{availableSteps(partner, permissions, session?.is_super_admin === true).map(kind => <Button key={kind} kind={kind === 'publish' || kind === 'submit' ? 'primary' : 'secondary'} onClick={() => { setNotice(''); setStep(kind); }}>{stepTitle(kind, text)}</Button>)}</div>}
         </Panel>
