@@ -58,6 +58,7 @@ export function blockerLabel(blocker: string, text: Text): string {
 export function failureMessage(failure: unknown, text: Text): string {
   if (!(failure instanceof StaffAuthError)) return text('The outcome could not be confirmed. Reload before trying again.', 'Matokeo hayajathibitishwa. Pakia tena kabla ya kujaribu.');
   const known: Record<string, string> = {
+    testing_approval_unavailable: text('Testing approval is only for a Super Administrator on staging.', 'Idhini ya majaribio ni ya Msimamizi Mkuu kwenye staging pekee.'),
     version_conflict: text('This record changed since it was opened. Reload it before continuing.', 'Rekodi imebadilika tangu ilipofunguliwa. Ipakie tena kabla ya kuendelea.'),
     independent_review_required: text('Another staff member must review copy you last edited.', 'Mfanyakazi mwingine lazima akague maandishi uliyohariri mwisho.'),
     independent_approval_required: text('A different staff member must review a partner you submitted.', 'Mfanyakazi mwingine lazima akague mshirika uliyemwasilisha.'),

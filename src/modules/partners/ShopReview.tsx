@@ -10,6 +10,7 @@ import { Breadcrumbs } from '../../design/Breadcrumbs';
 import { LoadingState } from '../../design/States';
 import { DeleteShopButton } from './DeleteShopButton';
 import { Blockers, LocationsPanel, RegistrationPanel } from './BusinessPanels';
+import { TestingApprovalForm, TestingApprovalNote } from './TestingApproval';
 import { Failure } from './PartnersScreen';
 import { blockerLabel, failureMessage, statusLabel, statusTone, useCopy, useExpiry } from './partner-copy';
 import './Partners.css';
@@ -28,6 +29,10 @@ export function ShopReviewScreen() {
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
   const shop = result.data;
+  const saved = async (updated: ConsoleShop) => {
+    client.setQueryData(['shop', shopId], updated); await client.invalidateQueries({ queryKey: ['shops'] });
+    setNotice(text('Decision recorded.', 'Uamuzi umerekodiwa.'));
+  };
   const canApprove = !!session?.permissions.includes('marketplace.approve') && shop.status !== 'archived';
   return <div className="partners-screen">
     <PageHeader title={`${shop.name} · ${text('Merchant shop', 'Duka la mfanyabiashara')}`} subtitle={`${shop.business_category} · ${shop.contact_masked} · ${shop.address} · ${shop.area_code}`}
@@ -44,10 +49,11 @@ export function ShopReviewScreen() {
           <Blockers title={text('Required before approval', 'Inahitajika kabla ya kuidhinisha')} done={shop.status === 'approved' ? text('Approved', 'Imeidhinishwa') : text('Ready to approve', 'Tayari kuidhinishwa')}
             items={shop.approval_blockers.map(item => blockerLabel(item, text))}/>
           {shop.review_reason && <p><strong>{text('Last decision', 'Uamuzi wa mwisho')}:</strong> {shop.review_reason}</p>}
-          {canApprove ? <ReviewForm key={shop.version} shop={shop} onSaved={async updated => {
-            client.setQueryData(['shop', shopId], updated); await client.invalidateQueries({ queryKey: ['shops'] });
-            setNotice(text('Decision recorded.', 'Uamuzi umerekodiwa.'));
-          }}/> : <p>{text('You can view this shop but not review it.', 'Unaweza kuona duka hili lakini si kulikagua.')}</p>}
+          {shop.testing_approval === 'active' && <TestingApprovalNote/>}
+          {canApprove && shop.testing_approval === 'available' && <TestingApprovalForm key={`testing-${shop.version}`} label={text('Approve for testing', 'Idhinisha kwa majaribio')}
+            run={key => reviewShop(shop.id, { version: shop.version, confirmed: true, reason: 'testing', decision: 'approve', evidence: null, testing: true }, key)}
+            onSaved={saved}/>}
+          {canApprove ? <ReviewForm key={shop.version} shop={shop} onSaved={saved}/> : <p>{text('You can view this shop but not review it.', 'Unaweza kuona duka hili lakini si kulikagua.')}</p>}
         </Panel>
         <DeleteShopButton shop={shop} busy={result.isFetching} onDeleted={message => {
           client.removeQueries({ queryKey: ['shop', shopId] });

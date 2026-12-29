@@ -19,7 +19,7 @@ const shop = (overrides: Partial<ConsoleShop> = {}) => ({
   id: '41', version: 2, created_at: '2026-12-03T08:00:00Z', updated_at: '2026-12-03T08:00:00Z', created_by: null, updated_by: null,
   owner_id: '9', name: 'Chaijaba', business_category: 'Garage and repairs', contact_masked: '+255 *** *** 678', address: 'Fictional road', area_code: 'DAR',
   status: 'pending', consent_confirmed: true, review_reason: null, reviewed_at: null, tin: '123456789', business_licence_number: null,
-  business_licence_expires_on: null, business_licence_document: null, locations: [], approval_blockers: ['TIN already in use. Another business is already using this TIN number.'],
+  business_licence_expires_on: null, business_licence_document: null, locations: [], testing_approval: 'unavailable', approval_blockers: ['TIN already in use. Another business is already using this TIN number.'],
   ...overrides,
 }) as ConsoleShop;
 const page = <T,>(rows: T[]) => ({ data: rows, meta: { pagination: { page: 1, per_page: 25, total: rows.length, last_page: 1 }, server_time: '2026-12-11T08:00:00Z' } });

@@ -34,6 +34,8 @@ const location: z.ZodType<BusinessLocation> = z.object({
 });
 const document = z.object({ mime: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']), size: z.number().int().positive(), uploaded_at: timestamp }).nullable();
 const partnerShop: z.ZodType<PartnerShopLink> = z.object({ id, name: z.string(), status: z.enum(['pending', 'approved', 'rejected', 'suspended', 'archived']), business_licence_document: document });
+// Staging only: the server says "unavailable" in production, and older API builds omit it.
+const testingApproval = z.enum(['unavailable', 'available', 'active']).default('unavailable');
 const metadata = { id, version: z.number().int().positive(), created_at: timestamp, updated_at: timestamp, created_by: id.nullable(), updated_by: id.nullable() };
 const partner: z.ZodType<Partner> = z.object({
   ...metadata, name: z.string(), category: z.string(), contact_masked: z.string(), address: z.string(),
@@ -50,14 +52,14 @@ const partner: z.ZodType<Partner> = z.object({
   // Older API builds omit the merchant owner and their shop list; treat that as "none linked".
   owner: z.object({ name: z.string(), email_masked: z.string().nullable(), phone_masked: z.string().nullable(), status: z.string() }).nullable().default(null),
   shops: z.array(partnerShop).max(21).default([]),
-  locations: z.array(location), publish_blockers: z.array(z.string()),
+  locations: z.array(location), testing_approval: testingApproval, publish_blockers: z.array(z.string()),
 });
 const shop: z.ZodType<ConsoleShop> = z.object({
   ...metadata, owner_id: id, name: z.string(), business_category: z.string(), contact_masked: z.string(), address: z.string(), area_code: z.string(),
   status: z.enum(['pending', 'approved', 'rejected', 'suspended', 'archived']), consent_confirmed: z.boolean(),
   review_reason: z.string().nullable(), reviewed_at: timestamp.nullable(),
   tin: z.string().nullable(), business_licence_number: z.string().nullable(), business_licence_expires_on: date.nullable(), business_licence_document: document,
-  locations: z.array(location), approval_blockers: z.array(z.string()),
+  locations: z.array(location), testing_approval: testingApproval, approval_blockers: z.array(z.string()),
 });
 const pagination = z.object({ page: z.number().int().positive(), per_page: z.number().int().positive(), total: z.number().int().nonnegative(), last_page: z.number().int().positive() });
 
@@ -92,7 +94,7 @@ export type PartnerStep =
   | { step: 'language-reviews'; body: Confirmation & { language: 'en' | 'sw'; copy_hash: string; decision: 'approve' | 'reject' } }
   | { step: 'submit'; body: Confirmation }
   | { step: 'review'; body: Confirmation & { decision: 'approve' | 'reject'; request_hash: string } }
-  | { step: 'publish'; body: Confirmation }
+  | { step: 'publish'; body: Confirmation & { testing?: true } }
   | { step: 'suspend' | 'reinstate' | 'archive'; body: Confirmation };
 export async function runPartnerStep(partnerId: string, command: PartnerStep, key: string) {
   return one(await staffRequest(`${base}/partners/${encodeURIComponent(partnerId)}/${command.step}`, command.body, undefined, false, key));
@@ -173,7 +175,7 @@ export async function deleteAllDeletedPartners(command: components['schemas']['D
   return parse(z.object({ data: z.object({ deleted: z.number().int().nonnegative(), kept: z.number().int().nonnegative() }) }),
     await staffRequest(`${base}/partners/deleted/permanent-deletion`, command, undefined, false, key)).data;
 }
-export async function reviewShop(shopId: string, command: Confirmation & { decision: 'approve' | 'reject' | 'suspend'; evidence: string | null }, key: string) {
+export async function reviewShop(shopId: string, command: Confirmation & { decision: 'approve' | 'reject' | 'suspend'; evidence: string | null; testing?: true }, key: string) {
   return oneShop(await staffRequest(`${base}/shops/${encodeURIComponent(shopId)}/review`, command, undefined, false, key));
 }
 
