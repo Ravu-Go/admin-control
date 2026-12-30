@@ -24,6 +24,8 @@ type Props = {
   staff: Staff[]; roles: Role[]; permissions: readonly Permission[];
   capabilities: readonly Permission[]; areas: { id: string; label: string }[];
   loading?: boolean; error?: string | undefined; requests?: ReactNode; pendingRequests?: number | undefined; sessions?: ReactNode; users?: ReactNode; superAdmins?: ReactNode; isSuperAdmin?: boolean;
+  /** Super administrators only: email a reset link to another staff member. */
+  me?: string | undefined; onPasswordReset?: ((user: Staff) => void) | undefined;
   onReload: () => void;
   totalStaff?: number | undefined; pagination?: ReactNode; previousTimestamp?: string | null;
   /** Server-backed staff search and status filter; without them the page filters the rows it was given. */
@@ -60,7 +62,8 @@ export function StaffAccessPage(props: Props) {
     { id: 'role', header: tr('Role'), accessorFn: user => user.role_ids.map(id => props.roles.find(role => role.id === id)?.name ?? tr('Unavailable role')).join(', ') || tr('Unassigned') },
     { accessorKey: 'status', header: tr('Access'), cell: ({ row }) => <StatusBadge status={row.original.status === 'active' ? 'success' : 'danger'} label={tr(row.original.status === 'active' ? 'Active' : 'Suspended')}/> },
     { accessorKey: 'mfa_enrolled', header: tr('MFA'), cell: ({ row }) => tr(row.original.mfa_enrolled ? 'Enrolled' : 'Enrollment required') },
-    { id: 'action', header: tr('Actions'), cell: ({ row }) => <RowActions moreLabel={tr('More actions')} subject={row.original.display_name} primary={[{ label: tr('Manage user'), icon: 'edit', disabled: !manage || row.original.role_ids.some(id => props.roles.find(role => role.id === id)?.protected), onClick: () => showEditor({ kind: 'staff', staff: row.original }) }]}/> },
+    { id: 'action', header: tr('Actions'), cell: ({ row }) => <RowActions moreLabel={tr('More actions')} subject={row.original.display_name} primary={[{ label: tr('Manage user'), icon: 'edit', disabled: !manage || row.original.role_ids.some(id => props.roles.find(role => role.id === id)?.protected), onClick: () => showEditor({ kind: 'staff', staff: row.original }) }]}
+      more={[{ label: tr('Send password reset link…'), icon: 'send', hidden: !props.onPasswordReset || row.original.id === props.me || row.original.status !== 'active', onClick: () => { setNotice(''); props.onPasswordReset?.(row.original); } }]}/> },
   ];
   return <div className="staff-access" data-testid="staff-access-page">
     <PageHeader title={tr("Staff roles and permissions")} subtitle={tr("Least privilege · Named staff only")}

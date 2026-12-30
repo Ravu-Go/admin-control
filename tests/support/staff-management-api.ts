@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { mockStaffApi } from './staff-api';
 export async function mockStaffManagement(page: Page, options: { forbidden?: boolean; ownRequest?: boolean; superAdmin?: boolean; invitations?: boolean; members?: boolean; closureRequest?: boolean } = {}) {
   await mockStaffApi(page, { authenticated: true, permissions: ['overview.read', 'access.read', 'access.manage', 'access.approve'] });
-  const state = { deleted: [] as unknown[], proposals: 0, reviews: 0, proofs: 0, members: 0, resends: 0, statusUpdates: 0, statusConflict: false, command: null as unknown, headers: {} as Record<string, string>, proof: '', requests: [] as Record<string, unknown>[], invitations: [] as { id: string; version: number; status: string; [key: string]: unknown }[], users: [] as Record<string, unknown>[], staffQueries: [] as string[], userQueries: [] as string[] };
+  const state = { deleted: [] as unknown[], proposals: 0, reviews: 0, proofs: 0, members: 0, resends: 0, statusUpdates: 0, statusConflict: false, passwordResets: [] as { id: string; version: number }[], passwordResetError: null as string | null, command: null as unknown, headers: {} as Record<string, string>, proof: '', requests: [] as Record<string, unknown>[], invitations: [] as { id: string; version: number; status: string; [key: string]: unknown }[], users: [] as Record<string, unknown>[], staffQueries: [] as string[], userQueries: [] as string[] };
   const now = '2026-11-26T10:00:00Z';
   const metadata = { version: 1, created_at: now, updated_at: now, created_by: null, updated_by: null };
   const role = { ...metadata, id: '2', name: 'Fictional reviewer', name_sw: 'Mhakiki wa mfano', key: 'fictional-reviewer', enabled: true, protected: false, defaults: false, permissions: ['accounts.read'] };
@@ -71,6 +71,14 @@ export async function mockStaffManagement(page: Page, options: { forbidden?: boo
       current.status = body.status; current.version = Number(current.version) + 1;
       if (body.status === 'erased') Object.assign(current, { display_name: 'Deleted user', email_masked: null, phone_masked: null });
       return send(current);
+    }
+    if (/^users\/[^/]+\/password-reset$/.test(path)) {
+      if (!options.superAdmin || state.proof !== 'access.manage') return send(null, 403);
+      state.proof = '';
+      if (state.passwordResetError) return route.fulfill({ status: 422, headers, body: JSON.stringify({ error: state.passwordResetError, message: 'Refused' }) });
+      const body = route.request().postDataJSON();
+      state.passwordResets.push({ id: path.split('/')[1]!, version: body.version }); state.command = body; state.headers = await route.request().allHeaders();
+      return send({ sent: true, expires_in: 3600 });
     }
     if (path === 'managed-users') {
       if (!options.superAdmin || state.proof !== 'access.manage') return send(null, 403);

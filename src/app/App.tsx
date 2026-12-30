@@ -19,6 +19,7 @@ import { IdentityVerificationDialog } from '../design/IdentityVerificationDialog
 import { canOpenRoute, routePermissions } from './permissions';
 import { StaffAccessScreen } from '../modules/administration/StaffAccessScreen';
 import { AcceptStaffInvitation } from '../modules/administration/AcceptStaffInvitation';
+import { ResetPassword } from '../modules/administration/ResetPassword';
 
 const SupportInbox = lazy(() => import('../modules/support/SupportInbox').then((module) => ({ default: module.SupportInbox })));
 const ReportsScreen = lazy(() => import('../modules/reports/ReportsScreen').then((module) => ({ default: module.ReportsScreen })));
@@ -113,6 +114,7 @@ export function App() {
   const { pathname } = useLocation();
   const { session, checking } = useStaffSession();
   if (pathname === '/accept-invitation') return <AcceptStaffInvitation/>;
+  if (pathname === '/reset-password') return <ResetPassword/>;
   if (pathname === '/login') return <LoginPage/>;
   if (checking) return <div className="session-check" role="status">{t('checkingSession')}</div>;
   if (!session) return <Navigate to="/login" replace state={{ returnTo: safeReturnPath(pathname) }}/>;

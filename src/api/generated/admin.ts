@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/v1/admin/console/users/{user}/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Super administrator emails a one-use password reset link to another user
+         * @description Any other active rider, driver, partner or staff member. The recipient chooses the password; it is never shown to staff. The current password and sessions keep working until the link is used. The link expires after 60 minutes and replaces any earlier one. Refused for the caller's own account (403 self_password_reset), an inactive account (409 account_inactive), and a member without a verified email (422 email_unverified).
+         */
+        post: operations["send_password_reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password from an emailed reset link
+         * @description Public; the one-use emailed token is the proof. Every session of the account ends. Staff still sign in with their authenticator. Unknown, expired and used links return the same 422.
+         */
+        post: operations["complete_password_reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/partners/{partner}/registration-documents": {
         parameters: {
             query?: never;
@@ -4940,6 +4980,33 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PasswordResetSentResponse: {
+            data: {
+                /** @enum {boolean} */
+                sent: true;
+                /** @description Seconds until the link expires. */
+                expires_in: number;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        PasswordResetCompletedResponse: {
+            data: {
+                /** @enum {string} */
+                state: "sign_in_required";
+                /** @enum {string} */
+                account_kind: "staff" | "rider" | "driver" | "partner";
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        PasswordResetComplete: {
+            token: string;
+            /** Format: password */
+            password: string;
+            /** Format: password */
+            password_confirmation: string;
+            /** Format: email */
+            email: string;
+        };
         RegistrationDocument: {
             id: string;
             version: number;
@@ -11727,6 +11794,79 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    send_password_reset: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmedVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetSentResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    complete_password_reset: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetComplete"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetCompletedResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     list_partner_registration_documents: {
         parameters: {
             query?: never;
