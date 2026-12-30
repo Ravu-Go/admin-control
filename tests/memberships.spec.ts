@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mockMembershipsApi } from './support/memberships-api';
 /** Generated plan codes end in the two-digit EAT year. */
@@ -228,28 +228,76 @@ test('only a Super Administrator can approve; other reviewers see the proposal w
   await expect(page.getByText(/A Super Administrator reviews it before it is published/)).toBeVisible();
 });
 
-test('a Super Administrator renames a published plan and can publish it directly', async ({ page }) => {
-  const state = await mockMembershipsApi(page, { owner: true });
-  const requests: string[] = []; page.on('request', request => { if (request.url().includes('membership-plan-drafts')) requests.push(request.url()); });
-  await page.goto('/memberships/drafts');
-  await expect(page.getByText(/As a Super Administrator you add or change plans directly/)).toBeVisible();
-  await expect.poll(() => requests.some(url => url.includes('status=open'))).toBe(true);
-  await page.getByLabel('Change a plan', { exact: true }).selectOption('2');
-  await page.getByRole('button', { name: 'Edit plan', exact: true }).click();
-  await expect(page.locator('.membership-code')).toContainText('PRO');
-  await page.getByLabel('Plan name', { exact: true }).fill('Professional Plus');
-  await page.getByRole('button', { name: 'Review draft', exact: true }).click();
-  await expect(page.getByRole('dialog').getByText('Note · optional')).toBeVisible();
+/** Confirms the open dialog, then the password check that follows it. */
+async function confirmWithPassword(page: Page) {
   await page.getByRole('dialog').getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect.poll(() => state.commands.length).toBe(1);
-  expect(state.commands[0]?.body).toMatchObject({ code: 'PRO', name: 'Professional Plus' });
-  const card = page.locator('.proposal-card');
-  await expect(card.getByRole('heading', { level: 3 })).toHaveText('Professional Plus');
-  await expect(card).toContainText('renames “Pro”');
-  await expect(card.getByRole('button', { name: 'Submit for review' })).toHaveCount(0);
-  await expect(card.getByRole('button', { name: 'Publish now', exact: true })).toBeVisible();
-  if (process.env.PROPOSAL_SHOTS) await page.screenshot({ path: '/tmp/proposals.png', fullPage: true });
+  await page.getByLabel('Current password', { exact: true }).fill('fictional-password');
+  await page.getByRole('button', { name: 'Verify and continue', exact: true }).click();
+}
+
+test('a Super Administrator changes a published plan in one step, without a draft', async ({ page }) => {
+  const state = await mockMembershipsApi(page, { owner: true });
+  await page.goto('/memberships/drafts');
+  await expect(page.getByText(/your change goes live as soon as you confirm it/)).toBeVisible();
+  await page.getByLabel('Change a plan', { exact: true }).selectOption('2');
+  await page.getByRole('button', { name: 'Edit plan', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Review draft', exact: true })).toHaveCount(0);
+  await page.getByLabel('Plan name', { exact: true }).fill('Professional Plus');
+  await page.getByRole('button', { name: 'Publish changes', exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('Note · optional')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('TZS 350,000 a year');
+  if (process.env.PROPOSAL_SHOTS) await page.screenshot({ path: `${process.env.PROPOSAL_SHOTS}/confirm.png` });
+  await confirmWithPassword(page);
+  await expect(page.getByRole('status').filter({ hasText: 'Published. Drivers see these terms now.' })).toBeVisible();
+  expect(state.stepCalls).toBe(1); expect(state.commands).toHaveLength(1);
+  expect(state.commands[0]?.path).toMatch(/\/membership-plan-drafts\/direct$/);
+  expect(state.commands[0]?.body).toMatchObject({ code: 'PRO', version: 1, name: 'Professional Plus', confirmed: true });
+  expect(state.commands[0]?.body).not.toHaveProperty('draft_id');
+  await expect(page.locator('.proposal-card')).toHaveCount(0); expect(state.plans[1]?.name).toBe('Professional Plus');
+  if (process.env.PROPOSAL_SHOTS) await page.screenshot({ path: `${process.env.PROPOSAL_SHOTS}/done.png` });
+});
+
+test('a refused plan change keeps what was typed and says why; an unconfirmed one keeps its request key', async ({ page }) => {
+  const state = await mockMembershipsApi(page, { owner: true }); await page.goto('/memberships/drafts?new=1&vehicle=tuktuk');
+  await page.getByLabel('Plan name', { exact: true }).fill('Bajaji Entry'); await page.getByLabel('Annual price (TZS)', { exact: true }).fill('75000');
+  const publish = page.getByRole('button', { name: 'Publish plan', exact: true });
+  state.commandStatus = 503; await publish.click(); await confirmWithPassword(page);
+  await expect(page.getByRole('alert')).toContainText('The server did not confirm the change');
+  state.commandStatus = 409; state.commandError = 'version_conflict'; await publish.click(); await confirmWithPassword(page);
+  await expect(page.getByRole('alert')).toContainText('changed after you opened it');
+  await expect(page.getByLabel('Plan name', { exact: true })).toHaveValue('Bajaji Entry');
+  state.commandStatus = 200; await publish.click(); await confirmWithPassword(page);
+  await expect(page.getByRole('status').filter({ hasText: 'Published.' })).toBeVisible();
+  expect(new Set(state.commands.map(command => command.key)).size).toBe(1); expect(state.commands[2]?.body).not.toHaveProperty('code');
+});
+
+test('an outdated proposal offers a Super Administrator a way forward instead of a publication that must fail', async ({ page }) => {
+  const state = await mockMembershipsApi(page, { owner: true }); Object.assign(state.proposal, { outdated: true, vehicle_types: ['car'], annual_price_minor: 36000000 }); state.plans[1]!.version = 2; state.proposals.push(state.proposal);
+  await page.goto('/memberships/drafts'); const card = page.locator('.proposal-card');
+  await expect(card.getByText('Out of date', { exact: true })).toBeVisible(); await expect(card.getByRole('button', { name: 'Publish now', exact: true })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Reject', exact: true })).toBeVisible();
+  if (process.env.PROPOSAL_SHOTS) await page.screenshot({ path: `${process.env.PROPOSAL_SHOTS}/outdated.png` });
+  await card.getByRole('button', { name: 'Edit and publish', exact: true }).click();
+  await page.getByRole('button', { name: 'Publish changes', exact: true }).click(); await confirmWithPassword(page);
+  await expect(page.getByRole('status').filter({ hasText: 'Published.' })).toBeVisible();
+  expect(state.commands[0]?.body).toMatchObject({ code: 'PRO', version: 2, draft_id: '41', draft_version: 1, annual_price_minor: 36000000 });
+});
+
+test('other staff are told an outdated proposal cannot go ahead', async ({ page }) => {
+  const state = await mockMembershipsApi(page); state.proposal.outdated = true; state.proposals.push(state.proposal); await page.goto('/memberships/drafts');
+  const card = page.locator('.proposal-card'); await expect(card).toContainText('Make a new proposal from the current plan'); await expect(card.getByRole('button')).toHaveCount(0);
+});
+
+test('publishing a waiting proposal that the server refuses explains why and does not offer a retry that must fail', async ({ page }) => {
+  const state = await mockMembershipsApi(page, { reviewer: true, owner: true }); state.proposal.status = 'pending'; state.proposals.push(state.proposal); state.commandStatus = 409; state.commandError = 'version_conflict';
+  await page.goto('/memberships/drafts'); await page.getByRole('button', { name: 'Publish now', exact: true }).click(); await confirmWithPassword(page);
+  await expect(page.getByRole('alert')).toContainText('changed after you opened it'); await expect(page.getByRole('button', { name: 'Try again', exact: true })).toHaveCount(0);
+});
+
+test('proposal lists can be filtered to published ones', async ({ page }) => {
+  await mockMembershipsApi(page, { owner: true }); const requests: string[] = []; page.on('request', request => { if (request.url().includes('membership-plan-drafts')) requests.push(request.url()); });
+  await page.goto('/memberships/drafts'); await expect.poll(() => requests.some(url => url.includes('status=open'))).toBe(true);
   await page.getByRole('group', { name: 'Proposal status' }).getByRole('button', { name: 'Published' }).click();
   await expect.poll(() => requests.some(url => url.includes('status=published'))).toBe(true);
 });
