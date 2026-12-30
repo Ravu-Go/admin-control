@@ -9,7 +9,7 @@ import { StaffSessionsPanel } from './StaffSessionsPanel';
 import { useTranslation } from 'react-i18next';
 import { StaffAccessPage, type AccessFormCommand } from './StaffAccessPage';
 import { Button, ConfirmDialog, type ConfirmedCommand } from '../../design/components';
-import { ConfirmCancelled } from '../../design/confirm-failure';
+import { ConfirmCancelled, confirmFailure } from '../../design/confirm-failure';
 import { Pager } from './ListToolbar';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
 import { useStaffSession } from '../../app/StaffSession';
@@ -18,7 +18,7 @@ import { deleteInvitation, loadAreas, loadInvitations, loadRequests, loadRoles, 
 
 type Authorization = { action: StaffStepUpRequest['action']; label: string; context: string; run: () => Promise<void>; resolve: () => void; reject: (error: Error) => void };
 type Confirmation = { kind: 'review'; record: AccessRequest; decision: 'approve' | 'reject' } | { kind: 'invitation'; record: Invitation } | { kind: 'resend'; record: Invitation } | { kind: 'session'; record: Session };
-type PasswordResetTarget = { id: string; version: number; display_name: string };
+type PasswordResetTarget = { id: string; version: number; display_name: string; email_masked?: string | null };
 export function StaffAccessScreen() {
   const { i18n } = useTranslation();
   const sw = i18n.language.startsWith('sw');
@@ -64,7 +64,7 @@ export function StaffAccessScreen() {
     ? text('Permission or approved global scope is missing. Ask an authorized administrator to review your access.', 'Ruhusa au wigo ulioidhinishwa haupo. Wasiliana na msimamizi ahakiki ufikiaji wako.')
     : error instanceof StaffAuthError && error.status === 409
       ? text('The record changed. Nothing was applied. Reload and review the latest version.', 'Rekodi imebadilika. Hakuna kilichotekelezwa. Pakia upya na uhakiki toleo jipya.')
-      : text('The request could not be confirmed. No automatic retry was made. Check current status before trying again.', 'Ombi halikuthibitishwa. Halijarudiwa kiotomatiki. Hakiki hali ya sasa kabla ya kujaribu tena.');
+      : (error instanceof StaffAuthError && error.code === 'password_reset_delivery_unconfirmed' ? confirmFailure(error, sw) : null) ?? text('The request could not be confirmed. No automatic retry was made. Check current status before trying again.', 'Ombi halikuthibitishwa. Halijarudiwa kiotomatiki. Hakiki hali ya sasa kabla ya kujaribu tena.');
   const reload = () => { setMutationError(''); void client.invalidateQueries({ queryKey: ['staff-management'] }); void client.invalidateQueries({ queryKey: ['managed-users'] }); };
   const authorize = (action: StaffStepUpRequest['action'], context: string, run: () => Promise<void>) => new Promise<void>((resolve, reject) => {
     setMutationError(''); setAuthorization({ action, context, run, resolve, reject, label: text('Confirm staff administration change', 'Thibitisha mabadiliko ya usimamizi wa watumishi') });
@@ -94,7 +94,7 @@ export function StaffAccessScreen() {
   const pager = (page: number, last: number, setPage: (page: number) => void) => <Pager page={page} last={last} onPage={setPage} labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/>;
   const time = (value: string) => new Intl.DateTimeFormat(sw ? 'sw-TZ' : 'en-TZ', { timeZone: 'Africa/Dar_es_Salaam', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) + ' EAT';
   const can = (permission: 'access.manage' | 'access.approve') => !!session?.permissions.includes(permission);
-  const openPasswordReset = superAdmin ? (user: PasswordResetTarget) => { setNotice(''); setMutationError(''); setPasswordReset({ id: user.id, version: user.version, display_name: user.display_name }); } : undefined;
+  const openPasswordReset = superAdmin ? (user: PasswordResetTarget) => { setNotice(''); setMutationError(''); setPasswordReset({ id: user.id, version: user.version, display_name: user.display_name, email_masked: user.email_masked ?? null }); } : undefined;
   const requestsPanel = <AccessRequestsPanel requests={requests} requestStatus={requestStatus} onRequestStatus={value => { setRequestStatus(value); setRequestsPage(1); }} onRequestsPage={setRequestsPage}
     invitations={invitations} onInvitationsPage={setInvitationsPage} roles={roles.data ?? []} areas={areas.data ?? []} me={session?.staff_id} superAdmin={superAdmin}
     canApprove={can('access.approve')} canManage={can('access.manage')} explain={explain} time={time}
@@ -114,7 +114,7 @@ export function StaffAccessScreen() {
       staffSearch={{ value: search, onChange: value => { setSearch(value); setStaffPage(1); }, searching: staff.isFetching && search.trim() !== staffQuery.trim() }} staffStatus={{ value: status, onChange: value => { setStatus(value); setStaffPage(1); } }} pagination={staff.data ? pager(staff.data.page, staff.data.lastPage, setStaffPage) : undefined} requests={requestsPanel} sessions={sessionsPanel}/>
     {confirmation && <ConfirmDialog title={confirmation.kind === 'resend' ? text('Resend invitation', 'Tuma mwaliko tena') : text('Confirm administration request', 'Thibitisha ombi la usimamizi')} version={confirmation.record.version} currentVersion={currentVersion ?? -1} canConfirm onCancel={() => setConfirmation(null)} onConfirm={confirm}/>}
     {passwordReset && <ConfirmDialog key={`password-${passwordReset.id}`} title={text('Send password reset link', 'Tuma kiungo cha nenosiri jipya')}
-      description={<p className="reset-note"><strong>{passwordReset.display_name}</strong> {text('gets an email link that works once, for 60 minutes.', 'atapokea kwa barua pepe kiungo cha mara moja, cha dakika 60.')}</p>}
+      description={<div className="reset-note"><p><strong>{passwordReset.display_name}</strong> {text('gets an email link that works once, for 60 minutes.', 'atapokea kwa barua pepe kiungo cha mara moja, cha dakika 60.')}</p><p>{passwordReset.email_masked ?? text('Email not available', 'Barua pepe haipatikani')} · {text('Account ID', 'Kitambulisho cha akaunti')} {passwordReset.id}</p><p>{text('If delivery is uncertain, check the audit log before resending.', 'Ikiwa utumaji haujathibitishwa, hakiki kumbukumbu za ukaguzi kabla ya kutuma tena.')}</p></div>}
       version={passwordReset.version} currentVersion={passwordReset.version} canConfirm onCancel={() => setPasswordReset(null)} onConfirm={async command => {
         try {
           await authorize('access.manage', JSON.stringify(['password-reset', passwordReset.id, command.version, command.idempotencyKey]), () => sendPasswordReset(passwordReset, command.reason, command.idempotencyKey));

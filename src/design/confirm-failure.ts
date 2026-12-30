@@ -12,11 +12,14 @@ const GENERIC = ['request_failed', 'unavailable', 'version_conflict'];
 export function confirmFailure(error: unknown, sw: boolean): string | null {
   const text = (en: string, translation: string) => sw ? translation : en;
   if (!(error instanceof StaffAuthError)) return null;
-  const { status, code } = error;
+  const { status, code, requestId } = error;
+  if (code === 'password_reset_delivery_unconfirmed') {
+    return text('The mail server did not confirm sending the reset link. The previous link, if any, was preserved. Check the audit log and mail service before resending.', 'Seva ya barua pepe haikuthibitisha kutuma kiungo. Kiungo cha awali, ikiwa kipo, kimehifadhiwa. Hakiki kumbukumbu za ukaguzi na huduma ya barua pepe kabla ya kutuma tena.') + (requestId ? ` (${text('Request', 'Ombi')} ${requestId})` : '');
+  }
   if (status === 0) return text('Ravu did not get a clear answer from the server, so this may or may not have gone through. Check your connection and the current record before trying again.', 'Ravu haikupata jibu kamili kutoka kwa seva, kwa hiyo hatua hii huenda imefanyika au haijafanyika. Hakiki muunganisho na rekodi ya sasa kabla ya kujaribu tena.');
   if (status === 401 || status === 419) return text('Your session has ended. Sign in again, then repeat this action.', 'Kipindi chako kimeisha. Ingia tena, kisha rudia hatua hii.');
   const invalid = code.startsWith('invalid:') ? code.slice(8).split(',').map(field => field.replace(/[_.*]+/g, ' ').trim()).join(', ') : '';
-  const reference = ` (${text('Error', 'Kosa')} ${status}${invalid || GENERIC.includes(code) ? '' : ` · ${code}`})`;
+  const reference = ` (${text('Error', 'Kosa')} ${status}${invalid || GENERIC.includes(code) ? '' : ` · ${code}`}${requestId ? ` · ${text('Request', 'Ombi')} ${requestId}` : ''})`;
   const reason = status === 403 ? text('Your access does not allow this action.', 'Ruhusa zako haziruhusu hatua hii.')
     : status === 404 ? text('This record is no longer available. Close this window and reload the page.', 'Rekodi hii haipatikani tena. Funga dirisha hili na upakie ukurasa upya.')
     : status === 409 && !GENERIC.includes(code) ? text('The current state of this record does not allow this action. Close this window, reload the page and review it.', 'Hali ya sasa ya rekodi hii hairuhusu hatua hii. Funga dirisha hili, pakia ukurasa upya na uihakiki.')
