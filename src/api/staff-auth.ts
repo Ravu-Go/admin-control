@@ -12,7 +12,7 @@ export type StaffPasswordChangeRequest = components['schemas']['StaffPasswordCha
 export type StaffStepUpRequest = components['schemas']['StepUpRequest'];
 export type StaffStepUp = components['schemas']['StepUp'];
 export class StaffAuthError extends Error {
-  constructor(public status: number, public code: string) { super(code); }
+  constructor(public status: number, public code: string, public requestId?: string) { super(code); }
 }
 const bootstrapSchema: z.ZodType<StaffBootstrap> = z.object({
   staff_id: z.string().min(1), display_name: z.string().min(1).max(255), role: z.string().min(1), is_super_admin: z.boolean().default(false),
@@ -41,13 +41,16 @@ export async function staffRequest(path: string, body?: object | FormData, signa
     await staffRequest('/sanctum/csrf-cookie', undefined, signal);
     return staffRequest(path, body, signal, true, idempotencyKey, method, format);
   }
+  // Mail submission is synchronous on the existing reset contract. Give this command room
+  // to finish its bounded SMTP exchange without relaxing other console request deadlines.
+  const timeoutMs = format === 'blob' ? 60_000 : body && /^\/api\/v1\/admin\/console\/users\/[^/]+\/password-reset$/.test(path) ? 45_000 : 15_000;
   let response: Response;
   try {
     response = await fetch(new URL(path, origin()), {
       method: body ? method : 'GET', credentials: 'include', redirect: 'error', cache: 'no-store',
       // A FormData body sets its own multipart boundary, so it must not carry a JSON content type.
       headers: { Accept: 'application/json', ...(body ? { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'X-XSRF-TOKEN': token } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
-      ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(format === 'blob' ? 60_000 : 15_000)]) : AbortSignal.timeout(format === 'blob' ? 60_000 : 15_000),
+      ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     });
   } catch { throw new StaffAuthError(0, 'unavailable'); }
   // Laravel rejects 419 before the controller runs. Refresh once, reread the
@@ -58,15 +61,18 @@ export async function staffRequest(path: string, body?: object | FormData, signa
   }
   if (!response.ok) {
     let code = response.status === 401 ? 'unauthenticated' : 'request_failed';
+    let requestId: string | undefined;
     try {
       const body: unknown = await response.json();
       const known = z.object({ error: z.string().max(100) }).safeParse(body);
+      const reference = z.object({ request_id: z.string().regex(/^[a-zA-Z0-9_-]{8,100}$/) }).safeParse(body);
+      if (reference.success) requestId = reference.data.request_id;
       // A Laravel validation failure names its fields but no code: keep the field names (never their messages) so the console can say what was refused.
       const invalid = z.object({ errors: z.record(z.string().regex(/^[A-Za-z0-9_.*]{1,60}$/), z.unknown()) }).safeParse(body);
       if (known.success) code = known.data.error;
       else if (invalid.success && Object.keys(invalid.data.errors).length) code = `invalid:${Object.keys(invalid.data.errors).slice(0, 3).join(',')}`;
     } catch { /* Do not display raw server messages or HTML. */ }
-    throw new StaffAuthError(response.status, code);
+    throw new StaffAuthError(response.status, code, requestId);
   }
   if (response.status === 204) return null;
   if (format === 'receipt') {

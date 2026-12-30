@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { components } from './generated/admin';
-import { staffRequest } from './staff-auth';
+import { StaffAuthError, staffRequest } from './staff-auth';
 
 export type Staff = components['schemas']['Staff'];
 export type Role = components['schemas']['Role'];
@@ -95,7 +95,8 @@ export async function removeSuperAdministrator(record: SuperAdministrator, outco
 /** Super administrators only: emails a one-use link. The new password is chosen by the recipient and never reaches this console. */
 export async function sendPasswordReset(user: { id: string; version: number }, reason: string, idempotencyKey: string): Promise<void> {
   const body: components['schemas']['ConfirmedVersion'] = { version: user.version, reason, confirmed: true };
-  z.object({ data: z.object({ sent: z.literal(true) }) }).parse(await staffRequest(base + `users/${encodeURIComponent(user.id)}/password-reset`, body, undefined, false, idempotencyKey));
+  const reply = z.object({ data: z.object({ sent: z.literal(true) }) }).safeParse(await staffRequest(base + `users/${encodeURIComponent(user.id)}/password-reset`, body, undefined, false, idempotencyKey));
+  if (!reply.success) throw new StaffAuthError(0, 'unavailable');
 }
 export async function completePasswordReset(values: components['schemas']['PasswordResetComplete']): Promise<'staff' | 'rider' | 'driver' | 'partner'> {
   return z.object({ data: z.object({ state: z.literal('sign_in_required'), account_kind: z.enum(['staff', 'rider', 'driver', 'partner']) }) }).parse(await staffRequest(base + 'auth/password/reset', values)).data.account_kind;
