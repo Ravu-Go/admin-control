@@ -74,7 +74,7 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
   ];
   return <><Panel title={text('Riders, drivers and partners', 'Abiria, madereva na washirika')} info={superAdmin ? <>
       <p>{text('Creating a user sends a password setup link. Phone and driver or partner verification still apply.', 'Kuunda mtumiaji hutuma kiungo cha kusanidi nenosiri. Uthibitishaji wa simu na wa dereva au mshirika bado unahitajika.')}</p>
-      <p>{text('A password reset link lets the member choose a new password. Staff never see it. It needs a verified email; members can also sign in with a phone code.', 'Kiungo cha nenosiri jipya humwezesha mwanachama kuchagua nenosiri jipya. Watumishi hawalioni kamwe. Kinahitaji barua pepe iliyothibitishwa; wanachama wanaweza pia kuingia kwa msimbo wa simu.')}</p>
+      <p>{text('Password reset links need a verified email.', 'Viungo vya nenosiri jipya vinahitaji barua pepe iliyothibitishwa.')}</p>
       <p>{text('Disabling stops access. Closing keeps history.', 'Kusitisha huzuia ufikiaji. Kufunga huhifadhi historia.')}</p>
       <p>{text('Deleting archives the account: it can no longer sign in and moves to Deleted. Trips, payments and the audit log keep its history.', 'Kufuta huhifadhi akaunti kwenye kumbukumbu: haiwezi kuingia tena na huhamia Zilizofutwa. Safari, malipo na kumbukumbu za ukaguzi huhifadhi historia yake.')}</p>
       <p>{text('Reinstate brings a closed or deleted account back. The member signs in again with the same details and continues with their history.', 'Kurejesha huirudisha akaunti iliyofungwa au kufutwa. Mwanachama huingia tena kwa taarifa zilezile na kuendelea na historia yake.')}</p>

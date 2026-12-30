@@ -2,6 +2,7 @@ import { ManagedUsersPanel } from './ManagedUsersPanel';
 import { SuperAdminsPanel } from './SuperAdminsPanel';
 import { useEffect, useRef, useState } from 'react';
 import './StaffAccessScreen.css';
+import './ResetPassword.css';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AccessRequestsPanel } from './AccessRequestsPanel';
 import { StaffSessionsPanel } from './StaffSessionsPanel';
@@ -111,8 +112,8 @@ export function StaffAccessScreen() {
     <StaffAccessPage isSuperAdmin={superAdmin} me={session?.staff_id} onPasswordReset={openPasswordReset} superAdmins={superAdmin ? <SuperAdminsPanel onPasswordReset={openPasswordReset} authorize={(context, run) => authorize('access.manage', context, run)}/> : undefined} pendingRequests={pending.data?.total || undefined} users={<ManagedUsersPanel onPasswordReset={openPasswordReset} areas={areas.data ?? []} superAdmin={superAdmin} canRequest={can('access.manage')} pendingClosures={new Set(pending.data?.data.filter(record => record.kind === 'account_closure').map(record => record.subject_id ?? '') ?? [])} authorize={(context, run) => authorize('access.manage', context, run)}/>} staff={staff.data?.data ?? []} roles={roles.data ?? []} permissions={session?.permissions ?? []} capabilities={Array.from(new Set(roles.data?.flatMap(role => role.permissions) ?? [])).sort()} areas={areas.data ?? []} loading={enabled && (staff.isPending || roles.isPending || areas.isPending)} error={staff.error || roles.error || areas.error ? explain(staff.error ?? roles.error ?? areas.error) : undefined} onReload={reload} onRequestChange={submitForm} totalStaff={staff.data?.total}
       staffSearch={{ value: search, onChange: value => { setSearch(value); setStaffPage(1); }, searching: staff.isFetching && search.trim() !== staffQuery.trim() }} staffStatus={{ value: status, onChange: value => { setStatus(value); setStaffPage(1); } }} pagination={staff.data ? pager(staff.data.page, staff.data.lastPage, setStaffPage) : undefined} requests={requestsPanel} sessions={sessionsPanel}/>
     {confirmation && <ConfirmDialog title={confirmation.kind === 'resend' ? text('Resend invitation', 'Tuma mwaliko tena') : text('Confirm administration request', 'Thibitisha ombi la usimamizi')} version={confirmation.record.version} currentVersion={currentVersion ?? -1} canConfirm onCancel={() => setConfirmation(null)} onConfirm={confirm}/>}
-    {passwordReset && <ConfirmDialog key={`password-${passwordReset.id}`} title={`${text('Send password reset link', 'Tuma kiungo cha nenosiri jipya')}: ${passwordReset.display_name}`}
-      description={<p>{text('Ravu emails a one-use link that works for 60 minutes. Their current password keeps working until they set a new one, then they are signed out everywhere.', 'Ravu itatuma kwa barua pepe kiungo kinachotumika mara moja kwa dakika 60. Nenosiri la sasa litaendelea kufanya kazi hadi aweke jipya, kisha ataondolewa kwenye vifaa vyote.')}</p>}
+    {passwordReset && <ConfirmDialog key={`password-${passwordReset.id}`} title={text('Send password reset link', 'Tuma kiungo cha nenosiri jipya')}
+      description={<p className="reset-note"><strong>{passwordReset.display_name}</strong> {text('gets an email link that works once, for 60 minutes.', 'atapokea kwa barua pepe kiungo cha mara moja, cha dakika 60.')}</p>}
       version={passwordReset.version} currentVersion={passwordReset.version} canConfirm onCancel={() => setPasswordReset(null)} onConfirm={async command => {
         try {
           await authorize('access.manage', JSON.stringify(['password-reset', passwordReset.id, command.version, command.idempotencyKey]), () => sendPasswordReset(passwordReset, command.reason, command.idempotencyKey));

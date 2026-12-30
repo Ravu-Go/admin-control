@@ -6,6 +6,7 @@ import { StaffAuthError } from '../../api/staff-auth';
 import { Button } from '../../design/components';
 import { BrandLogo } from '../../app/BrandLogo';
 import { PasswordInput } from '../../design/PasswordInput';
+import './ResetPassword.css';
 
 const strong = (value: string) => value.length >= 12 && /[a-z]/.test(value) && /[A-Z]/.test(value) && /[0-9]/.test(value);
 
@@ -22,43 +23,54 @@ export function ResetPassword() {
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{ on: 'password' | 'confirmation' | 'form'; message: string } | null>(null);
   const [completedKind, setCompletedKind] = useState<Awaited<ReturnType<typeof completePasswordReset>> | null>(null);
   const running = useRef(false);
+  const passwordInput = useRef<HTMLInputElement>(null);
+  const confirmationInput = useRef<HTMLInputElement>(null);
   useEffect(() => { window.history.replaceState(window.history.state, '', window.location.pathname); }, []);
+  const hint = text('12+ characters, upper and lower case, a number', 'Herufi 12 au zaidi, zenye kubwa, ndogo na namba');
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (running.current || !complete) return;
-    if (!strong(password)) { setError(text('Use at least 12 characters with upper and lower case letters and a number.', 'Tumia angalau herufi 12 zenye herufi kubwa, ndogo na namba.')); return; }
-    if (password !== confirmation) { setError(text('The passwords do not match.', 'Manenosiri hayafanani.')); return; }
-    running.current = true; setBusy(true); setError('');
+    if (!strong(password)) { setError({ on: 'password', message: hint }); passwordInput.current?.focus(); return; }
+    if (password !== confirmation) { setError({ on: 'confirmation', message: text('Passwords do not match', 'Manenosiri hayafanani') }); confirmationInput.current?.focus(); return; }
+    running.current = true; setBusy(true); setError(null);
     try {
       const kind = await completePasswordReset({ token: link.token, email: link.email, password, password_confirmation: confirmation });
       setPassword(''); setConfirmation(''); setCompletedKind(kind);
     } catch (failure) {
-      setError(failure instanceof StaffAuthError && failure.status === 422
-        ? text('This link has expired or was already used. Ask your Ravu administrator for a new one.', 'Kiungo hiki kimeisha muda au kimeshatumika. Omba kingine kwa msimamizi wako wa Ravu.')
+      setError({ on: 'form', message: failure instanceof StaffAuthError && failure.status === 422
+        ? text('This link has expired or was already used. Ask for a new one.', 'Kiungo kimeisha muda au kimeshatumika. Omba kingine.')
         : failure instanceof StaffAuthError && failure.status === 429
-          ? text('Too many attempts. Wait a minute and try again.', 'Majaribio mengi mno. Subiri dakika moja kisha ujaribu tena.')
-          : text('Your password could not be changed right now. Try again.', 'Nenosiri halikuweza kubadilishwa kwa sasa. Jaribu tena.'));
+          ? text('Too many attempts. Try again in a minute.', 'Majaribio mengi mno. Jaribu tena baada ya dakika moja.')
+          : text('Could not save. Try again.', 'Imeshindikana kuhifadhi. Jaribu tena.') });
     } finally { running.current = false; setBusy(false); }
   };
-  return <div className="login-page"><aside className="login-brand" aria-label="Ravu"><BrandLogo/><div className="login-brand-copy"><p className="login-eyebrow">RAVU</p><h2>{link.member ? 'Ravu' : text('Control Centre', 'Kituo cha Usimamizi')}</h2><p>{link.member ? text('Set a new password and continue in the Ravu app.', 'Weka nenosiri jipya na uendelee kwenye programu ya Ravu.') : text('Named staff access with mandatory authenticator verification.', 'Ufikiaji wa watumishi wenye uthibitishaji wa lazima.')}</p></div></aside>
+  return <div className="login-page reset-page"><aside className="login-brand" aria-label="Ravu"><BrandLogo/></aside>
     <main className="login-main"><div className="login-languages" aria-label={text('Language', 'Lugha')}><button aria-pressed={!sw} onClick={() => void i18n.changeLanguage('en')}>EN</button><button aria-pressed={sw} onClick={() => void i18n.changeLanguage('sw')}>SW</button></div>
-      <div className="login-form-container"><h1>{text('Set a new password', 'Weka nenosiri jipya')}</h1>
-        {completedKind ? <>
-          <p role="status">{completedKind === 'staff'
-            ? text('Your password is changed and every session was signed out. Sign in with your new password and authenticator code.', 'Nenosiri limebadilishwa na vipindi vyote vimefungwa. Ingia kwa nenosiri jipya na msimbo wa kithibitishaji.')
-            : text('Your password is changed and every device was signed out. Open the Ravu app and sign in with your new password.', 'Nenosiri limebadilishwa na vifaa vyote vimeondolewa. Fungua programu ya Ravu na uingie kwa nenosiri jipya.')}</p>
-          {completedKind === 'staff' && <Link className="button primary" to="/login">{text('Sign in', 'Ingia')}</Link>}
-        </> : !complete ? <p role="alert">{text('Open the complete link from your email.', 'Fungua kiungo kamili kutoka barua pepe yako.')}</p> : <form noValidate onSubmit={event => void submit(event)} aria-busy={busy}>
-          <p id="reset-policy">{text('Choose at least 12 characters with upper and lower case letters and a number. This link works once.', 'Tumia angalau herufi 12 zenye herufi kubwa, ndogo na namba. Kiungo hiki kinatumika mara moja.')}</p>
+      <div className="login-form-container">
+        <h1>{completedKind ? text('Password changed', 'Nenosiri limebadilishwa') : text('Set a new password', 'Weka nenosiri jipya')}</h1>
+        {completedKind === 'staff' ? <>
+          <p role="status" className="reset-message">{text('Sign in with your new password.', 'Ingia kwa nenosiri lako jipya.')}</p>
+          <Link className="button primary login-submit" to="/login">{text('Sign in', 'Ingia')}</Link>
+        </> : completedKind ? <p role="status" className="reset-message">{text('Sign in to the Ravu app with your new password.', 'Ingia kwenye programu ya Ravu kwa nenosiri lako jipya.')}</p>
+        : !complete ? <p role="alert" className="reset-message">{text('Open the full link from your email.', 'Fungua kiungo kamili kutoka barua pepe yako.')}</p>
+        : <form className="reset-form" noValidate onSubmit={event => void submit(event)} aria-busy={busy}>
           {/* Lets password managers save the new password against the right account. */}
           <input type="email" name="username" autoComplete="username" value={link.email} readOnly hidden/>
-          <label htmlFor="reset-password">{text('New password', 'Nenosiri jipya')}</label><PasswordInput id="reset-password" maxLength={128} autoComplete="new-password" required disabled={busy} aria-describedby="reset-policy" value={password} onChange={event => setPassword(event.target.value)}/>
-          <label htmlFor="reset-confirmation">{text('Confirm password', 'Thibitisha nenosiri')}</label><PasswordInput id="reset-confirmation" maxLength={128} autoComplete="new-password" required disabled={busy} value={confirmation} onChange={event => setConfirmation(event.target.value)}/>
-          {error && <p role="alert" className="login-error">{error}</p>}
-          <Button type="submit" className="login-submit" disabled={busy || !password || !confirmation}>{busy ? text('Saving…', 'Inahifadhi…') : text('Set new password', 'Weka nenosiri jipya')}</Button>
+          <div className="reset-field">
+            <label htmlFor="reset-password">{text('New password', 'Nenosiri jipya')}</label>
+            <PasswordInput ref={passwordInput} id="reset-password" maxLength={128} autoComplete="new-password" required disabled={busy} aria-invalid={error?.on === 'password'} aria-describedby="reset-hint" value={password} onChange={event => { setPassword(event.target.value); setError(null); }}/>
+            <p id="reset-hint" className={error?.on === 'password' ? 'field-error' : 'reset-hint'} role={error?.on === 'password' ? 'alert' : undefined}>{hint}</p>
+          </div>
+          <div className="reset-field">
+            <label htmlFor="reset-confirmation">{text('Confirm password', 'Thibitisha nenosiri')}</label>
+            <PasswordInput ref={confirmationInput} id="reset-confirmation" maxLength={128} autoComplete="new-password" required disabled={busy} aria-invalid={error?.on === 'confirmation'} aria-describedby={error?.on === 'confirmation' ? 'reset-mismatch' : undefined} value={confirmation} onChange={event => { setConfirmation(event.target.value); setError(null); }}/>
+            {error?.on === 'confirmation' && <p id="reset-mismatch" className="field-error" role="alert">{error.message}</p>}
+          </div>
+          {error?.on === 'form' && <p role="alert" className="login-error">{error.message}</p>}
+          <Button type="submit" className="login-submit" disabled={busy}>{busy ? text('Saving…', 'Inahifadhi…') : text('Set new password', 'Weka nenosiri jipya')}</Button>
         </form>}
       </div></main></div>;
 }
