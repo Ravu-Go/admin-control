@@ -61,6 +61,28 @@ test('a refused link is explained and never reported as sent', async ({ page }) 
   await expect(page.getByText('Password reset link sent', { exact: false })).toHaveCount(0);
 });
 
+test('a server failure is explained in the open dialog and cancelling the password step is not a failure', async ({ page }) => {
+  await mockStaffManagement(page, { superAdmin: true, members: true });
+  await page.route('**/users/*/password-reset', route => route.request().method() === 'OPTIONS' ? route.fallback()
+    : route.fulfill({ status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': testOrigin, 'access-control-allow-credentials': 'true' }, body: JSON.stringify({ message: 'private server detail' }) }));
+  await page.goto('/administration/access?tab=users');
+  await choose(page, 'Fictional rider member');
+  const dialog = page.locator('dialog.confirm-dialog').filter({ has: page.locator('textarea') });
+  await dialog.locator('textarea').fill('Fictional user lost their password');
+  await dialog.locator('input[type=checkbox]').check();
+  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await page.getByLabel('Current password', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+  await expect(dialog.getByRole('button', { name: 'Confirm', exact: true })).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await page.getByLabel('Current password', { exact: true }).fill('Fictional-Password1234!');
+  await page.getByRole('button', { name: 'Verify and continue' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('server had a problem');
+  await expect(dialog.getByRole('alert')).toContainText('(Error 503)');
+  await expect(page.locator('body')).not.toContainText('private server detail');
+});
+
 test('ordinary administrators are not offered password resets', async ({ page }) => {
   await mockStaffManagement(page, { members: true });
   await page.goto('/administration/access?tab=staff');
