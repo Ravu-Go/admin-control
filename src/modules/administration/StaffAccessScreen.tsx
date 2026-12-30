@@ -9,6 +9,7 @@ import { StaffSessionsPanel } from './StaffSessionsPanel';
 import { useTranslation } from 'react-i18next';
 import { StaffAccessPage, type AccessFormCommand } from './StaffAccessPage';
 import { Button, ConfirmDialog, type ConfirmedCommand } from '../../design/components';
+import { ConfirmCancelled } from '../../design/confirm-failure';
 import { Pager } from './ListToolbar';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
 import { useStaffSession } from '../../app/StaffSession';
@@ -124,7 +125,7 @@ export function StaffAccessScreen() {
           throw error;
         }
       }}/>}
-    {authorization && <CriticalActionDialog action={authorization.action} contextKey={authorization.context} actionLabel={authorization.label} onCancel={() => { authorization.reject(new Error('Cancelled')); setAuthorization(null); }} onVerified={() => { const pending = authorization; setAuthorization(null); void pending.run().then(() => { if (mounted.current) { pending.resolve(); reload(); } }).catch(error => { if (mounted.current) { setMutationError(explain(error)); if (error instanceof StaffAuthError && [401, 419].includes(error.status)) clear(); pending.reject(error instanceof Error ? error : new Error('Request failed')); } }); }}/>}</>;
+    {authorization && <CriticalActionDialog action={authorization.action} contextKey={authorization.context} actionLabel={authorization.label} onCancel={() => { authorization.reject(new ConfirmCancelled()); setAuthorization(null); }} onVerified={() => { const pending = authorization; setAuthorization(null); void pending.run().then(() => { if (mounted.current) { pending.resolve(); reload(); } }).catch(error => { if (mounted.current) { setMutationError(explain(error)); if (error instanceof StaffAuthError && [401, 419].includes(error.status)) clear(); pending.reject(error instanceof Error ? error : new Error('Request failed')); } }); }}/>}</>;
 }
 
 /** Waits for typing to pause before the value is sent to the server. */

@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StaffAuthError } from '../api/staff-auth';
 import { StaffAuthority } from '../app/StaffAuthority';
 import { ConfirmDialog, MaskedField, type ConfirmedCommand } from './components';
+import { ConfirmCancelled } from './confirm-failure';
 import { LoadingState } from './States';
 
 describe('controlled actions', () => {
@@ -43,6 +45,34 @@ describe('controlled actions', () => {
     await waitFor(() => expect(handler).toHaveBeenCalledTimes(2));
     expect(handler.mock.calls[0]?.[0]).toMatchObject({ version: 3, reason: 'Verified fictional evidence', confirmed: true });
     expect(handler.mock.calls[0]?.[0].idempotencyKey).toBe(handler.mock.calls[1]?.[0].idempotencyKey);
+  });
+  it.each([
+    [new StaffAuthError(0, 'unavailable'), 'did not get a clear answer', null],
+    [new StaffAuthError(401, 'unauthenticated'), 'session has ended', null],
+    [new StaffAuthError(403, 'request_failed'), 'access does not allow this', 'Error 403'],
+    [new StaffAuthError(409, 'version_conflict'), 'changed since you opened it', 'Error 409'],
+    [new StaffAuthError(409, 'invalid_transition'), 'does not allow this action', 'Error 409 · invalid_transition'],
+    [new StaffAuthError(422, 'invalid:grace_days,new_code'), 'grace days, new code', 'Error 422'],
+    [new StaffAuthError(429, 'request_failed'), 'Too many attempts', 'Error 429'],
+    [new StaffAuthError(503, 'request_failed'), 'server had a problem', 'Error 503'],
+  ])('says why a confirmed command failed: %s', async (error, reason, reference) => {
+    const user = userEvent.setup();
+    render(<ConfirmDialog title="Review" version={1} currentVersion={1} canConfirm onConfirm={vi.fn().mockRejectedValue(error)} onCancel={vi.fn()}/>);
+    await user.type(screen.getByRole('textbox'), 'Verified fictional evidence');
+    await user.click(screen.getByRole('checkbox')); await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(reason);
+    if (reference) expect(alert).toHaveTextContent(`(${reference})`); else expect(alert).not.toHaveTextContent('Error');
+  });
+  it('stays quiet and keeps the reason when the password step is cancelled', async () => {
+    const user = userEvent.setup(); const handler = vi.fn().mockRejectedValue(new ConfirmCancelled());
+    render(<ConfirmDialog title="Review" version={1} currentVersion={1} canConfirm onConfirm={handler} onCancel={vi.fn()}/>);
+    await user.type(screen.getByRole('textbox'), 'Verified fictional evidence');
+    await user.click(screen.getByRole('checkbox')); await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(handler).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveValue('Verified fictional evidence');
   });
   it('keeps a pending confirmed command open and its inputs immutable', async () => {
     const user = userEvent.setup(); const cancel = vi.fn(); let resolve!: () => void;
