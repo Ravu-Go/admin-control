@@ -91,3 +91,12 @@ export async function removeSuperAdministrator(record: SuperAdministrator, outco
   const body: components['schemas']['ConfirmedVersion'] = { version: record.version, reason, confirmed: true };
   z.object({ data: z.object({ id: z.string(), outcome: z.enum(['demoted', 'deleted']) }) }).parse(await staffRequest(base + `super-administrators/${encodeURIComponent(record.id)}/${outcome}`, body, undefined, false, idempotencyKey));
 }
+
+/** Super administrators only: emails a one-use link. The new password is chosen by the recipient and never reaches this console. */
+export async function sendPasswordReset(user: { id: string; version: number }, reason: string, idempotencyKey: string): Promise<void> {
+  const body: components['schemas']['ConfirmedVersion'] = { version: user.version, reason, confirmed: true };
+  z.object({ data: z.object({ sent: z.literal(true) }) }).parse(await staffRequest(base + `users/${encodeURIComponent(user.id)}/password-reset`, body, undefined, false, idempotencyKey));
+}
+export async function completePasswordReset(values: components['schemas']['PasswordResetComplete']): Promise<'staff' | 'rider' | 'driver' | 'partner'> {
+  return z.object({ data: z.object({ state: z.literal('sign_in_required'), account_kind: z.enum(['staff', 'rider', 'driver', 'partner']) }) }).parse(await staffRequest(base + 'auth/password/reset', values)).data.account_kind;
+}

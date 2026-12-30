@@ -12,10 +12,11 @@ import { Pager } from './ListToolbar';
 import { CriticalActionDialog } from '../../app/CriticalActionDialog';
 import { useStaffSession } from '../../app/StaffSession';
 import { StaffAuthError, type StaffStepUpRequest } from '../../api/staff-auth';
-import { deleteInvitation, loadAreas, loadInvitations, loadRequests, loadRoles, loadSessions, loadStaff, resendInvitation, reviewChange, revoke, submitChange, type AccessRequest, type Command, type Invitation, type Session } from '../../api/staff-admin';
+import { deleteInvitation, loadAreas, loadInvitations, loadRequests, loadRoles, loadSessions, loadStaff, resendInvitation, reviewChange, revoke, sendPasswordReset, submitChange, type AccessRequest, type Command, type Invitation, type Session } from '../../api/staff-admin';
 
 type Authorization = { action: StaffStepUpRequest['action']; label: string; context: string; run: () => Promise<void>; resolve: () => void; reject: (error: Error) => void };
 type Confirmation = { kind: 'review'; record: AccessRequest; decision: 'approve' | 'reject' } | { kind: 'invitation'; record: Invitation } | { kind: 'resend'; record: Invitation } | { kind: 'session'; record: Session };
+type PasswordResetTarget = { id: string; version: number; display_name: string };
 export function StaffAccessScreen() {
   const { i18n } = useTranslation();
   const sw = i18n.language.startsWith('sw');
@@ -38,6 +39,7 @@ export function StaffAccessScreen() {
   const [mutationError, setMutationError] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [passwordReset, setPasswordReset] = useState<PasswordResetTarget | null>(null);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const enabled = !!session?.permissions.includes('access.read');
@@ -54,7 +56,9 @@ export function StaffAccessScreen() {
   const errors = [staff.error, people.error, pending.error, roles.error, areas.error, requests.error, invitations.error, sessions.error];
   const expired = errors.some(error => error instanceof StaffAuthError && [401, 419].includes(error.status));
   useEffect(() => { if (expired) clear(); }, [expired, clear]);
-  const explain = (error: unknown) => error instanceof StaffAuthError && error.status === 403
+  const explain = (error: unknown) => error instanceof StaffAuthError && error.code === 'email_unverified'
+    ? text('This account has no verified email, so no link was sent.', 'Akaunti hii haina barua pepe iliyothibitishwa, kwa hiyo hakuna kiungo kilichotumwa.')
+    : error instanceof StaffAuthError && error.status === 403
     ? text('Permission or approved global scope is missing. Ask an authorized administrator to review your access.', 'Ruhusa au wigo ulioidhinishwa haupo. Wasiliana na msimamizi ahakiki ufikiaji wako.')
     : error instanceof StaffAuthError && error.status === 409
       ? text('The record changed. Nothing was applied. Reload and review the latest version.', 'Rekodi imebadilika. Hakuna kilichotekelezwa. Pakia upya na uhakiki toleo jipya.')
@@ -88,6 +92,7 @@ export function StaffAccessScreen() {
   const pager = (page: number, last: number, setPage: (page: number) => void) => <Pager page={page} last={last} onPage={setPage} labels={{ previous: text('Previous', 'Iliyotangulia'), next: text('Next', 'Inayofuata'), page: text('Page', 'Ukurasa'), of: text('of', 'kati ya') }}/>;
   const time = (value: string) => new Intl.DateTimeFormat(sw ? 'sw-TZ' : 'en-TZ', { timeZone: 'Africa/Dar_es_Salaam', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) + ' EAT';
   const can = (permission: 'access.manage' | 'access.approve') => !!session?.permissions.includes(permission);
+  const openPasswordReset = superAdmin ? (user: PasswordResetTarget) => { setNotice(''); setMutationError(''); setPasswordReset({ id: user.id, version: user.version, display_name: user.display_name }); } : undefined;
   const requestsPanel = <AccessRequestsPanel requests={requests} requestStatus={requestStatus} onRequestStatus={value => { setRequestStatus(value); setRequestsPage(1); }} onRequestsPage={setRequestsPage}
     invitations={invitations} onInvitationsPage={setInvitationsPage} roles={roles.data ?? []} areas={areas.data ?? []} me={session?.staff_id} superAdmin={superAdmin}
     canApprove={can('access.approve')} canManage={can('access.manage')} explain={explain} time={time}
@@ -103,9 +108,21 @@ export function StaffAccessScreen() {
     selected={selectedStaff} onSelect={id => { setSelectedStaff(id); setSessionsPage(1); }} sessions={sessions} onSessionsPage={setSessionsPage}
     canManage={can('access.manage')} onRevoke={record => { setNotice(''); setConfirmation({ kind: 'session', record }); }} explain={explain} time={time}/>;
   return <>{notice && <p className="access-notice" role="status">{notice}</p>}{mutationError && <div className="access-notice" role="alert">{mutationError}<Button kind="secondary" onClick={reload}>{text('Reload current status', 'Pakia hali ya sasa')}</Button></div>}
-    <StaffAccessPage isSuperAdmin={superAdmin} superAdmins={superAdmin ? <SuperAdminsPanel authorize={(context, run) => authorize('access.manage', context, run)}/> : undefined} pendingRequests={pending.data?.total || undefined} users={<ManagedUsersPanel areas={areas.data ?? []} superAdmin={superAdmin} canRequest={can('access.manage')} pendingClosures={new Set(pending.data?.data.filter(record => record.kind === 'account_closure').map(record => record.subject_id ?? '') ?? [])} authorize={(context, run) => authorize('access.manage', context, run)}/>} staff={staff.data?.data ?? []} roles={roles.data ?? []} permissions={session?.permissions ?? []} capabilities={Array.from(new Set(roles.data?.flatMap(role => role.permissions) ?? [])).sort()} areas={areas.data ?? []} loading={enabled && (staff.isPending || roles.isPending || areas.isPending)} error={staff.error || roles.error || areas.error ? explain(staff.error ?? roles.error ?? areas.error) : undefined} onReload={reload} onRequestChange={submitForm} totalStaff={staff.data?.total}
+    <StaffAccessPage isSuperAdmin={superAdmin} me={session?.staff_id} onPasswordReset={openPasswordReset} superAdmins={superAdmin ? <SuperAdminsPanel onPasswordReset={openPasswordReset} authorize={(context, run) => authorize('access.manage', context, run)}/> : undefined} pendingRequests={pending.data?.total || undefined} users={<ManagedUsersPanel onPasswordReset={openPasswordReset} areas={areas.data ?? []} superAdmin={superAdmin} canRequest={can('access.manage')} pendingClosures={new Set(pending.data?.data.filter(record => record.kind === 'account_closure').map(record => record.subject_id ?? '') ?? [])} authorize={(context, run) => authorize('access.manage', context, run)}/>} staff={staff.data?.data ?? []} roles={roles.data ?? []} permissions={session?.permissions ?? []} capabilities={Array.from(new Set(roles.data?.flatMap(role => role.permissions) ?? [])).sort()} areas={areas.data ?? []} loading={enabled && (staff.isPending || roles.isPending || areas.isPending)} error={staff.error || roles.error || areas.error ? explain(staff.error ?? roles.error ?? areas.error) : undefined} onReload={reload} onRequestChange={submitForm} totalStaff={staff.data?.total}
       staffSearch={{ value: search, onChange: value => { setSearch(value); setStaffPage(1); }, searching: staff.isFetching && search.trim() !== staffQuery.trim() }} staffStatus={{ value: status, onChange: value => { setStatus(value); setStaffPage(1); } }} pagination={staff.data ? pager(staff.data.page, staff.data.lastPage, setStaffPage) : undefined} requests={requestsPanel} sessions={sessionsPanel}/>
     {confirmation && <ConfirmDialog title={confirmation.kind === 'resend' ? text('Resend invitation', 'Tuma mwaliko tena') : text('Confirm administration request', 'Thibitisha ombi la usimamizi')} version={confirmation.record.version} currentVersion={currentVersion ?? -1} canConfirm onCancel={() => setConfirmation(null)} onConfirm={confirm}/>}
+    {passwordReset && <ConfirmDialog key={`password-${passwordReset.id}`} title={`${text('Send password reset link', 'Tuma kiungo cha nenosiri jipya')}: ${passwordReset.display_name}`}
+      description={<p>{text('Ravu emails a one-use link that works for 60 minutes. Their current password keeps working until they set a new one, then they are signed out everywhere.', 'Ravu itatuma kwa barua pepe kiungo kinachotumika mara moja kwa dakika 60. Nenosiri la sasa litaendelea kufanya kazi hadi aweke jipya, kisha ataondolewa kwenye vifaa vyote.')}</p>}
+      version={passwordReset.version} currentVersion={passwordReset.version} canConfirm onCancel={() => setPasswordReset(null)} onConfirm={async command => {
+        try {
+          await authorize('access.manage', JSON.stringify(['password-reset', passwordReset.id, command.version, command.idempotencyKey]), () => sendPasswordReset(passwordReset, command.reason, command.idempotencyKey));
+          setPasswordReset(null); setNotice(text(`Password reset link sent to ${passwordReset.display_name}.`, `Kiungo cha nenosiri jipya kimetumwa kwa ${passwordReset.display_name}.`));
+        } catch (error) {
+          // A refused or outdated account needs a fresh row, not another try from this dialog.
+          if (error instanceof StaffAuthError && [409, 422].includes(error.status)) setPasswordReset(null);
+          throw error;
+        }
+      }}/>}
     {authorization && <CriticalActionDialog action={authorization.action} contextKey={authorization.context} actionLabel={authorization.label} onCancel={() => { authorization.reject(new Error('Cancelled')); setAuthorization(null); }} onVerified={() => { const pending = authorization; setAuthorization(null); void pending.run().then(() => { if (mounted.current) { pending.resolve(); reload(); } }).catch(error => { if (mounted.current) { setMutationError(explain(error)); if (error instanceof StaffAuthError && [401, 419].includes(error.status)) clear(); pending.reject(error instanceof Error ? error : new Error('Request failed')); } }); }}/>}</>;
 }
 

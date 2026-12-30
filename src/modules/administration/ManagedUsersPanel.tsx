@@ -20,8 +20,10 @@ type Props = {
   areas: Area[]; authorize: (context: string, run: () => Promise<void>) => Promise<void>;
   /** Super administrators create users and change status directly; everyone else can only request deletion. */
   superAdmin: boolean; canRequest: boolean; pendingClosures: ReadonlySet<string>;
+  /** Opens the shared confirmation that emails a reset link. */
+  onPasswordReset?: ((user: ManagedUser) => void) | undefined;
 };
-export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pendingClosures }: Props) {
+export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pendingClosures, onPasswordReset }: Props) {
   const { i18n } = useTranslation();
   const sw = i18n.language.startsWith('sw');
   const text = (en: string, translation: string) => sw ? translation : en;
@@ -42,6 +44,8 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
   const reinstate = (user: ManagedUser): RowAction => ({ label: text('Reinstate…', 'Rejesha…'), icon: 'restore', onClick: change(user, 'active') });
   const archive = (user: ManagedUser): RowAction => ({ label: text('Archive…', 'Hifadhi kwenye kumbukumbu…'), icon: 'archive', onClick: change(user, 'archived') });
   const erase = (user: ManagedUser): RowAction => ({ label: text('Delete permanently…', 'Futa kabisa…'), icon: 'trash', danger: true, onClick: change(user, 'erased') });
+  // The server refuses unverified addresses too: the link could reach a stranger.
+  const passwordReset = (user: ManagedUser): RowAction => ({ label: user.email_verified ? text('Send password reset link…', 'Tuma kiungo cha nenosiri jipya…') : text('Password reset needs a verified email', 'Nenosiri jipya linahitaji barua pepe iliyothibitishwa'), icon: 'send', disabled: !user.email_verified, hidden: !onPasswordReset || user.status !== 'active', onClick: () => { setNotice(''); onPasswordReset?.(user); } });
   const actions = (user: ManagedUser, primary: RowAction[], more: RowAction[] = []) => <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={user.display_name} primary={primary} more={more}/>;
   const expired = users.error instanceof StaffAuthError && [401, 419].includes(users.error.status);
   useEffect(() => { if (expired) clear(); }, [expired, clear]);
@@ -66,10 +70,11 @@ export function ManagedUsersPanel({ areas, authorize, superAdmin, canRequest, pe
         ? <span className="member-pending">{text('Deletion awaiting super admin approval', 'Ufutaji unasubiri idhini ya msimamizi mkuu')}</span>
         : actions(user, [{ label: text('Request deletion…', 'Omba kufuta…'), icon: 'trash', danger: true, disabled: !canRequest, onClick: () => { setNotice(''); setDeletion(user); } }]))
       : actions(user, [user.status === 'active' ? { label: text('Disable…', 'Sitisha…'), icon: 'pause', onClick: change(user, 'suspended') } : { label: text('Enable…', 'Wezesha…'), icon: 'restore', onClick: change(user, 'active') }],
-        [{ label: text('Close account…', 'Funga akaunti…'), icon: 'lock', onClick: change(user, 'closed') }, archive(user), erase(user)]); } },
+        [passwordReset(user), { label: text('Close account…', 'Funga akaunti…'), icon: 'lock', onClick: change(user, 'closed') }, archive(user), erase(user)]); } },
   ];
   return <><Panel title={text('Riders, drivers and partners', 'Abiria, madereva na washirika')} info={superAdmin ? <>
       <p>{text('Creating a user sends a password setup link. Phone and driver or partner verification still apply.', 'Kuunda mtumiaji hutuma kiungo cha kusanidi nenosiri. Uthibitishaji wa simu na wa dereva au mshirika bado unahitajika.')}</p>
+      <p>{text('A password reset link lets the member choose a new password. Staff never see it. It needs a verified email; members can also sign in with a phone code.', 'Kiungo cha nenosiri jipya humwezesha mwanachama kuchagua nenosiri jipya. Watumishi hawalioni kamwe. Kinahitaji barua pepe iliyothibitishwa; wanachama wanaweza pia kuingia kwa msimbo wa simu.')}</p>
       <p>{text('Disabling stops access. Closing keeps history.', 'Kusitisha huzuia ufikiaji. Kufunga huhifadhi historia.')}</p>
       <p>{text('Deleting archives the account: it can no longer sign in and moves to Deleted. Trips, payments and the audit log keep its history.', 'Kufuta huhifadhi akaunti kwenye kumbukumbu: haiwezi kuingia tena na huhamia Zilizofutwa. Safari, malipo na kumbukumbu za ukaguzi huhifadhi historia yake.')}</p>
       <p>{text('Reinstate brings a closed or deleted account back. The member signs in again with the same details and continues with their history.', 'Kurejesha huirudisha akaunti iliyofungwa au kufutwa. Mwanachama huingia tena kwa taarifa zilezile na kuendelea na historia yake.')}</p>

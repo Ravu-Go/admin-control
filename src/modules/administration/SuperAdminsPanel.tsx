@@ -9,11 +9,11 @@ import { DataTable } from '../../design/DataTable';
 import { Button, ConfirmDialog, Panel, StatusBadge } from '../../design/components';
 import { RowActions } from '../../design/RowActions';
 
-type Props = { authorize: (context: string, run: () => Promise<void>) => Promise<void> };
+type Props = { authorize: (context: string, run: () => Promise<void>) => Promise<void>; onPasswordReset?: ((user: SuperAdministrator) => void) | undefined };
 type Removal = { record: SuperAdministrator; outcome: 'demote' | 'delete' };
 
 /** Super administrators only: list everyone with the role, remove the role from another one, or delete their account. */
-export function SuperAdminsPanel({ authorize }: Props) {
+export function SuperAdminsPanel({ authorize, onPasswordReset }: Props) {
   const { i18n } = useTranslation();
   const sw = i18n.language.startsWith('sw');
   const text = (en: string, translation: string) => sw ? translation : en;
@@ -34,6 +34,7 @@ export function SuperAdminsPanel({ authorize }: Props) {
     { id: 'actions', header: text('Actions', 'Vitendo'), cell: ({ row }) => {
       const reason = blocked(row.original);
       return reason ? <span>{reason}</span> : <RowActions moreLabel={text('More actions', 'Vitendo zaidi')} subject={row.original.display_name} more={[
+        { label: text('Send password reset link…', 'Tuma kiungo cha nenosiri jipya…'), icon: 'send', hidden: !onPasswordReset || row.original.status !== 'active', onClick: () => { setNotice(''); onPasswordReset?.(row.original); } },
         { label: text('Remove super admin role…', 'Ondoa jukumu la msimamizi mkuu…'), icon: 'shield', onClick: () => { setNotice(''); setRemoval({ record: row.original, outcome: 'demote' }); } },
         { label: text('Delete account…', 'Futa akaunti…'), icon: 'trash', danger: true, onClick: () => { setNotice(''); setRemoval({ record: row.original, outcome: 'delete' }); } },
       ]}/>;
