@@ -22,9 +22,9 @@ test('super admin sends a reset link to a member after confirmation and fresh pr
   const state = await mockStaffManagement(page, { superAdmin: true, members: true });
   await page.goto('/administration/access?tab=users');
   await choose(page, 'Fictional rider member');
-  const dialog = page.getByRole('dialog', { name: 'Send password reset link: Fictional rider member' });
-  await expect(dialog.getByRole('heading')).toHaveText('Send password reset link: Fictional rider member');
-  await expect(dialog).toContainText('works for 60 minutes');
+  const dialog = page.getByRole('dialog', { name: 'Send password reset link', exact: true });
+  await expect(dialog.getByRole('heading')).toHaveText('Send password reset link');
+  await expect(dialog).toContainText('Fictional rider member gets an email link that works once, for 60 minutes.');
   await expect(dialog.locator('input[type=password]')).toHaveCount(0);
   expect((await new AxeBuilder({ page }).include('dialog.confirm-dialog[open]').analyze()).violations).toEqual([]);
   await confirm(page);
@@ -92,12 +92,12 @@ test('staff set a new password from the link and return to sign in', async ({ pa
   await expect(page).toHaveURL(/\/reset-password$/);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await fill(page, 'short');
-  await expect(page.getByRole('alert')).toContainText('at least 12 characters');
+  await expect(page.getByRole('alert')).toContainText('12+ characters');
   await fill(page, 'Fictional-Password1234!', 'Fictional-Password1235!');
   await expect(page.getByRole('alert')).toContainText('do not match');
   expect(sent).toEqual([]);
   await fill(page, 'Fictional-Password1234!');
-  await expect(page.getByRole('status')).toContainText('authenticator code');
+  await expect(page.getByRole('status')).toContainText('Sign in with your new password');
   await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
   expect(sent).toEqual([{ token, email: 'staff+one@example.test', password: 'Fictional-Password1234!', password_confirmation: 'Fictional-Password1234!' }]);
 });
@@ -106,8 +106,10 @@ test('members are sent back to the app', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockReset(page, 200, 'driver');
   await page.goto(`/reset-password#token=${token}&email=driver%40example.test&kind=member`);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await fill(page, 'Fictional-Password1234!');
-  await expect(page.getByRole('status')).toContainText('Open the Ravu app');
+  await expect(page.getByRole('status')).toContainText('Sign in to the Ravu app');
   await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toHaveCount(0);
 });
 
@@ -118,5 +120,5 @@ test('used and incomplete links are explained without server details', async ({ 
   await expect(page.getByRole('alert')).toContainText('expired or was already used');
   await expect(page.getByRole('main')).not.toContainText('private server detail');
   await page.reload();
-  await expect(page.getByRole('alert')).toContainText('Open the complete link');
+  await expect(page.getByRole('alert')).toContainText('Open the full link');
 });
