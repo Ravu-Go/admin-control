@@ -1598,6 +1598,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/membership-plan-drafts/direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add or change a plan in one step (Super Administrator only)
+         * @description The terms are recorded as a proposal, approved by the Super Administrator and published together, or nothing is saved. Other staff get 403 and submit a proposal instead. 409 version_conflict when the plan or the named proposal changed since it was loaded.
+         */
+        post: operations["publish_plan_directly"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/membership-plan-drafts/{plan}": {
         parameters: {
             query?: never;
@@ -1648,7 +1668,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * review plan
+         * Approve a submitted proposal, or reject any open one (draft, submitted, approved or outdated). Super Administrator only.
          * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
          */
         post: operations["review_plan"];
@@ -1688,7 +1708,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * publish plan
+         * Publish an approved proposal. 409 version_conflict when it is outdated.
          * @description Current canonical Super Administrators may submit/publish without an independent approver or internal reason; complete evidence and terms, current version, scope, MFA, applicable step-up and audit remain enforced. Refunds and reward issuance are excluded.
          */
         post: operations["publish_plan"];
@@ -5334,7 +5354,34 @@ export interface components {
             /** @enum {string} */
             delivery: "in_app" | "suppressed_by_preference";
         };
+        OwnerOptionalPlanPublication: {
+            /** @description Set false to retire an existing plan; a new plan cannot start retired. Omit to leave selling unchanged. */
+            active?: boolean;
+            /** @description Vehicle categories the plan will cover: drivers can only buy or renew a plan covering their vehicle. */
+            vehicle_types: components["schemas"]["VehicleType"][];
+            /** @description Required for a new plan (no code). */
+            name?: string;
+            /** @description Optional internal note only for the current canonical Super Administrator. Other staff must supply at least 10 characters; rejection or suspension decisions retain required reasons. Purposes, verification evidence, confirmation and financial approval rules remain required. */
+            reason?: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            /** @description Changes the plan's code. Not allowed for a new plan, whose code is generated. */
+            new_code?: string | null;
+            /** @description Code of the published plan to change. Omit it to add a new plan, whose code the server generates. */
+            code?: string;
+            annual_price_minor: number;
+            benefits: components["schemas"]["PlanBenefitsInput"] | null;
+            grace_days: number | null;
+            /** @description Current version of the published plan; required with code. */
+            version?: number;
+            /** @description Open proposal to publish these terms through; its baseline becomes the current plan. */
+            draft_id?: string;
+            /** @description Current version of that proposal; required with draft_id. */
+            draft_version?: number;
+        };
         ConsolePlanProposal: {
+            /** @description True for an open proposal whose plan changed after it was drafted: it can no longer be published, submitted or approved as it stands. A Super Administrator may reject it or publish its terms through publish_plan_directly. */
+            outdated: boolean;
             /** @description Code the published plan takes on publication; null when the proposal keeps the code. */
             new_code: string | null;
             /** @description false retires the plan on publication (paid periods are kept); null leaves selling unchanged. */
@@ -14974,6 +15021,42 @@ export interface operations {
         responses: {
             /** @description Successful response. */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolePlanProposalResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    publish_plan_directly: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerOptionalPlanPublication"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

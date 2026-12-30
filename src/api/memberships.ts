@@ -17,7 +17,7 @@ const fields = { id, version, account_id: id, display_name: z.string(), account_
 const membership: z.ZodType<Membership> = z.object(fields);
 const policy = z.enum(['not_approved', 'pending', 'approved']);
 const plan: z.ZodType<MembershipPlan> = z.object({ id, version, code: planCode, name: z.string().min(1).max(80), vehicle_types: vehicleTypes, active: z.boolean(), annual_price_minor: integer, currency: z.literal('TZS'), benefits: z.record(z.string(), z.unknown()).nullable(), benefits_status: policy, grace_days: integer.max(365).nullable(), grace_status: policy , subscriber_count: integer });
-const proposal: z.ZodType<Proposal> = z.object({ id, version, code: planCode, name: z.string().nullable(), vehicle_types: vehicleTypes, active: z.boolean().nullable(), is_new: z.boolean(), status: z.enum(['draft', 'pending', 'approved', 'rejected', 'published']), requested_by: id, reviewed_by: id.nullable(), annual_price_minor: integer, currency: z.literal('TZS'), benefits: benefitList.nullable(), grace_days: integer.max(365).nullable(), request_hash: z.string().regex(/^[a-f0-9]{64}$/), created_at: date, updated_at: date , new_code: planCode.nullable() });
+const proposal: z.ZodType<Proposal> = z.object({ id, version, code: planCode, name: z.string().nullable(), vehicle_types: vehicleTypes, active: z.boolean().nullable(), is_new: z.boolean(), status: z.enum(['draft', 'pending', 'approved', 'rejected', 'published']), requested_by: id, reviewed_by: id.nullable(), annual_price_minor: integer, currency: z.literal('TZS'), benefits: benefitList.nullable(), grace_days: integer.max(365).nullable(), request_hash: z.string().regex(/^[a-f0-9]{64}$/), created_at: date, updated_at: date , new_code: planCode.nullable(), outdated: z.boolean() });
 const pagination = z.object({ page: version, last_page: version, per_page: version.max(100), total: integer });
 function parse<T>(schema: z.ZodType<T>, value: unknown): T { const result = schema.safeParse(value); if (!result.success) throw new StaffAuthError(0, 'unavailable'); return result.data; }
 const base = '/api/v1/admin/console';
@@ -43,6 +43,16 @@ export async function saveProposal(id: string | null, fields: ProposalFields, co
   const named = fields.name === undefined ? {} : { name: fields.name };
   const body = id ? { version: command.version, reason: command.reason, confirmed: command.confirmed, ...named, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days, vehicle_types: fields.vehicle_types, ...(fields.active === undefined ? {} : { active: fields.active }), ...(fields.new_code === undefined ? {} : { new_code: fields.new_code }) } : { ...(fields.code === undefined ? {} : { code: fields.code }), ...named, annual_price_minor: fields.annual_price_minor, benefits: fields.benefits, grace_days: fields.grace_days, vehicle_types: fields.vehicle_types, ...(fields.active === undefined ? {} : { active: fields.active }), ...(fields.new_code ? { new_code: fields.new_code } : {}), reason: command.reason, confirmed: command.confirmed };
   return parse(z.object({ data: proposal }), await staffRequest(`${base}/membership-plan-drafts${id ? `/${encodeURIComponent(id)}` : ''}`, body, undefined, false, key, id ? 'PATCH' : 'POST')).data;
+}
+/**
+ * Super Administrator only (API enforced): records, approves and publishes the terms together, or saves nothing.
+ * `planVersion` is the published plan's version when the editor opened; `draft` names an open proposal to publish the terms through.
+ */
+export async function publishPlanDirectly(fields: ProposalFields, planVersion: number | null, draft: Proposal | null, command: components['schemas']['ConfirmedVersion'], key: string) {
+  const { code, new_code: newCode, name, active, ...terms } = fields;
+  const body = { ...terms, ...(code === undefined || planVersion === null ? {} : { code, version: planVersion }), ...(name === undefined ? {} : { name }), ...(active === undefined ? {} : { active }), ...(newCode ? { new_code: newCode } : {}),
+    ...(draft ? { draft_id: draft.id, draft_version: draft.version } : {}), reason: command.reason, confirmed: command.confirmed };
+  return parse(z.object({ data: proposal }), await staffRequest(`${base}/membership-plan-drafts/direct`, body, undefined, false, key)).data;
 }
 export type ProposalAction = 'submit' | 'review' | 'publish';
 export async function actOnProposal(record: Proposal, action: ProposalAction, command: components['schemas']['ConfirmedVersion'], key: string, decision: 'approve' | 'reject' = 'approve') { return parse(z.object({ data: proposal }), await staffRequest(`${base}/membership-plan-drafts/${encodeURIComponent(record.id)}/${action}`, action === 'review' ? { ...commandBody(command), decision, request_hash: record.request_hash } : commandBody(command), undefined, false, key)).data; }
