@@ -13,7 +13,7 @@ async function confirm(page: Page) {
   const dialog = page.locator('dialog.confirm-dialog').filter({ has: page.locator('textarea') });
   await dialog.locator('textarea').fill('Fictional user lost their password');
   await dialog.locator('input[type=checkbox]').check();
-  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Send', exact: true }).click();
   await page.getByLabel('Current password', { exact: true }).fill('Fictional-Password1234!');
   await page.getByRole('button', { name: 'Verify and continue' }).click();
 }
@@ -22,13 +22,14 @@ test('super admin sends a reset link to a member after confirmation and fresh pr
   const state = await mockStaffManagement(page, { superAdmin: true, members: true });
   await page.goto('/administration/access?tab=users');
   await choose(page, 'Fictional rider member');
-  const dialog = page.getByRole('dialog', { name: 'Send password reset link', exact: true });
-  await expect(dialog.getByRole('heading')).toHaveText('Send password reset link');
-  await expect(dialog).toContainText('Fictional rider member gets an email link that works once, for 60 minutes.');
+  const dialog = page.getByRole('dialog', { name: 'Send password reset', exact: true });
+  await expect(dialog.getByRole('heading')).toHaveText('Send password reset');
+  await expect(dialog).toContainText(/Fictional rider member · .+ · ID 21/);
+  await expect(dialog.getByRole('textbox', { name: 'Reason', exact: true })).toHaveAttribute('aria-required', 'true');
   await expect(dialog.locator('input[type=password]')).toHaveCount(0);
   expect((await new AxeBuilder({ page }).include('dialog.confirm-dialog[open]').analyze()).violations).toEqual([]);
   await confirm(page);
-  await expect(page.getByRole('status').filter({ hasText: 'Password reset link sent to Fictional rider member.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Password reset link sent to Fictional rider member. It expires in 60 minutes.' })).toBeVisible();
   expect(state.passwordResets).toEqual([{ id: '21', version: 3 }]);
   expect(state.command).toEqual({ version: 3, reason: 'Fictional user lost their password', confirmed: true });
   expect(state.headers['idempotency-key']).toMatch(/^[a-f0-9-]{36}$/);
@@ -70,12 +71,12 @@ test('a server failure is explained in the open dialog and cancelling the passwo
   const dialog = page.locator('dialog.confirm-dialog').filter({ has: page.locator('textarea') });
   await dialog.locator('textarea').fill('Fictional user lost their password');
   await dialog.locator('input[type=checkbox]').check();
-  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Send', exact: true }).click();
   await page.getByLabel('Current password', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Cancel', exact: true }).last().click();
-  await expect(dialog.getByRole('button', { name: 'Confirm', exact: true })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Send', exact: true }).click();
   await page.getByLabel('Current password', { exact: true }).fill('Fictional-Password1234!');
   await page.getByRole('button', { name: 'Verify and continue' }).click();
   await expect(dialog.getByRole('alert')).toContainText('server had a problem');
