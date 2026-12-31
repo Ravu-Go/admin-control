@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useId, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createDeliveryTariff, deliveryFee, deliveryKeys, loadDeliveryTariffs, VEHICLES, withdrawDeliveryTariff, type DeliveryTariff, type DeliveryTariffs, type TariffFields } from '../../api/deliveries';
@@ -72,7 +73,7 @@ export function DeliveryTariffsPanel() {
     {canManage && active.includes(tariff) && <div className="mobile-item-actions"><Button kind="ghost" onClick={() => { setNotice(''); setEditing(draftFrom(tariff)); }}>{text('Change price', 'Badilisha bei')}</Button><Button kind="ghost" className="mobile-remove" onClick={() => { setNotice(''); setPending({ kind: 'withdraw', tariff }); }}>{text('Withdraw…', 'Ondoa…')}</Button></div>}
   </li>;
   return <div className="mobile-app-settings delivery-tariffs">
-    {notice && <p role="status" className="access-notice">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     <Panel title={title} info={text('The fee is the starting price plus distance and time, never below the lowest fee, rounded up to the next TZS 100. When an area has a price for both vehicles, motorcycles are used. A new price never changes an order already placed.', 'Ada ni bei ya kuanzia pamoja na umbali na muda, haishuki chini ya ada ya chini, na hupandishwa hadi TZS 100 inayofuata. Eneo likiwa na bei za vyombo vyote viwili, pikipiki hutumika. Bei mpya haibadilishi oda iliyokwishawekwa.')} className="mobile-panel">
       <div className="mobile-heading-row"><p className="mobile-lead">{text('What clients pay a RAVU driver for bringing a partner order. The driver keeps all of it.', 'Kiasi ambacho wateja humlipa dereva wa RAVU kwa kuleta oda ya mshirika. Dereva hubaki nacho chote.')}</p>
         {canManage && !editing && !!areas.length && <Button kind="secondary" icon="add" onClick={() => { setNotice(''); setEditing(emptyDraft((unpriced[0] ?? areas[0])?.code ?? '')); }}>{text('New price', 'Bei mpya')}</Button>}</div>

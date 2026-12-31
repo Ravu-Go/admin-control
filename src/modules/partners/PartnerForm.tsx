@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useRef, useState, lazy, Suspense } from 'react';
 import { Controller, useFieldArray, useForm, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -140,7 +141,7 @@ export function PartnerForm({ partner, onSaved, onCancel }: { partner?: Partner;
         {errors.reason && <span id="partner-reason-error" role="alert">{errors.reason.message}</span>}</label>
       <label className="partner-check"><input type="checkbox" {...register('confirmed')} disabled={isSubmitting}/>{text('I checked these details against the evidence.', 'Nimekagua taarifa hizi dhidi ya ushahidi.')}</label>
       {errors.confirmed && <span role="alert">{errors.confirmed.message}</span>}
-      {error && <p role="alert">{error}</p>}
+      {error && <ActionToast kind="error" message={error}/>}
       <div className="two-buttons"><Button type="button" kind="secondary" disabled={isSubmitting} onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button>
         <Button type="submit" disabled={isSubmitting}>{isSubmitting ? text('Saving…', 'Inahifadhi…') : editing ? text('Save changes', 'Hifadhi mabadiliko') : text('Save draft', 'Hifadhi rasimu')}</Button></div>
     </Panel>

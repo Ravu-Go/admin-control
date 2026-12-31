@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -38,7 +39,7 @@ export function ShopReviewScreen() {
     <PageHeader title={`${shop.name} · ${text('Merchant shop', 'Duka la mfanyabiashara')}`} subtitle={`${shop.business_category} · ${shop.contact_masked} · ${shop.address} · ${shop.area_code}`}
       above={<Breadcrumbs items={[{ label: text('Partners and offers', 'Washirika na ofa'), to: '/partners' }, { label: text('Merchant shops', 'Maduka ya wafanyabiashara'), to: '/partners?view=shops' }, { label: shop.name }]}/>}
       meta={<StatusBadge status={statusTone(shop.status)} label={shop.status === 'pending' ? text('Awaiting review', 'Inasubiri ukaguzi') : statusLabel(shop.status, text)}/>}/>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     <div className="partner-record-grid">
       <div className="partner-column">
         <RegistrationPanel record={shop} kind="shops" recordId={shop.id} version={shop.version}/>

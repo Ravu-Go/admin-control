@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -35,7 +36,7 @@ function AuditedDialog({ title, confirmLabel, submitLabel, busy, failure, reason
         {errors.reason && <span id={`${id}-reason-error`} role="alert">{errors.reason}</span>}</label>
       <label className="partner-check"><input type="checkbox" checked={confirmed} onChange={event => onConfirmed(event.target.checked)} disabled={busy}/>{confirmLabel}</label>
       {errors.confirmed && <span role="alert">{errors.confirmed}</span>}
-      {failure && <p role="alert">{failure}</p>}
+      {failure && <ActionToast kind="error" message={failure}/>}
       <div className="dialog-actions">
         <Button type="button" kind="secondary" disabled={busy} onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button>
         <Button type="submit" disabled={busy}>{busy ? text('Saving…', 'Inahifadhi…') : submitLabel}</Button>

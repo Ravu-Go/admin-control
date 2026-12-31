@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -242,7 +243,7 @@ export function Onboarding() {
     {shops.isPending ? <LoadingState previousTimestamp={null}/> : shops.isError ? <Failure error={shops.error} retry={() => void shops.refetch()}/>
       : <Panel title={text('Merchant shops awaiting review', 'Maduka yanayosubiri ukaguzi')}
         info={<p>{text('Shops merchants registered in the app, waiting for a staff decision.', 'Maduka yaliyosajiliwa na wafanyabiashara kwenye programu, yanayosubiri uamuzi wa mfanyakazi.')}</p>}>
-        {notice && <p role="status">{notice}</p>}
+        {notice && <ActionToast message={notice}/>}
         {shops.data.meta.pagination.total === 0
           ? <p className="onboarding-empty">{text('No merchant shops are waiting for review right now.', 'Hakuna maduka ya wafanyabiashara yanayosubiri ukaguzi kwa sasa.')}</p>
           : <>

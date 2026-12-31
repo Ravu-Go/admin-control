@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { CategoriesPanel } from './CategoriesPanel';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -120,7 +121,7 @@ function PartnerDirectory({ view }: { view: 'partners' | 'deleted' }) {
         {superAdmin && <p>{text('Delete all does the same for every partner in this list and keeps the ones with offers.', 'Futa wote hufanya hivyo kwa kila mshirika kwenye orodha hii na kuwabakiza wenye ofa.')}</p>}</>
       : <><p>{text('Partner identity, consent, contacts, TIN, licence and copy are verified before publication.', 'Utambulisho, ridhaa, mawasiliano, TIN, leseni na maandishi huthibitishwa kabla ya kuchapisha.')}</p>
         <p>{text('Disable hides a partner from members; Enable restores it. Delete archives it and keeps its history.', 'Kuzima humficha mshirika kwa wanachama; kuwasha humrejesha. Kufuta humhifadhi na kubakiza historia yake.')}</p></>}>
-    {notice && <p role="status" className="partner-notice">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     {view === 'deleted' && superAdmin && total > 0 && <div className="partner-directory-tools">
       <Button kind="danger" onClick={() => { setNotice(''); setClearing({ total }); }}>{text('Delete all permanently…', 'Futa wote kabisa…')}</Button>
     </div>}
@@ -259,7 +260,7 @@ function ShopDirectory() {
   if (result.isPending) return <LoadingState previousTimestamp={null}/>;
   if (result.isError) return <Failure error={result.error} retry={() => void result.refetch()}/>;
   return <Panel title={text('Merchant shops', 'Maduka ya wafanyabiashara')} info={<p>{text('Merchants register shops in the app. Pending shops are listed first, oldest first.', 'Wafanyabiashara husajili maduka kwenye programu. Maduka yanayosubiri yanaonyeshwa kwanza, ya zamani kwanza.')}</p>}>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     <DataTable rows={result.data.data} columns={columns} filterable={false} externalPagination pagination={result.data.meta.pagination} loading={result.isFetching} previousTimestamp={null}/>
     <p className="muted">{result.data.meta.pagination.total} {text('shops', 'maduka')}</p>
     <Pager page={page} last={result.data.meta.pagination.last_page} onPage={setPage} labels={pagerLabels(text)}/>

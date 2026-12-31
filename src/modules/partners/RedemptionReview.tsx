@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -85,7 +86,7 @@ function ReviewRecord({ row, unavailable, error, onReload, onDenied, onSaved }: 
       above={<Link to={`/partners/${encodeURIComponent(row.partner_id)}/offers?view=redemptions`}>← {text('Partner redemptions', 'Matumizi ya mshirika')}</Link>}
       meta={<StatusBadge status={row.status === 'confirmed' ? 'success' : row.status === 'rejected' || row.status === 'disputed' ? 'danger' : 'pending'} label={label(row.status, text)}/>}
       action={<Button kind="secondary" disabled={unavailable || !!action} onClick={onReload}>{text('Reload', 'Pakia upya')}</Button>}/>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     {!!error && <Failure error={error} retry={onReload}/>}
     {stale && <Panel title={text('Claim or receipt changed', 'Dai au risiti imebadilika')}><p role="alert">{text('Decisions are blocked. Reopen the claim and its current receipt before continuing.', 'Maamuzi yamezuiwa. Fungua dai na risiti yake ya sasa kabla ya kuendelea.')}</p><Link to={`/partners/redemptions/${encodeURIComponent(row.id)}`} reloadDocument>{text('Reopen current claim', 'Fungua dai la sasa')}</Link></Panel>}
     <div className="redemption-review-grid">

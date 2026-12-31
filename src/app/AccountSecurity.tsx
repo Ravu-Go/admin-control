@@ -1,3 +1,4 @@
+import { ActionToast } from '../design/ActionToast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KpiCard, Panel, StatusBadge } from '../design/components';
@@ -133,7 +134,7 @@ function PhoneEditor({ profile, onSaved, onExpired }: { profile: StaffProfile; o
       {profile.phone && <StatusBadge status={profile.phone_verified ? 'success' : 'pending'} label={t(profile.phone_verified ? 'phoneVerified' : 'phoneUnverified')}/>}
       {!open && <button type="button" className="button secondary" onClick={() => { setOpen(true); setSaved(false); }}>{t(profile.phone ? 'changePhone' : 'addPhone')}</button>}
     </div>
-    {saved && <p role="status" className="account-saved">{t('phoneSaved')}</p>}
+    {saved && <ActionToast message={t('phoneSaved')}/>}
     {open && !challenge && <form className="account-phone-form" onSubmit={event => void send(event)} aria-busy={busy}>
       <p className="account-field-help">{t('phoneChangeHelp')}</p>
       <label htmlFor="new-phone">{t('newPhone')}</label>
@@ -157,7 +158,7 @@ function PhoneEditor({ profile, onSaved, onExpired }: { profile: StaffProfile; o
         <button type="button" className="button secondary" disabled={busy} onClick={reset}>{t('cancel')}</button>
       </div>
     </form>}
-    {error && <p role="alert" className="login-error">{t(error)}</p>}
+    {error && <ActionToast kind="error" message={t(error)}/>}
   </div>;
 }
 

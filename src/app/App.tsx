@@ -1,3 +1,4 @@
+import { ActionToast } from '../design/ActionToast';
 import { NotificationsScreen } from '../modules/notifications/NotificationCenter';
 import { PaymentsScreen } from '../modules/payments/PaymentsScreen';
 import { SettingsPage } from '../modules/settings/SettingsPage';
@@ -64,7 +65,7 @@ function ReauthenticationPreview() {
   const [notice, setNotice] = useState('');
   return <Panel title={t('reauthPreview')} description={t('reauthPreviewCopy')} showDescription>
     <Button onClick={() => { setNotice(''); setOpen(true); }}>{t('reauthPreview')}</Button>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     {open && <IdentityVerificationDialog preview contextKey="fictional-preview" canVerify deadline={Infinity}
       actionLabel={t('reauthPreview')} verify={async () => {}} onCancel={() => setOpen(false)}
       onVerified={() => { setNotice(t('savedPreview')); setOpen(false); }}/>}
@@ -84,7 +85,7 @@ function Playground() {
     <div className="preview-intro"><strong>{t('preview')}</strong><p>{t('previewNote')}</p><Link to="/playground/states">A28 · {t('states')}</Link></div>
     <div className="playground-grid">
       <KpiCard label={t('componentTable')} value={null} detail={t('noFakeTotals')} context={t('preview')}/>
-      <Panel title={t('confirmTitle')}><Button onClick={() => setConfirming(true)}>{t('previewConfirm')}</Button>{notice && <p role="status">{notice}</p>}<KeyboardHints hints={[{ keys: '/', action: t('searchLabel') }, { keys: 'Esc', action: t('cancel') }, { keys: 'Ctrl+Enter', action: t('confirm') }]}/></Panel>
+      <Panel title={t('confirmTitle')}><Button onClick={() => setConfirming(true)}>{t('previewConfirm')}</Button>{notice && <ActionToast message={notice}/>}<KeyboardHints hints={[{ keys: '/', action: t('searchLabel') }, { keys: 'Esc', action: t('cancel') }, { keys: 'Ctrl+Enter', action: t('confirm') }]}/></Panel>
       <Panel title={t('componentTable')}><DataTable rows={exampleRecords} columns={columns} previousTimestamp="10 Oct 2026, 09:40 EAT"/></Panel>
       <Panel title={t('masked')}><MaskedField label={t('contact')} maskedValue="+255 *** *** 014" version={1} currentVersion={1}/></Panel>
       <Panel title={t('timeline')}><Timeline items={exampleTimeline.map(item => ({ ...item, title: t('exampleReceived'), detail: t('exampleQueued') }))}/></Panel>
@@ -98,7 +99,7 @@ function StatesPlayground() {
   const { t } = useTranslation();
   const [notice, setNotice] = useState('');
   const preview = () => setNotice(t('savedPreview'));
-  return <><div className="states-grid"><EmptyState onClear={preview}/><LoadingState previousTimestamp="09:40 EAT"/><ConnectionLostState draftRetained={false} onReconnect={preview}/><PermissionState onRequest={preview} onReload={preview}/></div>{notice && <p role="status">{notice}</p>}</>;
+  return <><div className="states-grid"><EmptyState onClear={preview}/><LoadingState previousTimestamp="09:40 EAT"/><ConnectionLostState draftRetained={false} onReconnect={preview}/><PermissionState onRequest={preview} onReload={preview}/></div>{notice && <ActionToast message={notice}/>}</>;
 }
 function NotConnected() {
   const { t } = useTranslation();

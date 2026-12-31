@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { BusinessType, PartnerCategory } from '../../api/partners';
@@ -36,8 +37,8 @@ export function CategoryDetailsDialog({ type, items, canManage, canMove, hint, n
       {type && <p className="category-view-meta">{text(`Added ${eatDate(type.created_at)}`, `Imeongezwa ${eatDate(type.created_at)}`)}</p>}
     </section>}
     {hint && <p role="alert" className="category-failure">{hint}</p>}
-    {notice && <p role="status" className="category-added">{notice}</p>}
-    {failure && <p role="alert" className="category-failure">{failure}</p>}
+    {notice && <ActionToast message={notice}/>}
+    {failure && <ActionToast kind="error" message={failure}/>}
     <h3 className="category-view-count">{text(`${items.length} business ${items.length === 1 ? 'type' : 'types'}`, `Aina ${items.length} za biashara`)}</h3>
     {items.length === 0
       ? <p className="muted">{text('No business types under this category yet.', 'Bado hakuna aina za biashara chini ya kundi hili.')}</p>

@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -32,7 +33,7 @@ export function ReviewFieldDialog({ field, onCancel, onSave }: { field: Extracti
       {form.formState.errors.reason&&<p id={`${id}-reason-error`} role="alert">{form.formState.errors.reason.message}</p>}
       <label className="checkbox"><input type="checkbox" {...form.register('confirmed')} disabled={form.formState.isSubmitting}/>{text('I checked this value against the captured document.','Nimekagua taarifa hii dhidi ya hati iliyopigwa picha.')}</label>
       {form.formState.errors.confirmed&&<p role="alert">{form.formState.errors.confirmed.message}</p>}
-      {failure!==null&&<p role="alert">{verificationError(failure,text)}</p>}
+      {failure!==null&&<ActionToast kind="error" message={verificationError(failure,text)}/>}
       <div className="dialog-actions"><Button kind="secondary" disabled={form.formState.isSubmitting} onClick={onCancel}>{text('Cancel','Ghairi')}</Button><Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting?text('Saving…','Inahifadhi…'):text('Confirm field','Thibitisha taarifa')}</Button></div>
     </form>
   </dialog>;

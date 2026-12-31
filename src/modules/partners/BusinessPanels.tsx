@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { RegistrationDocuments } from './RegistrationDocuments';
 import { DocumentChecklist, useUploads } from './DocumentStatus';
@@ -88,7 +89,7 @@ function LicenceViewer({ kind, recordId, version }: { kind: 'partners' | 'shops'
       <input id={`${kind}-licence-purpose`} value={purpose} onChange={event => setPurpose(event.target.value)} maxLength={500} disabled={busy}/></label>
     <label htmlFor={kind + '-licence-password'}>{text('Current password for the licence', 'Nenosiri la sasa la kufungua leseni')}
       <input id={kind + '-licence-password'} type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} disabled={busy}/></label>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionToast kind="error" message={error}/>}
     <Button type="button" kind="secondary" disabled={busy || !password || purpose.trim().length < 10} onClick={() => void open()}>{busy ? text('Opening…', 'Inafungua…') : text('Open licence document', 'Fungua hati ya leseni')}</Button>
     {preview && <div className="registration-document-preview">
       <Button kind="secondary" onClick={() => setPreview(null)}>{text('Close licence', 'Funga leseni')}</Button>

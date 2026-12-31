@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -71,7 +72,7 @@ export function OfferGovernance() {
         {selected !== null ? <Button kind="secondary" onClick={closeEditor}>← {text('All offers', 'Ofa zote')}</Button>
           : manage && <Button onClick={() => choose('new')}>{text('Add offer', 'Ongeza ofa')}</Button>}
         <Button kind="secondary" disabled={query.isFetching} onClick={() => { void query.refetch(); }}>{text('Reload', 'Pakia upya')}</Button></div>}</div>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     {query.isError && <Failure error={query.error} retry={() => { void query.refetch(); }}/>}
     {view === 'offers' && selected === null && <PartnerOfferList partner={data.partner} rows={data.drafts} canAdd={manage} onOpen={choose} onChanged={saved} onDenied={onDenied}/>}
     {view === 'offers' && selected !== null && <>
@@ -132,7 +133,7 @@ function OfferEditor({ partner, live, plans, unavailable, canCreate, onSaved, on
   const selectTier = (code: string, checked: boolean) => { const next = new Set(fields.eligible_plans ?? []); if (checked) next.add(code); else next.delete(code); set('eligible_plans', next.size ? [...next].sort() : null); };
   const tierChoices = [...plans, ...(fields.eligible_plans ?? []).filter(code => !plans.some(plan => plan.code === code)).map(code => ({ code, name: text('Unavailable tier', 'Daraja halipatikani') }))];
   return <>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     {stale && <Panel title={text('Offer or partner changed', 'Ofa au mshirika amebadilika')}><p>{text('Your unsaved edits are retained. Reload the current record before making another decision.', 'Marekebisho yako ambayo hayajahifadhiwa yamehifadhiwa hapa. Pakia rekodi ya sasa kabla ya kufanya uamuzi mwingine.')}</p><Button onClick={reload}>{text('Reload and discard local edits', 'Pakia na uondoe marekebisho ya hapa')}</Button></Panel>}
     <div className="offer-governance-grid">
       <Panel title={text('Offer draft', 'Rasimu ya ofa')} description={text('Preview what members will see', 'Hakiki wanachama watakachoona')}>
@@ -285,7 +286,7 @@ function PartnerOfferList({ partner, rows, canAdd, onOpen, onChanged, onDenied }
   ];
   const listing = text(' Partner requests that are not live yet, usually because the partner is not verified or the terms are incomplete, show as Waiting for staff: turn one into a proposal to finish it.', ' Maombi ya mshirika ambayo bado hayatumiki, kwa kawaida kwa sababu mshirika hajathibitishwa au masharti hayajakamilika, yanaonyeshwa kama Inasubiri wafanyakazi: yabadilishe kuwa pendekezo ili kuyakamilisha.');
   return <Panel title={text('Offers', 'Ofa')} description={(owner ? text('Added by tells Ravu entries apart from the partner\'s. Offers the partner published from the merchant app are listed as sent and staff do not publish them again. Offers Ravu staff draft follow the publishing procedure: as Super Administrator you publish them directly; every action is audited.', 'Imeongezwa na inatofautisha ofa za Ravu na za mshirika. Ofa ambazo mshirika alichapisha kutoka programu ya mfanyabiashara zinaorodheshwa kama zilivyotumwa na wafanyakazi hawazichapishi tena. Ofa zinazoandaliwa na wafanyakazi wa Ravu hufuata utaratibu wa uchapishaji: kama Msimamizi Mkuu unazichapisha moja kwa moja; kila hatua inarekodiwa.') : text('Added by tells Ravu entries apart from the partner\'s. Offers the partner published from the merchant app are listed as sent and staff do not publish them again. Offers Ravu staff draft are submitted as proposals and published after approval.', 'Imeongezwa na inatofautisha ofa za Ravu na za mshirika. Ofa ambazo mshirika alichapisha kutoka programu ya mfanyabiashara zinaorodheshwa kama zilivyotumwa na wafanyakazi hawazichapishi tena. Ofa zinazoandaliwa na wafanyakazi wa Ravu huwasilishwa kama mapendekezo na kuchapishwa baada ya kuidhinishwa.')) + listing}>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     {requests.isError && <p className="offer-caption" role="status">{text('Who published each offer could not be loaded. Reload to try again.', 'Imeshindikana kupakia aliyechapisha kila ofa. Pakia upya ujaribu tena.')}</p>}
     <DataTable rows={tableRows} columns={columns} scrollLabel={text('Partner offers table', 'Jedwali la ofa za mshirika')} filterable={false} externalPagination previousTimestamp={null}
       emptyMessage={canAdd ? text('No offers yet. Use Add offer to draft the first one.', 'Hakuna ofa bado. Tumia Ongeza ofa kuandaa ya kwanza.') : text('No offers yet.', 'Hakuna ofa bado.')}/>

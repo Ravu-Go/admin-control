@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -341,8 +342,8 @@ export function MobileAppSettings() {
   return <div className="mobile-app-settings">
     <p className="settings-lead">{text('What the RAVU app reads at launch. These are the same settings as the website’s Mobile app section; changes reach the app on its next launch.', 'Kile programu ya RAVU husoma inapofunguliwa. Ni mipangilio ileile ya sehemu ya Programu kwenye tovuti.')}</p>
     {!canManage && <p className="access-notice">{text('View only. Changing these settings needs the settings.manage permission.', 'Kusoma tu. Kubadilisha kunahitaji ruhusa ya settings.manage.')}</p>}
-    {notice && <p role="status" className="access-notice">{notice}</p>}
-    {failure && <div role="alert" className="access-notice settings-failure">{failure}<Button kind="secondary" onClick={() => { setFailure(''); void query.refetch(); }}>{text('Reload', 'Pakia upya')}</Button></div>}
+    {notice && <ActionToast message={notice}/>}
+    {failure && <ActionToast kind="error" message={failure} action={<Button kind="secondary" onClick={() => { setFailure(''); void query.refetch(); }}>{text('Reload', 'Pakia upya')}</Button>}/>}
     <div className="mobile-layout" key={data.version}>
       <MaintenancePanel data={data} canManage={canManage} text={text} ask={ask} sw={sw}/>
       <VersionsPanel data={data} canManage={canManage} text={text} ask={ask}/>

@@ -1,3 +1,4 @@
+import { ActionToast } from '../design/ActionToast';
 import { SosLiveProvider, useSosLive } from '../modules/sos/SosLive';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
@@ -34,7 +35,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
     </nav>
     <div className="sidebar-profile"><Icon name="shield" size={24}/><div><strong>{session?.role}</strong><small>{t('location')}</small></div></div>
     <button className="security-link" type="button" disabled={signingOut} onClick={() => { setSigningOut(true); setLogoutError(false); void signOutStaff().then(clear).catch(() => setLogoutError(true)).finally(() => setSigningOut(false)); }}><Icon name="logout"/>{t(signingOut ? 'signingOut' : 'signOut')}</button>
-    {logoutError && <p role="alert" className="logout-error">{t('logoutFailed')}</p>}
+    {logoutError && <ActionToast kind="error" message={t('logoutFailed')}/>}
     <small className="sidebar-footer">RAVU CONTROL CENTRE</small>
   </aside>;
 }

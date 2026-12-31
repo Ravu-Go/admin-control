@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -79,7 +80,7 @@ export function RejectionPanel({ document, disclosureId, active, onBack, onDecid
         <Panel className="verification-notice" title={text('Reject only this document','Kataa hati hii pekee')}><Icon name="shield" size={24}/><p>{text('Other approved documents remain approved. Account and membership status stay separate.','Hati nyingine zilizoidhinishwa hubaki hivyo. Hali ya akaunti na uanachama ni tofauti.')}</p></Panel>
         {preview&&<><label className="checkbox verification-final-check"><input type="checkbox" checked={confirmed} disabled={busy||!active} onChange={event=>setConfirmed(event.target.checked)}/>{text('I confirm rejection of only this document using the exact preview above.','Nathibitisha kukataa hati hii pekee kwa kutumia ujumbe kamili uliohakikiwa hapo juu.')}</label><p className="verification-caption">{text('Preview expires at','Hakiki inaisha saa')} {new Intl.DateTimeFormat('en-TZ',{timeZone:'Africa/Dar_es_Salaam',hour:'2-digit',minute:'2-digit'}).format(new Date(preview.expires_at))} EAT</p></>}
         {previewExpired&&<p role="alert">{text('This preview expired. Edit the draft and prepare a current preview.','Hakiki hii imeisha muda. Hariri rasimu na uandae hakiki mpya.')}</p>}
-        {failure!==null&&<p role="alert">{verificationError(failure,text)}</p>}
+        {failure!==null&&<ActionToast kind="error" message={verificationError(failure,text)}/>}
         <div className="verification-decision-actions"><Button kind="secondary" disabled={busy} onClick={onBack}>{text('Cancel · Esc','Ghairi · Esc')}</Button>
           {preview?<><Button kind="secondary" disabled={busy} onClick={()=>{setPreview(null);setConfirmed(false);}}>{text('Edit draft','Hariri rasimu')}</Button><Button kind="danger" disabled={busy||!active||!confirmed||previewExpired} onClick={()=>void reject()}>{busy?text('Recording…','Inarekodi…'):text('Confirm rejection · Ctrl+Enter','Thibitisha kukataa · Ctrl+Enter')}</Button></>
             :<Button type="submit" form="rejection-copy" disabled={busy||!active}>{busy?text('Preparing preview…','Inaandaa hakiki…'):text('Preview exact message','Hakiki ujumbe kamili')}</Button>}
