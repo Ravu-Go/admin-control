@@ -830,6 +830,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/console/verification/vehicle-inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List vehicles waiting for an inspection after a driver changed vehicle type.
+         * @description Pending and failed inspections, oldest request first. The driver cannot go online until the inspection passes.
+         */
+        get: operations["list_vehicle_inspections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/console/verification/vehicle-inspections/{account}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record whether a changed vehicle passed inspection.
+         * @description Bound to the driver profile version and the exact plate inspected. A failed inspection can be recorded again after repairs.
+         */
+        post: operations["record_vehicle_inspection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/console/verification/cases": {
         parameters: {
             query?: never;
@@ -6247,6 +6287,37 @@ export interface components {
         };
         VerificationDisclosureResponse: {
             data: components["schemas"]["VerificationDisclosure"];
+            meta: components["schemas"]["Meta"];
+        };
+        VehicleInspection: {
+            account_id: string;
+            version: number;
+            display_name: string;
+            /** @enum {string} */
+            status: "pending" | "passed" | "failed";
+            /** @enum {string} */
+            vehicle_type: "motorcycle" | "tuktuk" | "car";
+            vehicle_make: string | null;
+            vehicle_model: string | null;
+            vehicle_plate: string | null;
+            area_code: string | null;
+            requested_at: string | null;
+        };
+        VehicleInspectionDecision: {
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            version: number;
+            /** @enum {string} */
+            result: "passed" | "failed";
+            vehicle_plate: string;
+        };
+        list_vehicle_inspectionsResponse: {
+            data: components["schemas"]["VehicleInspection"][];
+            meta: components["schemas"]["Meta"];
+        };
+        record_vehicle_inspectionResponse: {
+            data: components["schemas"]["VehicleInspection"];
             meta: components["schemas"]["Meta"];
         };
         VerificationCaseSummary: {
@@ -13397,6 +13468,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["access_evidenceResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    list_vehicle_inspections: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["list_vehicle_inspectionsResponse"];
+                };
+            };
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            419: components["responses"]["Error419"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    record_vehicle_inspection: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Cookie-session CSRF proof. Never copied into logs or URLs. */
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleInspectionDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["record_vehicle_inspectionResponse"];
                 };
             };
             401: components["responses"]["Error401"];
