@@ -36,7 +36,7 @@ function schema(text: Text, editing: boolean, owner = false) {
     business_licence_number: z.string().trim().min(1, required).max(50), business_licence_expires_on: z.string().min(1, required),
     primary: z.number().int().min(0),
     locations: z.array(location).min(1, text('Add at least one location.', 'Ongeza angalau eneo moja.')).max(50),
-    reason: z.string().trim().min(owner ? 0 : 10, text('Enter at least 10 characters.', 'Weka angalau herufi 10.')).max(2000),
+    reason: z.string().trim().min(owner ? 0 : 6, text('Enter at least 6 characters.', 'Weka angalau herufi 6.')).max(2000),
     confirmed: z.literal(true, { error: text('Confirm before saving.', 'Thibitisha kabla ya kuhifadhi.') }),
   });
 }

@@ -24,7 +24,7 @@ export function RejectionPanel({ document, disclosureId, active, onBack, onDecid
   const alive=useRef(false);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
   const guard=useRef(false);const previewKey=useRef<{json:string;id:string}|null>(null);const decisionKey=useRef<string|null>(null);
-  const schema=z.object({reason_code:z.enum(rejectionReasons), reason:z.string().trim().min(10,text('Add a specific reason of at least 10 characters.','Ongeza sababu maalum ya angalau herufi 10.')).max(2000),
+  const schema=z.object({reason_code:z.enum(rejectionReasons), reason:z.string().trim().min(6,text('Add a specific reason of at least 6 characters.','Ongeza sababu maalum ya angalau herufi 6.')).max(2000),
     en:z.string().trim().min(10,text('Review the complete English message.','Kagua ujumbe kamili wa Kiingereza.')).max(2000),sw:z.string().trim().min(10,text('Review the complete Swahili message.','Kagua ujumbe kamili wa Kiswahili.')).max(2000),
     reviewed_en:z.boolean().refine(Boolean,text('Confirm the English copy.','Thibitisha ujumbe wa Kiingereza.')),reviewed_sw:z.boolean().refine(Boolean,text('Confirm the Swahili copy.','Thibitisha ujumbe wa Kiswahili.'))});
   type Values=z.infer<typeof schema>;

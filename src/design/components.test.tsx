@@ -22,6 +22,18 @@ describe('controlled actions', () => {
     rerender(<StaffAuthority.Provider value={false}><ConfirmDialog reasonOptional title="Publish programme" version={1} currentVersion={1} canConfirm onConfirm={handler} onCancel={vi.fn()}/></StaffAuthority.Provider>);
     await user.click(screen.getByRole('button', { name: 'Confirm' })); expect(handler).not.toHaveBeenCalled();
   });
+  it('requires six trimmed reason characters, not ten', async () => {
+    const user = userEvent.setup(); const handler = vi.fn().mockResolvedValue(undefined);
+    render(<ConfirmDialog title="Review" version={1} currentVersion={1} canConfirm onConfirm={handler} onCancel={vi.fn()}/>);
+    await user.type(screen.getByRole('textbox'), 'Reset');
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(handler).not.toHaveBeenCalled();
+    await user.clear(screen.getByRole('textbox'));
+    await user.type(screen.getByRole('textbox'), 'Access');
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(handler).toHaveBeenCalledWith(expect.objectContaining({ reason: 'Access', confirmed: true })));
+  });
   it('blocks stale versions and permission loss', async () => {
     const handler = vi.fn();
     const { rerender } = render(<ConfirmDialog title="Review" version={3} currentVersion={4} canConfirm onConfirm={handler} onCancel={vi.fn()}/>);

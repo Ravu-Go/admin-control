@@ -63,7 +63,7 @@ export function AddBusinessTypeDialog({ type, onCancel, onAdded }: { type?: Busi
     const found: typeof errors = {};
     if (!values.name.trim()) found.name = required;
     if (!values.name_sw.trim()) found.name_sw = required;
-    if (values.reason.trim().length < 10) found.reason = text('Enter at least 10 characters.', 'Weka angalau herufi 10.');
+    if (values.reason.trim().length < 6) found.reason = text('Enter at least 6 characters.', 'Weka angalau herufi 6.');
     if (!values.confirmed) found.confirmed = text('Confirm before saving.', 'Thibitisha kabla ya kuhifadhi.');
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -118,7 +118,7 @@ export function ChangeBusinessTypeDialog({ category, types, onCancel, onChanged 
     const found: typeof errors = {};
     if (!typeId) found.type = text('Choose a category.', 'Chagua kundi.');
     else if (typeId === category.business_type_id) found.type = text('Choose a different category.', 'Chagua kundi tofauti.');
-    if (reason.trim().length < 10) found.reason = text('Enter at least 10 characters.', 'Weka angalau herufi 10.');
+    if (reason.trim().length < 6) found.reason = text('Enter at least 6 characters.', 'Weka angalau herufi 6.');
     if (!confirmed) found.confirmed = text('Confirm before saving.', 'Thibitisha kabla ya kuhifadhi.');
     setErrors(found);
     if (Object.keys(found).length) return;

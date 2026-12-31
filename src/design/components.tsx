@@ -95,7 +95,7 @@ export function ConfirmDialog({ title, description, version, currentVersion, can
   const submission = useRef<{ fingerprint: string; id: string } | null>(null);
   const inFlight = useRef(false);
   const id = useId();
-  const schema = z.object({ reason: z.string().trim().min(optional ? 0 : 10, t('reasonError')).max(reasonLimit), confirmed: z.boolean().refine(value => value, t('confirmedError')) });
+  const schema = z.object({ reason: z.string().trim().min(optional ? 0 : 6, t('reasonError')).max(reasonLimit), confirmed: z.boolean().refine(value => value, t('confirmedError')) });
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { reason: initialReason, confirmed: false } });
   const stale = currentVersion !== openedVersion;
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);

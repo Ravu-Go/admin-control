@@ -121,7 +121,7 @@ function StepForm({ partner, step, onCancel, onSaved }: { partner: Partner; step
   const [busy, setBusy] = useState(false);
   const command = useRef<{ json: string; key: string } | null>(null);
   const build = (): PartnerStep | string => {
-    if ((!session?.is_super_admin || step === 'review' && decision === 'reject') && reason.trim().length < 10) return text('Enter a reason of at least 10 characters.', 'Weka sababu ya angalau herufi 10.');
+    if ((!session?.is_super_admin || step === 'review' && decision === 'reject') && reason.trim().length < 6) return text('Enter a reason of at least 6 characters.', 'Weka sababu ya angalau herufi 6.');
     if (!confirmed) return text('Confirm before continuing.', 'Thibitisha kabla ya kuendelea.');
     const base = { version: partner.version, confirmed: true as const, reason: reason.trim() };
     switch (step) {
@@ -184,7 +184,7 @@ function LicenceUpload({ partner, onCancel, onSaved }: { partner: Partner; onCan
     event.preventDefault();
     if (!file) { setError(text('Choose a PDF or image file.', 'Chagua faili la PDF au picha.')); return; }
     if (file.size > 5 * 1024 * 1024) { setError(text('The file must be at most 5 MB.', 'Faili lisizidi MB 5.')); return; }
-    if ((!session?.is_super_admin && reason.trim().length < 10) || !confirmed) { setError(text('Enter a reason of at least 10 characters and confirm.', 'Weka sababu ya angalau herufi 10 na uthibitishe.')); return; }
+    if ((!session?.is_super_admin && reason.trim().length < 6) || !confirmed) { setError(text('Enter a reason of at least 6 characters and confirm.', 'Weka sababu ya angalau herufi 6 na uthibitishe.')); return; }
     setBusy(true); setError('');
     try { onSaved(await uploadPartnerLicence(partner.id, { version: partner.version, confirmed: true, reason: reason.trim() }, file, key.current)); }
     catch (failure) {
