@@ -84,8 +84,8 @@ export function KeyboardHints({ hints }: { hints: { keys: string; action: string
 }
 
 export interface ConfirmedCommand { version: number; reason: string; confirmed: true; idempotencyKey: string }
-export function ConfirmDialog({ title, description, version, currentVersion, canConfirm = false, reasonOptional = false, reasonLimit = 2000, initialReason = '', confirmKind = 'primary', onCancel, onConfirm }: {
-  title: string; /** What will happen, shown under the title and read with it. */ description?: ReactNode; version: number; currentVersion: number; canConfirm?: boolean; reasonOptional?: boolean; reasonLimit?: number; initialReason?: string; confirmKind?: ButtonKind; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
+export function ConfirmDialog({ title, description, version, currentVersion, canConfirm = false, reasonOptional = false, reasonLimit = 2000, initialReason = '', confirmKind = 'primary', compact, onCancel, onConfirm }: {
+  title: string; /** Short layout with its own wording, for a routine action that needs little explanation. */ compact?: { reason: string; check: string; confirm: string }; /** What will happen, shown under the title and read with it. */ description?: ReactNode; version: number; currentVersion: number; canConfirm?: boolean; reasonOptional?: boolean; reasonLimit?: number; initialReason?: string; confirmKind?: ButtonKind; onCancel: () => void; onConfirm: (command: ConfirmedCommand) => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
   const optional = useOwnerAuthority() && reasonOptional;
@@ -107,17 +107,17 @@ export function ConfirmDialog({ title, description, version, currentVersion, can
     if (submission.current?.fingerprint !== fingerprint) submission.current = { fingerprint, id: crypto.randomUUID() };
     try { await onConfirm({ version: openedVersion, reason: values.reason, confirmed: true, idempotencyKey: submission.current.id }); } catch (error) { if (!(error instanceof ConfirmCancelled)) setFailure({ error }); } finally { inFlight.current = false; }
   };
-  return <dialog ref={dialog} aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-description` : undefined} onCancel={event => { event.preventDefault(); if (!inFlight.current) onCancel(); }} className="confirm-dialog">
+  return <dialog ref={dialog} aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-description` : undefined} onCancel={event => { event.preventDefault(); if (!inFlight.current) onCancel(); }} className={`confirm-dialog${compact ? ' compact' : ''}`}>
     <form noValidate onSubmit={event => void form.handleSubmit(confirmValues)(event)} onKeyDown={event => { if (event.ctrlKey && event.key === 'Enter') { event.preventDefault(); event.currentTarget.requestSubmit(); } }}>
       <h2 id={`${id}-title`}>{title}</h2>
       {description && <div id={`${id}-description`}>{description}</div>}
       {!canConfirm && <p role="alert">{t('permissionDenied')}</p>}{stale && <p role="alert">{t('stale')}</p>}
-      <label htmlFor={`${id}-reason`}>{optional ? (i18n.resolvedLanguage?.startsWith('sw') ? 'Maelezo · hiari' : 'Note · optional') : t('reason')}</label><textarea className="resize-none" disabled={form.formState.isSubmitting} id={`${id}-reason`} maxLength={reasonLimit} {...form.register('reason')} aria-invalid={!!form.formState.errors.reason} aria-describedby={form.formState.errors.reason ? `${id}-reason-error` : undefined}/>
+      <label htmlFor={`${id}-reason`}>{optional ? (i18n.resolvedLanguage?.startsWith('sw') ? 'Maelezo · hiari' : 'Note · optional') : compact?.reason ?? t('reason')}</label><textarea className="resize-none" disabled={form.formState.isSubmitting} id={`${id}-reason`} maxLength={reasonLimit} {...form.register('reason')} aria-required={compact ? !optional : undefined} aria-invalid={!!form.formState.errors.reason} aria-describedby={form.formState.errors.reason ? `${id}-reason-error` : undefined}/>
       {form.formState.errors.reason && <p id={`${id}-reason-error`} role="alert">{form.formState.errors.reason.message}</p>}
-      <label className="checkbox"><input type="checkbox" disabled={form.formState.isSubmitting} {...form.register('confirmed')}/>{t('confirmCheck')}</label>
+      <label className="checkbox"><input type="checkbox" disabled={form.formState.isSubmitting} {...form.register('confirmed')}/>{compact?.check ?? t('confirmCheck')}</label>
       {form.formState.errors.confirmed && <p role="alert">{form.formState.errors.confirmed.message}</p>}
       {failure && <ActionToast kind="error" message={confirmFailure(failure.error, !!i18n.resolvedLanguage?.startsWith('sw')) ?? t('confirmFailed')}/>}
-      <div className="dialog-actions"><Button kind="secondary" disabled={form.formState.isSubmitting} onClick={()=>{if(!inFlight.current)onCancel();}}>{t('cancel')}</Button><Button type="submit" kind={confirmKind} disabled={!canConfirm || stale || form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'submitted' : 'confirm')}</Button></div>
+      <div className="dialog-actions"><Button kind="secondary" disabled={form.formState.isSubmitting} onClick={()=>{if(!inFlight.current)onCancel();}}>{t('cancel')}</Button><Button type="submit" kind={confirmKind} disabled={!canConfirm || stale || form.formState.isSubmitting}>{form.formState.isSubmitting ? t('submitted') : compact?.confirm ?? t('confirm')}</Button></div>
     </form>
   </dialog>;
 }

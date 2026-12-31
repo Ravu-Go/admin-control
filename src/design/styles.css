@@ -404,3 +404,9 @@ td:has(> .row-actions:only-child) { width: 1%; white-space: nowrap; }
 .confirm-dialog > form > .dialog-actions, .confirm-dialog > .dialog-actions { display: flex; gap: 10px; flex-wrap: nowrap; margin-top: 24px; }
 .confirm-dialog > form > .dialog-actions > .button, .confirm-dialog > .dialog-actions > .button { flex: 1 1 0; min-width: 0; height: 44px; min-height: 44px; border-radius: 12px; }
 @media (max-width: 380px) { .confirm-dialog > form > .dialog-actions, .confirm-dialog > .dialog-actions { flex-direction: column-reverse; } }
+.confirm-dialog.compact { width: min(380px, calc(100vw - 32px)); padding: 24px; }
+.confirm-dialog.compact > form > h2 { margin-bottom: 4px; text-align: left; }
+.confirm-dialog.compact > form > textarea { min-height: 44px; padding: 11px 14px; line-height: 20px; }
+.confirm-dialog.compact .checkbox { align-items: center; padding: 0; background: none; }
+.confirm-dialog.compact > form > p[role=alert] { text-align: left; }
+.confirm-dialog.compact > form > .dialog-actions { margin-top: 20px; }
