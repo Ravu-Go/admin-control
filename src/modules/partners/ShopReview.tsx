@@ -78,7 +78,7 @@ function ReviewForm({ shop, onSaved }: { shop: ConsoleShop; onSaved: (shop: Cons
   const command = useRef<{ json: string; key: string } | null>(null);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!(session?.is_super_admin && decision === 'approve') && reason.trim().length < 10) { setError(text('Enter a reason of at least 10 characters.', 'Weka sababu ya angalau herufi 10.')); return; }
+    if (!(session?.is_super_admin && decision === 'approve') && reason.trim().length < 6) { setError(text('Enter a reason of at least 6 characters.', 'Weka sababu ya angalau herufi 6.')); return; }
     if (decision === 'approve' && evidence.trim().length < 10) { setError(text('Describe the evidence checked (at least 10 characters).', 'Eleza ushahidi uliokaguliwa (angalau herufi 10).')); return; }
     if (!confirmed) { setError(text('Confirm before continuing.', 'Thibitisha kabla ya kuendelea.')); return; }
     const payload = { version: shop.version, confirmed: true as const, reason: reason.trim(), decision, evidence: evidence.trim() || null };

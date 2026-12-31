@@ -64,7 +64,7 @@ function NameForm({ account, onCancel, onSaved }: { account: AccountDetail; onCa
   const keyFor = useCommandKey();
   const schema = z.object({
     name: z.string().trim().min(2, text('Enter the full name.', 'Weka jina kamili.')).max(120).regex(/^[\p{L}\p{M}][\p{L}\p{M}\s.'-]*$/u, text('Use letters, spaces, apostrophes, hyphens and dots only.', 'Tumia herufi, nafasi, apostrofi, vistari na nukta pekee.')),
-    reason: z.string().trim().min(10, text('Enter at least 10 characters.', 'Weka angalau herufi 10.')).max(2000),
+    reason: z.string().trim().min(6, text('Enter at least 6 characters.', 'Weka angalau herufi 6.')).max(2000),
   });
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { name: '', reason: '' } });
   const [error, setError] = useState('');
@@ -98,7 +98,7 @@ function ContactForm({ account, onCancel, onSaved }: { account: AccountDetail; o
   const schema = z.object({
     phone: z.string().trim().refine(value => value === '' || /^\+255[67][0-9]{8}$/.test(canonicalPhone(value)), text('Use a Tanzanian mobile number, such as +255 712 345 678.', 'Tumia namba ya simu ya Tanzania, mfano +255 712 345 678.')),
     email: z.string().trim().refine(value => value === '' || z.email().safeParse(value).success, text('Enter a valid email address.', 'Weka barua pepe sahihi.')),
-    reason: z.string().trim().min(10, text('Enter at least 10 characters.', 'Weka angalau herufi 10.')).max(2000),
+    reason: z.string().trim().min(6, text('Enter at least 6 characters.', 'Weka angalau herufi 6.')).max(2000),
     evidence: z.string().trim().min(1, text('Enter the case where the member proved who they are.', 'Weka kesi ambapo mwanachama alithibitisha utambulisho wake.')).max(100).regex(/^[A-Za-z0-9_.:-]*$/, text('Use an internal case ID, not personal data or a URL.', 'Tumia ID ya kesi ya ndani, si taarifa binafsi au URL.')),
     confirmed: z.boolean().refine(value => value, text('Confirm before continuing.', 'Thibitisha kabla ya kuendelea.')),
   }).refine(values => values.phone !== '' || values.email !== '', { path: ['phone'], message: text('Enter a new phone number, a new email, or both.', 'Weka namba mpya ya simu, barua pepe mpya, au vyote.') });

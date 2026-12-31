@@ -13,7 +13,7 @@ export function ReviewFieldDialog({ field, onCancel, onSave }: { field: Extracti
   const [failure,setFailure]=useState<unknown>(null);
   const isDate=['issued_on','expires_on','licence_expiry'].includes(field.field);
   const schema=z.object({value:z.string().trim().min(1,text('Enter the value shown in the evidence.','Weka taarifa inayoonekana kwenye ushahidi.')).max(255).refine(value=>!isDate||z.iso.date().safeParse(value).success,text('Use YYYY-MM-DD.','Tumia YYYY-MM-DD.')),
-    reason:z.string().trim().min(10,text('Explain what you checked (at least 10 characters).','Eleza ulichokagua (angalau herufi 10).')).max(2000),confirmed:z.boolean().refine(Boolean,text('Confirm that you checked the captured document.','Thibitisha kuwa umekagua hati iliyopigwa picha.'))});
+    reason:z.string().trim().min(6,text('Explain what you checked (at least 6 characters).','Eleza ulichokagua (angalau herufi 6).')).max(2000),confirmed:z.boolean().refine(Boolean,text('Confirm that you checked the captured document.','Thibitisha kuwa umekagua hati iliyopigwa picha.'))});
   const form=useForm<z.infer<typeof schema>>({resolver:zodResolver(schema),defaultValues:{value:field.extracted_value??'',reason:'',confirmed:false}});
   useEffect(()=>{const element=dialog.current;const previous=document.activeElement;element?.showModal();return()=>{element?.close();if(previous instanceof HTMLElement&&previous.isConnected)previous.focus();};},[]);
   const save=async(values:z.infer<typeof schema>)=>{
