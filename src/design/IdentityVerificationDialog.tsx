@@ -1,3 +1,4 @@
+import { ActionToast } from './ActionToast';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -71,7 +72,7 @@ export function IdentityVerificationDialog<T>({ contextKey, canVerify, deadline,
       {blocked && <p role="alert">{t(!canVerify ? 'permissionDenied' : expired ? 'loginExpired' : 'stale')}</p>}
       <label htmlFor={`${id}-password`}>{t(preview ? 'examplePassword' : 'currentPassword')}</label><PasswordInput id={`${id}-password`} autoFocus autoComplete={preview ? 'off' : 'current-password'} maxLength={512} {...form.register('password')} aria-invalid={!!form.formState.errors.password} aria-describedby={form.formState.errors.password ? `${id}-password-error` : undefined}/>
       {form.formState.errors.password && <p id={`${id}-password-error`} className="field-error" role="alert">{form.formState.errors.password.message}</p>}
-      {error && !blocked && <p role="alert">{t(error)}</p>}
+      {error && !blocked && <ActionToast kind="error" message={t(error)}/>}
       <div className="dialog-actions"><Button kind="secondary" onClick={cancel}>{t('cancel')}</Button><Button type="submit" disabled={blocked || busy || form.formState.isSubmitting}>{t(busy || form.formState.isSubmitting ? 'verifying' : 'verifyAndContinue')}</Button></div>
     </form>
   </dialog>;

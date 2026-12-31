@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import type { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '../../design/DataTable';
 import { RowActions } from '../../design/RowActions';
@@ -70,7 +71,7 @@ export function StaffAccessPage(props: Props) {
       action={allowed ? <Button icon="user-plus" disabled={!manage} onClick={() => showEditor({ kind: 'invite' })}>{tr(props.isSuperAdmin ? 'Add admin or staff…' : 'Invite staff…')}</Button> : undefined}
       tabs={allowed ? <Tabs idPrefix="access" label={tr("Staff administration")} value={tab} onChange={id => setTab(id as AccessTab)} items={tabIds.map(id => ({ id, label: tabLabels[id], count: id === 'requests' ? props.pendingRequests : undefined }))}/> : undefined}/>
     {!allowed ? <Panel title={tr("Access unavailable")}><p>{tr("You need permission to view staff administration.")}</p><Button kind="secondary" onClick={props.onReload}>{tr("Reload permissions")}</Button></Panel> : <>
-      {notice && <p role="status" className="access-notice">{notice}</p>}
+      {notice && <ActionToast message={notice}/>}
       {props.error ? <Panel title={tr("Staff administration unavailable")}><p role="alert">{props.error}</p><Button kind="secondary" onClick={props.onReload}>{tr("Try again")}</Button></Panel> : props.loading ? <Panel title={tr("Loading staff administration")}><p role="status">{tr("Retrieving current permissions and records…")}</p></Panel> :
       <TabPanel idPrefix="access" id={tab}>
         {tab === 'roles' && <Panel title={tr("Role capability matrix")} info={<><p>{tr(props.isSuperAdmin ? "Role changes apply immediately. Reassign affected staff." : "Role changes need independent approval. Reassign affected staff.")}</p>{props.isSuperAdmin && <p>{tr('Your granted capabilities apply globally. The protected owner role prevents accidental self-lockout.')}</p>}</>}>

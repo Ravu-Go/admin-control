@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -73,7 +74,7 @@ export function AddCategoryDialog({ initialName, initialTypeId = '', onCancel, o
         {errors.reason && <span id={`${id}-reason-error`} role="alert">{errors.reason}</span>}</label>
       <label className="partner-check"><input type="checkbox" checked={values.confirmed} onChange={set('confirmed')} disabled={busy}/>{text('I checked this business type is not already listed.', 'Nimehakiki aina hii ya biashara haipo tayari.')}</label>
       {errors.confirmed && <span role="alert">{errors.confirmed}</span>}
-      {failure && <p role="alert">{failure}</p>}
+      {failure && <ActionToast kind="error" message={failure}/>}
       <div className="dialog-actions">
         <Button type="button" kind="secondary" disabled={busy} onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button>
         <Button type="submit" disabled={busy}>{busy ? text('Saving…', 'Inahifadhi…') : text('Add business type', 'Ongeza aina ya biashara')}</Button>

@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -71,7 +72,7 @@ export function MembershipDrafts() {
     above={<Breadcrumbs items={[{ label: text('Memberships', 'Uanachama'), to: '/memberships' }, { label: text('Plan proposals', 'Mapendekezo ya mipango') }]}/>}
     subtitle={owner ? text('As a Super Administrator you add or change plans directly: your change goes live as soon as you confirm it. Proposals from other staff wait below.', 'Kama Msimamizi Mkuu unaongeza au kubadilisha mipango moja kwa moja: mabadiliko yanaanza mara unapothibitisha. Mapendekezo ya wafanyakazi wengine yanasubiri hapa chini.')
       : text('Save a proposal and submit it. A Super Administrator reviews it before it is published. Paid periods are never changed.', 'Hifadhi pendekezo na uliwasilishe. Msimamizi Mkuu hulikagua kabla ya kuchapishwa. Vipindi vilivyolipiwa havibadilishwi.')}/>
-    {notice && <p role="status" className="category-added">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     {plans.isPending || proposals.isPending ? <LoadingState previousTimestamp={null}/> : plans.isError || proposals.isError ? <MembershipFailure retry={() => { void plans.refetch(); void proposals.refetch(); }}/> : <>
       {canManage && !editor && <div className="proposal-start">
         <Button onClick={() => open({ plan: null, draft: null })}>{text('New plan', 'Mpango mpya')}</Button>

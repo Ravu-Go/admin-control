@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -92,7 +93,7 @@ function Record({ id }: { id: string }) {
   return <div className="referrals-screen reward-record">
     <PageHeader title={text(`Reward request for ${reward.referral_reference}`, `Ombi la zawadi la ${reward.referral_reference}`)} subtitle={text('Reward approval and financial safeguards', 'Idhini ya zawadi na kinga za kifedha')} above={<Breadcrumbs items={[{ label: text('Refer and earn', 'Alika na upate'), to: '/referrals?view=rewards' }, { label: reward.referral_reference }]}/>}/>
     <div className="referral-investigation-status"><RewardStatusBadge status={reward.status}/><Button kind="secondary" disabled={result.isFetching} onClick={() => void result.refetch()}>{text('Reload request', 'Pakia ombi tena')}</Button></div>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     <div className="referral-investigation-grid">
       <Panel title={text('Requested reward', 'Zawadi iliyoombwa')}>
         <dl className="referral-investigation-facts">
@@ -138,7 +139,7 @@ export function RequestRewardPanel({ referralId, referralVersion, qualified, rew
   const available = qualified && ['not_requested'].includes(rewardStatus);
   const valid = available && programme !== undefined && evidence.length === 2;
   return <Panel title={text('Request reward', 'Omba zawadi')}>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     {!qualified ? <p>{text('Rewards can be requested once this referral is confirmed as qualified.', 'Zawadi zinaweza kuombwa mwaliko huu ukishathibitishwa kustahiki.')}</p>
       : !available ? <p>{text('A reward request or entry already exists for this referral.', 'Ombi au ingizo la zawadi tayari lipo kwa mwaliko huu.')} <Link to="/referrals?view=rewards">{text('Open reward approvals', 'Fungua idhini za zawadi')}</Link></p>
       : eligible.length === 0 ? <p>{text('No published, independently approved credit programme is available.', 'Hakuna mpango wa salio uliochapishwa na kuidhinishwa kwa kujitegemea.')}</p>

@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -86,7 +87,7 @@ function NameForm({ account, onCancel, onSaved }: { account: AccountDetail; onCa
     <p className="muted">{text('Shown now as', 'Inaonyeshwa sasa kama')} <strong>{account.display_name}</strong>. {text('Type the full corrected name.', 'Andika jina kamili lililosahihishwa.')}</p>
     <label htmlFor="account-edit-name">{text('Full name', 'Jina kamili')}<input id="account-edit-name" autoComplete="off" {...register('name')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'account-edit-name-error' : undefined} disabled={isSubmitting}/>{errors.name && <span role="alert" id="account-edit-name-error">{errors.name.message}</span>}</label>
     <label htmlFor="account-edit-name-reason">{text('Reason for the change · staff only', 'Sababu ya badiliko · wafanyakazi pekee')}<textarea id="account-edit-name-reason" {...register('reason')} aria-invalid={!!errors.reason} aria-describedby={errors.reason ? 'account-edit-name-reason-error' : undefined} disabled={isSubmitting}/>{errors.reason && <span role="alert" id="account-edit-name-reason-error">{errors.reason.message}</span>}</label>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionToast kind="error" message={error}/>}
     <div className="two-buttons"><Button type="button" kind="secondary" disabled={isSubmitting} onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button><Button type="submit" disabled={isSubmitting || blocked}>{isSubmitting ? text('Saving…', 'Inahifadhi…') : text('Save name', 'Hifadhi jina')}</Button></div>
   </form>;
 }
@@ -133,7 +134,7 @@ function ContactForm({ account, onCancel, onSaved }: { account: AccountDetail; o
     <label htmlFor="account-edit-contact-reason">{text('Reason for the change · staff only', 'Sababu ya badiliko · wafanyakazi pekee')}<textarea id="account-edit-contact-reason" {...register('reason')} aria-invalid={!!errors.reason} aria-describedby={errors.reason ? 'account-edit-contact-reason-error' : undefined} disabled={busy}/>{errors.reason && <span role="alert" id="account-edit-contact-reason-error">{errors.reason.message}</span>}</label>
     <div className="account-warning"><strong>{text('The member will be signed out everywhere', 'Mwanachama atatolewa kila mahali')}</strong><p>{text('They sign in again with the new contact and must verify it. A driver is taken offline until then.', 'Ataingia tena kwa mawasiliano mapya na lazima ayathibitishe. Dereva atatolewa mtandaoni hadi hapo.')}</p></div>
     <label className="account-edit-check" htmlFor="account-edit-confirmed"><input id="account-edit-confirmed" type="checkbox" {...register('confirmed')} aria-invalid={!!errors.confirmed} aria-describedby={errors.confirmed ? 'account-edit-confirmed-error' : undefined} disabled={busy}/>{text('I confirmed this request came from the account holder.', 'Nimethibitisha ombi hili limetoka kwa mwenye akaunti.')}{errors.confirmed && <span role="alert" id="account-edit-confirmed-error">{errors.confirmed.message}</span>}</label>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionToast kind="error" message={error}/>}
     <div className="two-buttons"><Button type="button" kind="secondary" disabled={busy} onClick={onCancel}>{text('Cancel', 'Ghairi')}</Button><Button type="submit" kind="danger" disabled={busy || blocked}>{saving ? text('Saving…', 'Inahifadhi…') : text('Change contact…', 'Badili mawasiliano…')}</Button></div>
   </form>
     {pending && <CriticalActionDialog action="accounts.manage" actionLabel={text('Change this member’s sign-in contact', 'Badili mawasiliano ya kuingia ya mwanachama huyu')} contextKey={JSON.stringify([account.id, account.version, pending])}

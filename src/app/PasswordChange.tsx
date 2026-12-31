@@ -1,3 +1,4 @@
+import { ActionToast } from '../design/ActionToast';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -95,7 +96,7 @@ export function PasswordChange({ onChanged, onExpired }: { onChanged: () => void
           </form>}
         </div>
       </>}
-      {error && <p role="alert" className="login-error">{t(error)}</p>}
+      {error && <ActionToast kind="error" message={t(error)}/>}
     </div>
     <p className="verification-security-note"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 1 14 4v5c0 4-6 7-6 7S2 13 2 9V4Z"/><path d="m5 8 2 2 4-4"/></svg>{t('passwordSessionNotice')}</p>
   </div>;

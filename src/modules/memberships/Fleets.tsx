@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -151,7 +152,7 @@ export function FleetScreen() {
   return <div className="memberships-screen fleet-screen">
     <PageHeader title={fleet.name} above={<Breadcrumbs items={[{ label: text('Memberships', 'Uanachama'), to: '/memberships' }, { label: text('Fleets', 'Makampuni'), to: '/memberships?view=fleets' }, { label: fleet.name }]}/>}
       subtitle={[fleet.owner_name, fleet.owner_phone_masked, fleet.area_code].filter(Boolean).join(' · ')} meta={<StatusBadge status={statusTone(fleet.status)} label={statusLabel(fleet.status, text)}/>}/>
-    {notice && <p role="status" className="category-added">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     <Panel title={text('Annual fleet membership', 'Uanachama wa mwaka wa kampuni')} className="fleet-billing">
       <dl className="fleet-facts">
         <div><dt>{text('Tier', 'Daraja')}</dt><dd>{tierName}</dd></div>

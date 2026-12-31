@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +26,7 @@ export function AcceptStaffInvitation() {
       {!token && <p role="alert">{text('Open the complete invitation link from your email.', 'Fungua kiungo kamili cha mwaliko kutoka barua pepe yako.')}</p>}
       <label htmlFor="invite-password">{text('New password', 'Nenosiri jipya')}</label><PasswordInput id="invite-password" minLength={12} maxLength={128} autoComplete="new-password" required value={password} onChange={event => setPassword(event.target.value)}/>
       <label htmlFor="invite-confirmation">{text('Confirm password', 'Thibitisha nenosiri')}</label><PasswordInput id="invite-confirmation" minLength={12} maxLength={128} autoComplete="new-password" required value={confirmation} onChange={event => setConfirmation(event.target.value)}/>
-      {error && <p role="alert">{error}</p>}<Button type="submit" disabled={busy || !token || password !== confirmation}>{busy ? text('Accepting…', 'Inakubali…') : text('Accept invitation', 'Kubali mwaliko')}</Button>
+      {error && <ActionToast kind="error" message={error}/>}<Button type="submit" disabled={busy || !token || password !== confirmation}>{busy ? text('Accepting…', 'Inakubali…') : text('Accept invitation', 'Kubali mwaliko')}</Button>
     </form>}
   </div></main></div>;
 }

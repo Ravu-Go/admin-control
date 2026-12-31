@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -128,8 +129,8 @@ export function CategoriesPanel() {
       action={canManage ? <>
         <Button kind="secondary" onClick={() => { reset(); setAddingType(true); }}>{text('Add category', 'Ongeza kundi')}</Button>
         <Button onClick={() => { reset(); setAdding({ typeId: '' }); }}>{text('Add business type', 'Ongeza aina ya biashara')}</Button></> : undefined}/>
-    {!viewing && notice && <p role="status" className="category-added">{notice}</p>}
-    {!viewing && failure && <p role="alert" className="category-failure">{failure}</p>}
+    {!viewing && notice && <ActionToast message={notice}/>}
+    {!viewing && failure && <ActionToast kind="error" message={failure}/>}
     {groups.length === 0
       ? <div className="category-empty"><p>{text('No categories yet. Partners need a business type in a category before they can be listed.', 'Bado hakuna makundi. Washirika wanahitaji aina ya biashara ndani ya kundi kabla ya kuorodheshwa.')}</p>
         {canManage && <Button kind="secondary" onClick={() => setAddingType(true)}>{text('Add the first category', 'Ongeza kundi la kwanza')}</Button>}</div>

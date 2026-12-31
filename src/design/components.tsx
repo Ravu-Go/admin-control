@@ -1,3 +1,4 @@
+import { ActionToast } from './ActionToast';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
@@ -115,7 +116,7 @@ export function ConfirmDialog({ title, description, version, currentVersion, can
       {form.formState.errors.reason && <p id={`${id}-reason-error`} role="alert">{form.formState.errors.reason.message}</p>}
       <label className="checkbox"><input type="checkbox" disabled={form.formState.isSubmitting} {...form.register('confirmed')}/>{t('confirmCheck')}</label>
       {form.formState.errors.confirmed && <p role="alert">{form.formState.errors.confirmed.message}</p>}
-      {failure && <p role="alert">{confirmFailure(failure.error, !!i18n.resolvedLanguage?.startsWith('sw')) ?? t('confirmFailed')}</p>}
+      {failure && <ActionToast kind="error" message={confirmFailure(failure.error, !!i18n.resolvedLanguage?.startsWith('sw')) ?? t('confirmFailed')}/>}
       <div className="dialog-actions"><Button kind="secondary" disabled={form.formState.isSubmitting} onClick={()=>{if(!inFlight.current)onCancel();}}>{t('cancel')}</Button><Button type="submit" kind={confirmKind} disabled={!canConfirm || stale || form.formState.isSubmitting}>{t(form.formState.isSubmitting ? 'submitted' : 'confirm')}</Button></div>
     </form>
   </dialog>;

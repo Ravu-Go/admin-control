@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -94,8 +95,8 @@ export function SystemSettingsScreen() {
   const updated = current?.updated_at ? new Intl.DateTimeFormat(sw ? 'sw-TZ' : 'en-TZ', { timeZone: 'Africa/Dar_es_Salaam', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(current.updated_at)) + ' EAT' : null;
   return <div className="system-settings">
     <p className="settings-lead">{text('Shown in the apps, the website and this console.', 'Huonyeshwa kwenye programu, tovuti na mfumo huu.')}</p>
-    {notice && <p role="status" className="access-notice">{notice}</p>}
-    {failure && <div role="alert" className="access-notice settings-failure">{failure}<Button kind="secondary" onClick={() => { setFailure(''); setDraft(null); void profile.refetch(); }}>{text('Reload', 'Pakia upya')}</Button></div>}
+    {notice && <ActionToast message={notice}/>}
+    {failure && <ActionToast kind="error" message={failure} action={<Button kind="secondary" onClick={() => { setFailure(''); setDraft(null); void profile.refetch(); }}>{text('Reload', 'Pakia upya')}</Button>}/>}
     {profile.isPending ? <Panel title={text('Loading settings', 'Inapakia mipangilio')}><p role="status">{text('Retrieving the current configuration…', 'Inapata usanidi wa sasa…')}</p></Panel>
       : profile.error || !current || !values ? <Panel title={text('Settings unavailable', 'Mipangilio haipatikani')}><p role="alert">{explain(profile.error)}</p><Button kind="secondary" onClick={() => void profile.refetch()}>{text('Try again', 'Jaribu tena')}</Button></Panel>
       : <div className="settings-grid">

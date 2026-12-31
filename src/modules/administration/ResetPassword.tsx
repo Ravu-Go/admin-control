@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -69,7 +70,7 @@ export function ResetPassword() {
             <PasswordInput ref={confirmationInput} id="reset-confirmation" maxLength={128} autoComplete="new-password" required disabled={busy} aria-invalid={error?.on === 'confirmation'} aria-describedby={error?.on === 'confirmation' ? 'reset-mismatch' : undefined} value={confirmation} onChange={event => { setConfirmation(event.target.value); setError(null); }}/>
             {error?.on === 'confirmation' && <p id="reset-mismatch" className="field-error" role="alert">{error.message}</p>}
           </div>
-          {error?.on === 'form' && <p role="alert" className="login-error">{error.message}</p>}
+          {error?.on === 'form' && <ActionToast kind="error" message={error.message}/>}
           <Button type="submit" className="login-submit" disabled={busy}>{busy ? text('Saving…', 'Inahifadhi…') : text('Set new password', 'Weka nenosiri jipya')}</Button>
         </form>}
       </div></main></div>;

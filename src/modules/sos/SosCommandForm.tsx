@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -47,7 +48,7 @@ export function SosCommandForm({mode,incident,canConfirm,onCancel,onDone}:{mode:
         <label className="checkbox"><input type="checkbox" {...form.register('location_no_longer_needed')}/>{text('I confirm that location is no longer needed for the response.','Nathibitisha kuwa eneo halihitajiki tena kwa mwitikio.')}</label>{error('location_no_longer_needed')}
         <Hint>{text('The exact update is recorded in the app. The timeline remains intact. Do not claim emergency rescue.','Taarifa hii kamili huhifadhiwa kwenye programu. Historia hubaki. Usidai uokoaji wa dharura.')}</Hint>
       </>}
-      {failure!==null&&<p role="alert">{sosError(failure,text)}</p>}
+      {failure!==null&&<ActionToast kind="error" message={sosError(failure,text)}/>}
       <div className="sos-command-actions"><Button kind="secondary" onClick={onCancel}>{text('Keep incident open','Acha tukio wazi')}</Button><Button type="submit" disabled={!ready}>{mode==='closure'?text('Review safe resolution…','Kagua ufungaji salama…'):text('Review action…','Kagua hatua…')}</Button></div>
     </form>
     {review&&draft&&<ConfirmDialog confirmKind={mode==='closure'?'danger':'primary'} title={title} version={version} currentVersion={incident.version} canConfirm={ready} onCancel={()=>setReview(false)} onConfirm={async command=>{

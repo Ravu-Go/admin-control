@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useStaffSession } from '../../app/StaffSession';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -94,7 +95,7 @@ export function UrgentAlerts() {
   return <section className="urgent-alerts" aria-label={text('Urgent alerts', 'Tahadhari za dharura')} aria-live="polite">
     {alerts.slice(0, 3).map(item => <AlertCard key={item.id} item={item}/>)}
     {alerts.length > 3 && <Link className="urgent-more" to="/notifications">{text(`${alerts.length - 3} more urgent`, `${alerts.length - 3} zaidi za dharura`)}</Link>}
-    {notice && <p className="urgent-notice" role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
   </section>;
 }
 
@@ -128,7 +129,7 @@ export function NotificationsScreen() {
           <p>{text('Dismiss alert hides the pop-up for you only; the item stays open. Mark as done closes it for everyone and is recorded. Items also close by themselves when the work is completed, for example when an SOS is resolved.', 'Ondoa tahadhari huficha kwa ajili yako tu; jambo linabaki wazi. Weka imekamilika hulifunga kwa wote na hurekodiwa. Mambo pia hufungwa yenyewe kazi ikikamilika, kwa mfano SOS ikitatuliwa.')}</p>
           <p>{text('You only see items for records you are allowed to open.', 'Unaona mambo ya rekodi unazoruhusiwa kufungua tu.')}</p></>}>
         <div className="notifications-toolbar"><DesktopAlerts/></div>
-        {notice && <p role="status" className="notification-notice">{notice}</p>}
+        {notice && <ActionToast message={notice}/>}
         {loading ? <LoadingState previousTimestamp={null}/> : error ? <p role="alert">{text('Notifications could not be loaded. They will retry automatically.', 'Arifa hazikuweza kupakiwa. Zitajaribu tena zenyewe.')}</p>
           : !items?.length ? <p className="muted notifications-empty">{view === 'open' ? text('Nothing needs attention right now.', 'Hakuna kinachohitaji kushughulikiwa sasa.') : text('Nothing was completed in the last 14 days.', 'Hakuna kilichokamilika siku 14 zilizopita.')}</p>
             : <ul className="notification-list">{items.map(item => <Row key={item.id} item={item}/>)}</ul>}

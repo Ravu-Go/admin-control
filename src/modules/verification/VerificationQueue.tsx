@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -76,7 +77,7 @@ export function VerificationQueue() {
         setOpening(true);setOldestError(null);
         try{const oldest=page===1?result.data:await loadCases({filter,reason,page:1});if(oldest?.data[0])navigate(`/verification/${oldest.data[0].id}`,{state:{returnTo}});}catch(error){setOldestError(error);}finally{setOpening(false);}
       }}>{text('Review oldest','Kagua ya zamani zaidi')}</Button>}/>
-    {notice?.delivery&&<p className="verification-success" role="status"><Icon name="check"/>{text('Document decision recorded.','Uamuzi wa hati umerekodiwa.')} {deliveryCopy(notice.delivery,text)}</p>}
+    {notice?.delivery&&<ActionToast message={`${text('Document decision recorded.','Uamuzi wa hati umerekodiwa.')} ${deliveryCopy(notice.delivery,text)}`}/>}
     {oldestError!==null&&<p role="alert">{verificationError(oldestError,text)}</p>}
     <div className="verification-filters"><SegmentedFilter label={text('Review queue','Foleni ya ukaguzi')} value={filter} onChange={value=>change('filter',value)} options={[{id:'all',label:text('All reasons','Sababu zote')},{id:'overdue',label:text('Overdue','Zilizochelewa')},{id:'mine',label:text('Assigned to me','Nilizokabidhiwa')}]}/>
       <label>{text('Escalation reason','Sababu ya ukaguzi')}<Select density="compact" ref={reasonSelect} value={reason} onChange={e=>change('reason',e.target.value)}><option value="">{text('All reasons','Sababu zote')}</option>{['low_confidence','name_mismatch','face_inconclusive','duplicate','tampering','appeal','automation_unavailable'].map(r=><option key={r} value={r}>{reasonLabel(r,text)}</option>)}</Select></label></div>

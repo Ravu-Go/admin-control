@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -45,7 +46,7 @@ export function SuperAdminsPanel({ authorize, onPasswordReset }: Props) {
       <p>{text('Deleting closes and archives the account. Its history and the audit log are kept.', 'Kufuta hufunga na kuhifadhi akaunti kwenye kumbukumbu. Historia yake na kumbukumbu za ukaguzi huhifadhiwa.')}</p>
       <p>{text('You cannot remove yourself, and the last active super admin always stays.', 'Huwezi kujiondoa mwenyewe, na msimamizi mkuu wa mwisho hubaki daima.')}</p>
     </>}>
-    {notice && <p role="status" className="access-notice">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     {admins.error ? <div role="alert"><p>{admins.error instanceof StaffAuthError && admins.error.status === 403 ? text('Only a super admin can manage super admins.', 'Ni msimamizi mkuu pekee anayeweza kusimamia wasimamizi wakuu.') : text('Super admins could not be loaded. Try again; if it continues, the API may need its latest update.', 'Wasimamizi wakuu hawakupakiwa. Jaribu tena; ikiendelea, API inaweza kuhitaji sasisho lake la hivi karibuni.')}</p><Button kind="secondary" onClick={() => void admins.refetch()}>{text('Try again', 'Jaribu tena')}</Button></div>
       : <DataTable rows={rows} columns={columns} externalPagination filterable={false} loading={admins.isPending} previousTimestamp={null}/>}
   </Panel>

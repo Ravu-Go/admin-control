@@ -1,3 +1,4 @@
+import { ActionToast } from '../../design/ActionToast';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -99,7 +100,7 @@ export function AccountReviewScreen() {
         <Button kind={account.account_status === 'suspended' ? 'primary' : 'danger'} onClick={() => { setNotice(''); setEditing(account); setSection('overview'); }}>{account.account_status === 'suspended' ? text('Reinstate account…', 'Rejesha akaunti…') : text('Suspend account…', 'Simamisha akaunti…')}</Button>
       </> : undefined}
       tabs={<Tabs label={text('Account review sections', 'Sehemu za ukaguzi')} idPrefix="account-review" value={section} onChange={value => setSection(value as typeof section)} items={sections.map(id => ({ id, label: ({ overview: text('Overview', 'Muhtasari'), documents: text('Documents', 'Nyaraka'), trips: text('Trips', 'Safari'), membership: text('Membership', 'Uanachama') })[id] }))}/>}/>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <ActionToast message={notice}/>}
     <TabPanel id={section} idPrefix="account-review">
       {section === 'overview' ? <div className="account-review-grid"><div className="account-review-summary">
         <Panel title={text('Account and dispatch eligibility', 'Akaunti na ustahiki wa safari')} description={text('Keep account status, document status and membership distinct', 'Hali ya akaunti, nyaraka na uanachama ni tofauti')} info={<p>{text('Eligibility is calculated by the server. LATRA is required for bodas and bajajis, valid for one year and bound to the registered vehicle. Insurance is optional.', 'Ustahiki unakokotolewa na seva. LATRA ni lazima kwa boda na bajaji, hudumu mwaka mmoja na inahusishwa na gari lililosajiliwa. Bima ni ya hiari.')}</p>}>
